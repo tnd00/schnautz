@@ -1,8 +1,9 @@
 /*
- * Rausschmiss am Tisch.
- * shortcut: schlichter erster Tisch ohne Brett, damit das Gerüst spielbar ist. Das Brett baut schnautz-web-rausschmiss.
+ * Rausschmiss am Tisch: in der Mitte das Brett mit Ring, Toren, Zielfeldern, Figuren und dem Becher, oben die anderen mit
+ * ihren wartenden Figuren, unten meine. Wo ein Feld liegt, rechnet brett.ts, hier trägt jedes nur seine Klasse, ./fx.ts
+ * legt die Maße dazu. So ändert ein neuer Stand nie einen Stil.
  */
-import { raDaheim, raMoves, raOf, raRules, raWhyNot } from '../../game/raus';
+import { raFeld, raMoves, raOf, raRules } from '../../game/raus';
 import type { RaState } from '../../game/raus-typen';
 import type { Player, View } from '../../game/types';
 import { RA_LINE, RA_UI } from '../../content/texts/raus-say';
@@ -12,16 +13,20 @@ import { reignOf } from '../../game/games';
 import { App } from '../app';
 import { ceremonyOn } from '../ceremony';
 import { esc } from '../dom';
-import { onlyBotsPlaying, pById, turnId } from '../helpers';
+import { nameOf, onlyBotsPlaying, pById, turnId } from '../helpers';
+import { cupSvg } from '../pasch/cup';
+import { pipsHTML } from '../pasch/dice3d';
+import { avatarImg } from '../pics';
 import { reignHTML } from '../render/marks';
 import { botsOnlyHTML } from '../render/result';
-import { sign } from '../sign';
+import { whyText } from '../table/hand';
 import { endMain, turnMain, type Status } from '../status';
-import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
+import { raLegen } from './legen';
+import { wurf, zug } from './input';
+import { figId, gedreht, laeuft, ortOf, RF, ringOf, waehlt, wegOf, zeichenOf, zuege } from './logic';
 import type { CenterModel, MeModel, MeOut, SeatModel, TagModel } from '../table/types';
 
-export const raOfView = (v: View): RaState | null => raOf(v) ?? null;
 export const plays = (v: View, id: string): boolean => !!raOf(v)?.P[id];
 /** Bis zur Enthüllung verrät der Tisch nicht, wer gewonnen hat */
 export const late = (v: View): boolean => v.phase === 'over' && (!!App.zerHide || ceremonyOn());
@@ -29,8 +34,6 @@ export const late = (v: View): boolean => v.phase === 'over' && (!!App.zerHide |
 /** Wo eine Figur steht, für den Vorleser */
 export const where = (S: RaState, x: number): string =>
   x < 0 ? RA_UI.wait : x === 0 ? RA_UI.gate : x >= S.W ? RA_UI.home : RA_UI.left(S.W - x);
-const short = (S: RaState, x: number): string => (x < 0 ? '💤' : x >= S.W ? '🏠' : String(S.W - x));
-
 /** Was für mich gerade ansteht */
 export function note(v: View): string {
   const S = raOf(v);
@@ -39,6 +42,12 @@ export function note(v: View): string {
   if (S.pick) return raMoves(S, raRules(v), App.me, S.d).length === 1 ? RA_LINE.only : RA_LINE.pick;
   return S.left > 1 || S.mid ? RA_LINE.tries(S.left) : RA_LINE.roll;
 }
+
+/** Wer zuletzt geworfen hat */
+const wuerfelt = (v: View): string | undefined => {
+  const e = v.log.filter((x) => x.k === 'raroll').at(-1);
+  return e?.k === 'raroll' ? e.p : undefined;
+};
 
 function tag(v: View, p: Player): TagModel | null {
   if (!plays(v, p.id) || late(v)) return null;
@@ -49,7 +58,7 @@ function tag(v: View, p: Player): TagModel | null {
   }
   if (v.phase !== 'play') return null;
   // Beim Anwürfeln steht an jedem Platz, was dort gefallen ist
-  const geworfen = raOf(v)?.s?.d[p.id];
+  const geworfen = laeuft() && wuerfelt(v) === p.id ? 0 : raOf(v)?.s?.d[p.id];
   if (geworfen) return { text: String(geworfen), title: RA_UI.threw(geworfen), sign: '🎲', kind: 'plain' };
   if (turnId(v) !== p.id) return null;
   return { text: TABLE.tag.turn, kind: 'turn', cls: 'turn', ...(p.id === App.me ? {} : { think: true }) };
@@ -69,16 +78,72 @@ export function seatSay(v: View, p: Player): string {
     .join(', ');
 }
 
+/** Zeichen je Person, dieselben wie in der App (RA_ZEICHEN) */
+const PFAD: Record<ReturnType<typeof zeichenOf>, string> = {
+  stern: 'M12 1.5l3.1 6.8 7.4.8-5.5 5 1.5 7.3L12 17.7l-6.5 3.7L7 14.1l-5.5-5 7.4-.8z',
+  herz: 'M12 21.5C4 15.5 1.5 11.5 1.5 7.8A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 10.5 1.8c0 3.7-2.5 7.7-10.5 13.7z',
+  blitz: 'M14 1 3.5 14H11l-2 9L20 9.5h-7.5z',
+  mond: 'M15.5 1.8A10.5 10.5 0 1 0 22 17.2 9.3 9.3 0 0 1 15.5 1.8z',
+  tropfen: 'M12 1C8 7.5 4.5 11 4.5 15.2a7.5 7.5 0 0 0 15 0C19.5 11 16 7.5 12 1z',
+  dreieck: 'M12 2.5 23 21.5H1z',
+  quadrat: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  plus: 'M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5z',
+};
+const zeichen = (S: RaState, id: string): string =>
+  `<svg class="razei" viewBox="0 0 24 24" aria-hidden="true"><path d="${PFAD[zeichenOf(S, id)]}"/></svg>`;
+/** Gesicht mit kleinem Zeichen. Wer keins hat, trägt das Zeichen groß */
+export function gesicht(v: View, S: RaState, id: string): string {
+  const img = avatarImg(v, id, 'raavi');
+  return img ? `${img}<span class="ramark">${zeichen(S, id)}</span>` : zeichen(S, id);
+}
+/** Farbe einer Person: ihre Stelle in der Reihe, auf jedem Gerät dieselbe (raus.css) */
+export const farbe = (S: RaState, id: string): string => ` data-f="${S.ids.indexOf(id)}"`;
+
+/** Klasse eines Orts, ./fx.ts schreibt zu jeder die Lage */
+export const lage = (S: RaState, ort: string): string => {
+  const [wer, k] = [ort.slice(0, ort.indexOf(':')), ort.slice(ort.lastIndexOf(':') + 1)];
+  return ort.startsWith('ring:') ? `ralr${k}` : `ralz${S.ids.indexOf(wer)}-${k}`;
+};
+
+/** Eine Figur, auf dem Brett oder wartend am Platz. Meine sind Knöpfe, solange ich ziehen muss */
+function figur(v: View, S: RaState, id: string, i: number): string {
+  const x = S.P[id][i];
+  const fid = figId(id, i);
+  const cls = ['rafig', RF.luft.has(fid) ? 'luft' : '', x < 0 ? '' : lage(S, ortOf(S, id, i, x))];
+  const ich = id === App.me;
+  const was = ich ? RA_UI.mine(i + 1, where(S, x)) : RA_UI.other(nameOf(v, id), i + 1, where(S, x));
+  const kopf = (extra: string): string =>
+    `class="${[...cls, extra].filter(Boolean).join(' ')}" data-fig="${esc(fid)}"${farbe(S, id)}`;
+  if (!ich || !waehlt(v) || laeuft())
+    return `<span ${kopf('')} role="img" aria-label="${esc(was)}">${gesicht(v, S, id)}</span>`;
+  const { no } = zug(v, i);
+  const ziel = zuege(v).find((m) => m.i === i || (m.v < 0 && x < 0));
+  const say = ziel?.to && !no ? `${was}, ${RA_UI.hits(nameOf(v, ziel.to))}` : was;
+  return (
+    `<button type="button" ${kopf(no ? '' : 'kann')} data-act="ramove" data-i="${i}" data-fk="ra:f${i}" aria-label="${esc(say)}"` +
+    `${no ? ` aria-disabled="true" aria-description="${esc(whyText(no) ?? '')}"` : ' data-drag="fig"'}>${gesicht(v, S, id)}</button>`
+  );
+}
+
+/** Warteplätze einer Person, besetzt oder frei */
+const warte = (v: View, S: RaState, id: string, cls = ''): string =>
+  `<span class="rawarte${cls}"${farbe(S, id)}>` +
+  S.P[id]
+    .map(
+      (x, i) => `<span class="raplatz" data-o="${esc(ortOf(S, id, i, -1))}">${x < 0 ? figur(v, S, id, i) : ''}</span>`,
+    )
+    .join('') +
+  '</span>';
+
 function seat(v: View, p: Player): SeatModel | null {
   const S = raOf(v);
   if (!S) return null;
-  const P = S.P[p.id];
-  const homes = P ? RA_UI.homes(raDaheim(S, p.id), P.length) : '';
   return {
-    ...{ id: p.id, name: p.name, bot: !!p.bot, count: '', tag: tag(v, p) },
+    ...{ id: p.id, name: p.name, bot: !!p.bot, count: '', value: '', tag: tag(v, p) },
     marks: late(v) ? '' : reignHTML(v, p.id),
-    value: P ? valueHTML({ k: 'cards', html: `${raDaheim(S, p.id)}/${P.length}`, title: homes }) : '',
-    body: `<div class="tnone">${P ? P.map((x) => short(S, x)).join(' · ') : RA_UI.notIn}</div>`,
+    body: S.P[p.id]
+      ? `<span class="rakopf"${farbe(S, p.id)} aria-hidden="true">${gesicht(v, S, p.id)}</span>${warte(v, S, p.id)}`
+      : `<div class="tnone">${RA_UI.notIn}</div>`,
     st: [
       ...(v.phase === 'play' && turnId(v) === p.id ? (['turn'] as const) : []),
       ...(p.online ? [] : (['offline'] as const)),
@@ -89,40 +154,68 @@ function seat(v: View, p: Player): SeatModel | null {
   };
 }
 
+function felder(v: View, S: RaState): string {
+  // Wohin meine Züge führen. Ein Tipp auf das Feld zieht dieselbe Figur, der Vorleser nimmt die Figur selbst
+  const hin = new Map(laeuft() ? [] : zuege(v).map((m) => [wegOf(S, App.me, m).at(-1)!, m] as const));
+  const feld = (ort: string, cls: string, extra = '', inhalt = ''): string => {
+    const m = hin.get(ort);
+    return (
+      `<span class="${cls} ${lage(S, ort)}${m ? ' hin' : ''}" data-drop="ort" data-o="${esc(ort)}"${extra}` +
+      `${m ? ` data-act="ramove" data-i="${m.i}"` : ''}>${inhalt}</span>`
+    );
+  };
+  const tore = new Map(S.ids.map((id) => [gedreht(S, raFeld(S, id, 0)), id]));
+  const ring = Array.from({ length: ringOf(S) }, (_, i) => {
+    const wer = tore.get(i);
+    return wer ? feld(`ring:${i}`, 'rafeld tor', farbe(S, wer), zeichen(S, wer)) : feld(`ring:${i}`, 'rafeld');
+  });
+  const ziele = S.ids.flatMap((id) =>
+    S.P[id].map((_, k) => feld(ortOf(S, id, 0, S.W + k), 'rafeld ziel', farbe(S, id))),
+  );
+  return `<div class="rafelder" aria-hidden="true">${[...ring, ...ziele].join('')}</div>`;
+}
+
+/** Becher mit Würfel, der ganze Kreis ist die Fläche zum Tippen, Halten und Wischen (../pasch/cup.ts) */
+function becher(v: View, S: RaState): string {
+  const { no } = wurf(v);
+  const d = laeuft() ? RF.augen : S.d;
+  const meins = v.phase === 'play' && turnId(v) === App.me && plays(v, App.me);
+  const say = `${RA_UI.roll}. ${RA_UI.die(d)}`;
+  const inhalt = `${cupSvg()}<span class="pdie rawurf${d ? '' : ' blank'}" data-n="${d}">${pipsHTML(d)}</span>`;
+  if (!meins) return `<div class="rabecher" role="img" aria-label="${esc(RA_UI.die(d))}">${inhalt}</div>`;
+  return (
+    `<button type="button" class="rabecher pacup${no || laeuft() ? '' : ' dran'}" data-act="raroll" data-fk="ra:cup" aria-label="${esc(say)}"` +
+    `${no ? ` aria-disabled="true" aria-description="${esc(whyText(no) ?? '')}"` : ''}>${inhalt}</button>`
+  );
+}
+
 function center(v: View): CenterModel | null {
   const S = raOf(v);
   if (!S) return null;
-  const say = RA_UI.die(S.d);
-  const body = `<span class="tnone">${sign('🎲', say)} ${S.d || ''}</span>`;
-  return { cap: '', label: say, stacks: [{ k: 'pile', cls: 'pile', title: say, body }] };
+  const da = S.ids.flatMap((id) => S.P[id].map((x, i) => ({ id, i, x }))).filter((f) => f.x >= 0);
+  // Meine zuletzt, sie liegen oben
+  da.sort((a, b) => Number(a.id === App.me) - Number(b.id === App.me));
+  return {
+    ...{ cap: '', label: RA_UI.board(ringOf(S)) },
+    stacks: [
+      {
+        ...{ k: 'table', cls: 'rabrett', title: '' },
+        body: felder(v, S) + da.map((f) => figur(v, S, f.id, f.i)).join('') + becher(v, S),
+      },
+    ],
+  };
 }
 
 function me(v: View): MeModel | MeOut | null {
   const S = raOf(v);
   if (!S) return null;
   const p = pById(v, App.me);
-  const P = S.P[App.me];
-  if (!p || !P) return { out: RA_UI.off, cls: ['shme', 'rame'] };
-  const why = raWhyNot(v, App.me, { type: 'raroll' });
-  const figs = P.map((x, i) => {
-    const no = raWhyNot(v, App.me, { type: 'ramove', i });
-    const say = RA_UI.fig(i + 1, where(S, x));
-    return `<button type="button" class="btn small" data-act="ramove" data-i="${i}" aria-label="${esc(say)}"${no ? ' aria-disabled="true"' : ''}>${short(S, x)}</button>`;
-  });
+  if (!p || !S.P[App.me]) return { out: RA_UI.off, cls: ['shme', 'rame'] };
   return {
-    head: {
-      marks: late(v) ? '' : reignHTML(v, p.id),
-      pill: `<span class="pill">${esc(RA_UI.homes(raDaheim(S, p.id), P.length))}</span>`,
-    },
-    rows: `<div class="btns">${figs.join('')}</div>`,
-    bar:
-      v.phase === 'play'
-        ? {
-            btns: [{ act: 'raroll', label: RA_UI.roll, intent: 'go', cls: 'primary', ok: !why, why }],
-            slots: 1,
-            cls: 'rabar',
-          }
-        : null,
+    head: { marks: late(v) ? '' : reignHTML(v, p.id) },
+    rows: warte(v, S, App.me, ' meine'),
+    // Kein Knopf „Würfeln“: Der Becher auf dem Brett ist der Tipp-Weg
+    bar: null,
     st: v.phase === 'play' && turnId(v) === App.me ? ['turn'] : [],
     cls: ['shme', 'rame'],
     say: seatSay(v, p),
@@ -160,5 +253,6 @@ export const raSpecBase: Omit<NewTable, 'status' | 'sheet'> = {
   seat,
   center,
   me,
-  drag: null,
+  wrote: (el) => raLegen(el),
+  drag: true,
 };

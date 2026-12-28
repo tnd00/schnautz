@@ -2,6 +2,10 @@
  * Stück Rausschmiss: lädt nach (src/ui/game-ui.ts) und trägt Spiellogik, KI, Netz und Texte in ihre Verzeichnisse ein.
  * Regeln in src/game/raus.ts, die drei Sekunden bis zum einzigen Zug in src/net/raus.ts.
  */
+import '../../styles/table/tokens-dice.css';
+import '../../styles/table/dice.css';
+import '../../styles/table/tokens-figs.css';
+import '../../styles/table/raus.css';
 import { LOG } from '../../content/texts/log';
 import { REJECT_TEXT } from '../../content/texts/reject';
 import { RA_LOG, RA_REJECT } from '../../content/texts/raus';
@@ -15,8 +19,10 @@ import { botRaus } from '../../bots/raus';
 import '../../net/raus';
 import { shitheadCeremony } from '../ceremony';
 import { registerUI } from '../game-ui';
+import { cupShake, initCup, resetCup } from '../pasch/cup';
 import { raPlan } from './ceremony';
-import { raShake, raTap } from './input';
+import { raFlights, raReset, raSync } from './fx';
+import { raTap } from './input';
 import { raKlang, raSays } from './say';
 import { raSheet } from './sheet';
 import { raSpecBase, raStatus } from './table';
@@ -28,6 +34,7 @@ registerLogic('raus', raLogic);
 registerBot('raus', botRaus);
 registerDrop('raus', raDrop);
 void loadLines('raus').catch(() => {});
+initCup();
 
 registerUI('raus', {
   spec: { ...raSpecBase, status: raStatus, sheet: raSheet },
@@ -38,5 +45,11 @@ registerUI('raus', {
   },
   plan: raPlan,
   tap: raTap,
-  shake: raShake,
+  sync: raSync,
+  flights: (_prev, v) => raFlights(v),
+  reset: () => {
+    raReset();
+    resetCup();
+  },
+  shake: cupShake,
 });

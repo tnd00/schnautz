@@ -16,6 +16,7 @@ import { RA_LINE, RA_UI } from '../../content/texts/raus-say';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { nameOf, turnId } from '../../ui/helpers';
+import { TAP_FLING } from '../../ui/pasch/dice3d';
 import { type Move, raSend, wurf, zug } from '../../ui/raus/input';
 import {
   RA_MAX_MS,
@@ -50,8 +51,6 @@ import {
 } from './base';
 
 const spec = { ...raSpecBase, status: raStatus, sheet: raSheet };
-/** Wurf ohne Geste, dieselben Werte wie TAP_FLING bei Pasch (dessen Stück lädt hier nicht mit) */
-const TIPP_WURF = { a: 0, v: 50 };
 
 /** Tipp als Zug: beim Tippen neu gerechnet, denn seit der Szene kann sich der Tisch geändert haben */
 const hit =
@@ -201,7 +200,7 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
   for (const e of fresh) {
     if (e.k === 'rashake' && e.p !== App.me && S.shk) dazu(1000, { art: 'schuetteln', zone: 'schale', platz: e.p });
     else if (e.k === 'raroll') {
-      const { a, v: schwung } = e.fl ?? TIPP_WURF;
+      const { a, v: schwung } = e.fl ?? TAP_FLING;
       dazu(RA_SHOW.roll, {
         ...{ art: 'wuerfeln', zone: 'schale', platz: e.p, augen: [e.x], teile: ['mid:ra'], a, v: schwung },
       });
