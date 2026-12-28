@@ -99,6 +99,7 @@ const KEYS: Record<GameKind, string[]> = {
   maumau: ['mm.rounds', 'mm.stack', 'mm.jack', 'mm.ace', 'mm.nine', 'mm.eight', 'mm.noplay', 'mm.noend', 'turnSecs'],
   gier: ['gi.goal', 'gi.plain', 'gi.reihum', 'turnSecs'],
   glocke: ['gl.hauls', 'turnSecs'],
+  raus: ['ra.figs', 'ra.zwang', 'ra.haus', 'ra.tor', 'ra.sechs', 'turnSecs'],
   schocken: ['sc.halves', 'sc.jule', 'sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'turnSecs'],
 };
 

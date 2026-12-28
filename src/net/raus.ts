@@ -17,13 +17,19 @@ let of: State | null = null;
 let at = -1;
 let timer: Timer | null = null;
 
+/** Der Würfel liegt und es gibt genau einen Zug */
+function einziger(st: State): boolean {
+  const S = raOf(st);
+  const p = st.players[st.turn];
+  return st.phase === 'play' && !!S?.pick && !!p && raMoves(S, raRules(st), p.id, S.d).length === 1;
+}
+
 /** Vor jedem Versand, nach noteMemo: Die drei Sekunden beginnen erst, wenn der Würfel liegt */
 export function raSync(st: State): void {
   const S = raOf(st);
   const p = st.players[st.turn];
-  const allein =
-    st.phase === 'play' && !!S?.pick && !!p && !p.bot && !p.away && raMoves(S, raRules(st), p.id, S.d).length === 1;
-  const t = allein ? S.t : -1;
+  const allein = !!p && !p.bot && !p.away && einziger(st);
+  const t = allein && S ? S.t : -1;
   if (st === of && t === at) return;
   if (timer) clearTimeout(timer);
   timer = null;
@@ -41,3 +47,4 @@ export function raSync(st: State): void {
 }
 
 H.raSync = raSync;
+H.raOnly = einziger;

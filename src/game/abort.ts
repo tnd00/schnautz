@@ -53,6 +53,8 @@ function standOf(t: Table): [Player, number][] {
       return keys(t.gi?.sum).map((p) => [p, -(logicOf('gier')?.pts(t, p.id) ?? 0)]);
     case 'glocke':
       return keys(t.gl?.P).map((p) => [p, -(logicOf('glocke')?.pts(t, p.id) ?? 0)]);
+    case 'raus':
+      return keys(t.ra?.P).map((p) => [p, -(logicOf('raus')?.pts(t, p.id) ?? 0)]);
     default:
       return unreachable(t.game);
   }

@@ -158,6 +158,10 @@ export const H = {
   showSync: null as ((st: State) => void) | null,
   /** Mau-Mau (src/net/mau.ts, trägt sich mit dem Spiel ein): Fristen zum Rufen, vor jedem Versand */
   mauSync: null as ((st: State) => void) | null,
+  /** Rausschmiss: die drei Sekunden bis zum einzigen Zug (src/net/raus.ts, ebenso), nach noteMemo */
+  raSync: null as ((st: State) => void) | null,
+  /** Gibt es gerade nur einen Zug? Dann überlegt die KI kürzer */
+  raOnly: null as ((st: State) => boolean) | null,
   /** Klingelstreich (src/net/glocke.ts, ebenso): vor jedem Versand, Meldung eines Geräts und ob ein Rennen läuft */
   gl: null as { sync(st: State): void; msg(id: string, m: object): void; hot(): boolean } | null,
 };
@@ -913,6 +917,7 @@ const STAT_KINDS = new Set([
   'mmend',
   'giend',
   'glend',
+  'raend',
   'abort',
 ]);
 /** Lädt das Stück fürs Spiel-Log gerade? Dann ist ein Ladefehler still (vite:preloadError in main.ts lädt nicht neu) */
@@ -1023,6 +1028,7 @@ export function hostCommit(): void {
   const rematchAnn = fresh.some((e) => e.k === 'rematch') ? REMATCH_ANN_MS : 0;
   // Cabo: Nach dem Ansehen eines Menschen steht die Uhr für die Merkpause (src/game/cabo-show.ts)
   const memo = noteMemo(st, fresh);
+  H.raSync?.(st);
   const fly = st.game === 'pasch' ? 0 : animFloor(st.game, fresh, seqMsOf(fresh));
   hostClock(st, Math.max(fly, win?.lock ? num(win.until) - Date.now() : 0, memo) + rematchAnn);
   botChatter();

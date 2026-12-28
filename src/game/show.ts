@@ -59,6 +59,8 @@ const WEGE = [
   'gier.nachschlag',
   'glocke.fix',
   'glocke.streich',
+  'raus.tuer',
+  'raus.rache',
 ];
 
 const people = (t: Table): Player[] => t.players.filter((p) => !p.bot);

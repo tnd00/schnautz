@@ -63,6 +63,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendGier(rules);
     case 'glocke':
       return LEGEND_GLOCKE;
+    case 'raus':
+      return LEGEND_RAUS;
     default:
       return unreachable(game);
   }
@@ -375,6 +377,13 @@ const LEGEND_GLOCKE: LegendItem[] = [
   ['✋', 'Wrong ring', 'Everyone else gets a card from you.'],
 ];
 
+const LEGEND_RAUS: LegendItem[] = [
+  ['🎲', 'Six', 'A new piece comes out and you roll again.'],
+  ['👣', 'Move', 'One of your pieces walks as many spaces as the die shows.'],
+  ['🥾', 'Kicked out', 'If someone else is standing there, their piece goes back home.'],
+  ['🏠', 'Home', 'You only get in with the exact number.'],
+];
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -397,6 +406,8 @@ export function legendTitle(game: GameKind): string {
       return 'The cards';
     case 'glocke':
       return 'When to ring';
+    case 'raus':
+      return 'On the board';
     default:
       return unreachable(game);
   }

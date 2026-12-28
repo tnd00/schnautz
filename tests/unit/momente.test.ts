@@ -57,6 +57,7 @@ const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
   maumau: ['ladung', 'bube', 'trocken'],
   gier: ['sieben', 'nachschlag', 'sauber'],
   glocke: ['fix', 'streich', 'letzte'],
+  raus: ['tuer', 'rache', 'doppel'],
 };
 
 function table(game: GameKind, n = 3, rules: Record<string, unknown> = {}): State {

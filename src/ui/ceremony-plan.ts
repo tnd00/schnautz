@@ -37,7 +37,8 @@ export const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 export const PA_STICH_MS = 1800;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend';
+export type EndKind =
+  'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend';
 
 /**
  * Wen die Zeremonie zeigt. Bei Rommé, Mau-Mau, Gier und Klingelstreich geht es ums Gewinnen (User, 28.12.2026): `w` hat
@@ -194,6 +195,7 @@ export function planOf(game: GameKind): CeremonyPlan {
     case 'maumau':
     case 'gier':
     case 'glocke':
+    case 'raus':
       return needUI(game).plan;
     default:
       return unreachable(game);
@@ -240,6 +242,7 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
     case 'roend':
     case 'mmend':
     case 'glend':
+    case 'raend':
       return seqMs + late + plan.leadMs;
     case 'giend':
       return seqMs + late + giShowMs(entries) + plan.leadMs;

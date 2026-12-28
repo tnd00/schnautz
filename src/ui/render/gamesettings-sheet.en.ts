@@ -72,6 +72,7 @@ function extraRow(r: Rules, g: GameKind, edit: boolean, flip: boolean): string {
     'mm.rounds': 'mmrounds',
     'gi.goal': 'gigoal',
     'gl.hauls': 'glhauls',
+    'ra.figs': 'rafigs',
   }[d.key];
   const btn = (n: number) =>
     `<button class="st-num seg${d.value === n ? ' on' : ''}" data-act="${act}" data-v="${n}" aria-pressed="${d.value === n}"${dis(edit)}>${d.key === 'cb.target' ? num(n) : deckLabel(n)}</button>`;

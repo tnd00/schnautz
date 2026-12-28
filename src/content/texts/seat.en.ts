@@ -3,7 +3,13 @@ import type { GameKind } from '../../game/types';
 
 /** What comes along when taking over a seat: the scorecard in Yacht, otherwise the cards */
 export const seatStuff = (g: GameKind): string =>
-  g === 'pasch' ? 'scorecard and all' : g === 'schocken' ? 'lids and all' : 'cards and all';
+  g === 'pasch'
+    ? 'scorecard and all'
+    : g === 'schocken'
+      ? 'lids and all'
+      : g === 'raus'
+        ? 'pieces and all'
+        : 'cards and all';
 
 /** Possessive for "X's seat": Lena's seat, Klaus' seat. */
 export function genitive(name: string): string {

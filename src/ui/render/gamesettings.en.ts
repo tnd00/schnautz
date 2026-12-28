@@ -64,6 +64,11 @@ const haulsDev = (r: Rules, g: GameKind): number => {
   const n = g === 'glocke' ? (r.gl ?? DEFAULT_RULES.gl).hauls : 0;
   return n === DEFAULT_RULES.gl.hauls ? 0 : n;
 };
+/** Ludo: chosen pieces, 0 for the default and in other games */
+const figsDev = (r: Rules, g: GameKind): number => {
+  const n = g === 'raus' ? (r.ra ?? DEFAULT_RULES.ra).figs : 0;
+  return n === DEFAULT_RULES.ra.figs ? 0 : n;
+};
 /** Time per turn as a word: "20 s" or "off". */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'off');
 /** In Yacht the clock runs per roll (src/game/clock.ts) */
@@ -76,7 +81,7 @@ const livesOf = (r: Pick<Rules, 'lives'>): string => `${num(r.lives)} ${num(r.li
 
 /** One rule as a switch. Locked for guests. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule' | 'mmrule' | 'girule';
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule' | 'mmrule' | 'girule' | 'rarule';
   key: string;
   on: boolean;
   def: boolean;
@@ -419,6 +424,36 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'glocke':
       return [];
+    case 'raus': {
+      const R = r.ra ?? DEFAULT_RULES.ra;
+      const t = (key: Exclude<keyof typeof R, 'figs'>, label: string, sub: string): RuleDef => ({
+        attr: 'rarule',
+        key,
+        on: R[key],
+        def: DEFAULT_RULES.ra[key],
+        label,
+        sub,
+      });
+      return [
+        t('zwang', 'You have to kick', 'If you can kick someone out, you must. With coins at stake this is always on'),
+        // Not at open tables (sanitizeRules)
+        ...(r.open
+          ? []
+          : [
+              t(
+                'haus',
+                'No pushing past at home',
+                'Nobody overtakes at home. Stop too early and you block the way for the others',
+              ),
+              t(
+                'tor',
+                'Only back to the last gate',
+                'If you get kicked, you land on the last free gate behind you instead of all the way home',
+              ),
+              t('sechs', 'A six to get going', 'Nobody starts outside. Without a six you go nowhere'),
+            ]),
+      ];
+    }
     default:
       return unreachable(g);
   }
@@ -445,6 +480,8 @@ export function ruleNote(g: GameKind): string {
       return `If the top spot is tied you keep playing, for ${num(GI_BRAKE)} rounds at most. Whoever has the fewest points at the end is the ${LOSER_NAME.gier} and wears the ${LOSER_MARK.gier}.`;
     case 'glocke':
       return `You play with 56 cards, dealt out evenly. Whoever has the fewest at the end is the ${LOSER_NAME.glocke} and wears the ${LOSER_MARK.glocke}.`;
+    case 'raus':
+      return `Whoever got the least far at the end is the ${LOSER_NAME.raus} and wears the ${LOSER_MARK.raus}.`;
     case 'schnautz':
       return '';
     default:
@@ -466,6 +503,8 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
   const hauls = haulsDev(r, g);
   if (hauls) out.push(`<li class="rc on num">${num(hauls)} piles</li>`);
+  const figs = figsDev(r, g);
+  if (figs) out.push(`<li class="rc on num">${num(figs)} pieces</li>`);
   const target = targetDev(r, g);
   if (target) out.push(`<li class="rc on num">Up to ${num(target)} points</li>`);
   if (s !== turnDefault(g))
@@ -492,6 +531,8 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (rounds) out.push(roundsText(rounds));
   const hauls = haulsDev(r, g);
   if (hauls) out.push(`${num(hauls)} piles`);
+  const figs = figsDev(r, g);
+  if (figs) out.push(`${num(figs)} pieces`);
   const target = targetDev(r, g);
   if (target) out.push(`up to ${num(target)} points`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'no time limit');
@@ -543,6 +584,13 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
       title: `${num(hauls)} piles`,
       text: `The game ends once ${num(hauls)} piles have been won.`,
       rule: 'hauls',
+    });
+  const figs = figsDev(r, g);
+  if (figs)
+    out.push({
+      title: `${num(figs)} pieces`,
+      text: `Everyone plays with ${num(figs)} pieces instead of ${DEFAULT_RULES.ra.figs}.`,
+      rule: 'figs',
     });
   const target = targetDev(r, g);
   if (target)

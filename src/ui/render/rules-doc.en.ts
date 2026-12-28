@@ -201,6 +201,12 @@ const HOME: Record<string, string[]> = {
   reihum: ['A round'],
   // Ding Dong Ditch
   hauls: ['Who wins'],
+  // Ludo
+  figs: ['The board'],
+  zwang: ['Kicking out'],
+  haus: ['Heading home'],
+  tor: ['Kicking out'],
+  sechs: ['Getting out'],
 };
 
 /** Overview rows from the legend entries, so their texts only live in legend.ts */
@@ -232,6 +238,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Every turn has ${s} seconds` : `You have ${s} seconds for every card`}. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
       return `Every turn has ${s} seconds. When time runs out, your card flips by itself. The bell is never rung for you. ${weiter[0].toUpperCase()}${weiter.slice(1)} There's no clock on the bell.`;
+    case 'raus':
+      return `Every roll and every move has ${s} seconds. When time runs out, the AI rolls or moves once for you. If that happens three times in a row on your first roll, it keeps playing until you play yourself again, tap ready or tap “I'm back”.`;
     case 'cabo':
       return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
@@ -247,6 +255,7 @@ type Secs = (RulesSection | null)[];
 const LIKE: Partial<Record<GameKind, string>> = {
   gier: "If you know blackjack, you're in.",
   glocke: 'Eyes open, finger on the bell.',
+  raus: 'Roll, run and annoy everyone who gets in your way.',
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
@@ -271,6 +280,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesGier(r);
     case 'glocke':
       return rulesGlocke(r);
+    case 'raus':
+      return rulesRaus(r);
     default:
       return unreachable(g);
   }
@@ -1112,6 +1123,68 @@ function rulesGier(r: Rules): Secs {
     sec(
       'Rematch',
       'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+    ),
+  ];
+}
+
+function rulesRaus(r: Rules): Secs {
+  const R = r.ra ?? DEFAULT_RULES.ra;
+  const zwang = R.zwang || !!r.stake;
+  return [
+    sec(
+      "What it's about",
+      'Take all your pieces once around the board and bring them home. Anyone who lands on your space kicks you out. Of course you can do that too.',
+      `You play with ${MIN_SEATS} to ${MAX_SEATS.raus} people, at open tables with ${OPEN_SEATS_MAX} at most.`,
+    ),
+    jsec(
+      'Board',
+      'The board',
+      `Everyone has ${num(R.figs)} pieces, a gate and a home of their own. The more people play, the more gates the ring has.`,
+      'You roll to see who starts. If it is a tie, the best ones roll again.',
+    ),
+    jsec(
+      'Start',
+      'Getting out',
+      R.sechs
+        ? 'At the start all pieces wait. It takes a six to bring one out onto your gate.'
+        : 'One piece already stands on your gate at the start, the others wait. A six brings out the next one.',
+      'If you roll a six and someone is still waiting, a new piece has to come out. After that it has to clear your gate as soon as it can.',
+      'If none of your pieces is on the track and nothing can move at home, you get three rolls.',
+    ),
+    jsec(
+      'Turn',
+      'Your turn',
+      'You roll and move one piece as many spaces as the die shows. Only one piece fits on a space, but you can jump over others.',
+      'After a six you roll again. If there is only one move, the piece sets off by itself after three seconds.',
+    ),
+    jsec(
+      'Kick',
+      'Kicking out',
+      R.tor
+        ? "If you land exactly on someone else's piece, it gets kicked out. It lands on the last free gate behind it, or back at the start if there is none."
+        : "If you land exactly on someone else's piece, it gets kicked out and has to start all over again.",
+      zwang
+        ? 'You have to kick. If you can kick someone out, you must.'
+        : "You may kick someone out, but you don't have to.",
+    ),
+    jsec(
+      'Home',
+      'Heading home',
+      'After one full lap you turn off into your home. You only get in with the exact number, and once inside you are safe.',
+      R.haus
+        ? 'Nobody overtakes at home. So move your pieces in as far as you can.'
+        : 'At home you can overtake your own pieces and still move up.',
+    ),
+    jsec(
+      'The end',
+      'Who wins',
+      'Whoever gets all their pieces home first wins and gets the crown 👑. That ends the game.',
+      `For everyone else it counts how far their pieces got. Whoever got the least far is the ${LOSER_NAME.raus}. If several people share last place, there is none.`,
+    ),
+    sec('The AI', "The AI doesn't cheat. It doesn't know the next roll either."),
+    sec(
+      'Rematch',
+      'Whoever ends up last can challenge the winner to a rematch in the results window. That counts as ready, and the winner gets asked. In the next game, whoever places better wins the duel.',
     ),
   ];
 }

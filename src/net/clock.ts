@@ -8,7 +8,7 @@
 import { botDecide } from '../bots/index';
 import { act, fallbackMove } from '../game/actions';
 import { cbMemoMs } from '../game/cabo-show';
-import { clockTurn, countTimeout, giShowMs, noteTimeout, scShowMs, turnSecsOf } from '../game/clock';
+import { clockTurn, countTimeout, giShowMs, noteTimeout, raShowMs, scShowMs, turnSecsOf } from '../game/clock';
 import { pIdx } from '../game/state';
 import type { LogEntry, State, View } from '../game/types';
 import { viewFor } from '../game/view';
@@ -42,8 +42,12 @@ export function resetClock(): void {
  * (`cbMemoMs`, `scShowMs`, `giShowMs`, `H.memoUntil`). Gibt die Restzeit zurück, die KI-Taktung (src/net/bots.ts) wartet sie ebenso ab.
  */
 export function noteMemo(st: State, fresh: readonly LogEntry[]): number {
-  // Schocken: solange die Becher hochgehen. Gier: solange die Zwischenbilder laufen. Beim Vorspulen wartet animFloor
-  const ms = Math.max(cbMemoMs(st, fresh), ffwdInLog(st.log) ? 0 : scShowMs(fresh, false) + giShowMs(fresh));
+  // Schocken: solange die Becher hochgehen. Gier: solange die Zwischenbilder laufen. Rausschmiss:
+  // solange der Würfel rollt und Figuren laufen. Beim Vorspulen wartet animFloor
+  const ms = Math.max(
+    cbMemoMs(st, fresh),
+    ffwdInLog(st.log) ? 0 : scShowMs(fresh, false) + giShowMs(fresh) + raShowMs(fresh),
+  );
   if (ms) H.memoUntil = Math.max(H.memoUntil, Date.now() + ms);
   return Math.max(0, H.memoUntil - Date.now());
 }

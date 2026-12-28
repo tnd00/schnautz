@@ -56,7 +56,7 @@ describe('Codeliste', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
       expect(e).toMatch(
-        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
+        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|ra|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
     expect(REJECT_CODES.length).toBe(250);
   });
@@ -193,7 +193,19 @@ describe('Phasengrund', () => {
 });
 
 it('der Grund steht in jedem Spiel am Tisch, was in Fenstern und der Lobby passiert, bleibt ein Toast', () => {
-  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay', 'mmplay', 'gidraw', 'glflip'])
+  for (const a of [
+    'swap',
+    'shplay',
+    'dkattack',
+    'cbdraw',
+    'paroll',
+    'schold',
+    'rolay',
+    'mmplay',
+    'gidraw',
+    'glflip',
+    'raroll',
+  ])
     expect(TABLE_ACT.test(a), a).toBe(true);
   for (const a of ['shbet', 'ready', 'rules', 'chat', 'toss']) expect(TABLE_ACT.test(a), a).toBe(false);
 });
@@ -384,6 +396,8 @@ function ownAction(game: GameKind, type: string): boolean {
       return type.startsWith('gi');
     case 'glocke':
       return type.startsWith('gl');
+    case 'raus':
+      return type.startsWith('ra');
   }
 }
 
@@ -472,6 +486,11 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'gistop' },
     { type: 'gipick', to: someone() },
     { type: 'glflip' },
+    { type: 'raroll' },
+    { type: 'rashake' },
+    { type: 'ramove', i: n(5) },
+    { type: 'ramove', i: 0, t: (st.ra?.t ?? 0) - 1 },
+    { type: 'rago', t: st.ra?.t ?? 0 },
     { type: 'glhit', bild: st.gl?.t ?? 0 },
     { type: 'glhit', bild: 0 },
     { type: 'gljudge' } as unknown as Action,
@@ -512,6 +531,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['mmplay', 'mmdraw', 'mmkeep', 'mmsit', 'mmwish', 'mmmau', 'mmlate'],
       ...['gidraw', 'gistop', 'gipick'],
       ...['glflip', 'glhit', 'gljudge'],
+      ...['raroll', 'rashake', 'ramove', 'rago'],
     ] as ActionType[];
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
@@ -586,7 +606,12 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
         expect([...problems]).toEqual([]);
         // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak, Pasch und Klingelstreich ohne Rundenende,
         // Schocken zu acht spielt nur eine Hälfte)
-        const kurz = game === 'durak' || game === 'pasch' || game === 'glocke' || (game === 'schocken' && seats > 6);
+        const kurz =
+          game === 'durak' ||
+          game === 'pasch' ||
+          game === 'glocke' ||
+          game === 'raus' ||
+          (game === 'schocken' && seats > 6);
         expect(phases.size).toBeGreaterThanOrEqual(kurz ? 3 : 4);
         // Und es wurde wirklich abgelehnt, auch mit Gründen des eigenen Spiels
         const prefix = {
@@ -600,6 +625,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           maumau: 'mm.',
           gier: 'gi.',
           glocke: 'gl.',
+          raus: 'ra.',
         }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
         // Bei Klingelstreich gibt es beim Gastgeber nur zwei Gründe (raus, zu spät), zu zweit ist nie jemand nur raus

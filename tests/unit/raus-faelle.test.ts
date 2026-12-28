@@ -52,7 +52,7 @@ describe('Härtefälle', () => {
       const [b, ...wohin] = fliegt.split(' ');
       expect(e.to, 'fliegt').toBe(b ? wer(b) : undefined);
       if (e.to) {
-        const x = S.P[e.to][e.j];
+        const x = S.P[e.to][e.j!];
         expect(x < 0 ? 'heim' : `auf ${raFeld(S, e.to, x)}`).toBe(wohin.join(' '));
       }
     } else expect(letzter(st, 'raroll').no, 'nichts').toBe(true);

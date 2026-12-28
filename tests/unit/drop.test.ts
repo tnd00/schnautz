@@ -107,6 +107,8 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
   ],
   // Klingelstreich: nichts zum Ziehen, Umdrehen ist ein Tipp
   glocke: [],
+  // Rausschmiss: noch nichts zum Ziehen, das Brett kommt erst (src/ui/raus)
+  raus: [],
 };
 
 /** Jedes Ziel einmal */
