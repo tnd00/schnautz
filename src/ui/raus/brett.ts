@@ -92,7 +92,7 @@ export function brettPlan(ring: number, ein: readonly number[], je: number, w: n
         20 * Math.min(0, ...z.map((p) => naechster(p, felder) - schritt)) +
         Math.min(2 * schritt, ...z.map((p) => naechster(p, andere)));
       let best = luft(ziele[q]);
-      for (let grad = 4; grad <= 48; grad += 4)
+      for (let grad = 4; grad <= 60; grad += 4)
         for (const g of [grad, -grad]) {
           const z = reihe(e, g);
           const l = luft(z);
