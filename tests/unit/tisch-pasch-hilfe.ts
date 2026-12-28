@@ -5,7 +5,6 @@
 import { paTotal } from '../../src/game/pasch';
 import type { LogEntry, State, View } from '../../src/game/types';
 import { PA_UI } from '../../src/content/texts/pasch-say';
-import { paStichSum } from '../../src/content/texts/status-pasch';
 import { own, type J } from '../../src/native/tisch/base';
 import { App } from '../../src/ui/app';
 import { nameOf, seatOrder, turnId } from '../../src/ui/helpers';
@@ -94,8 +93,10 @@ export function vorschnell(v: View, s: J): string[] {
   if (z && z.text !== PA_UI.pending) out.push(`Zeile nennt schon ${z.text}`);
   const [wer, summe] = [nameOf(v, e.p), e.d.reduce((a, b) => a + b, 0)];
   const texte = JSON.stringify([s.status, (s.mitte as J).sag, z?.sag]);
-  for (const satz of [`${wer} ${summe}`, paStichSum(wer, summe)])
-    if (texte.includes(satz)) out.push(`Text nennt schon „${satz}“`);
+  if (texte.includes(`${wer} ${summe}`)) out.push(`Text nennt schon „${wer} ${summe}“`);
+  // „Lena führt im Stechen mit 21.“, auch zu mehreren
+  if (new RegExp(`${wer}[^."]* führ(t|st|en) [^."]* mit ${summe}\\.`).test(texte))
+    out.push(`Text nennt schon „${wer} … mit ${summe}“`);
   return out;
 }
 

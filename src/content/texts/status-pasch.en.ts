@@ -48,17 +48,18 @@ export const paStichOf = (name: string): string => `${name} is rolling off.`;
 /** Stechen, noch hat niemand dieser Runde geworfen */
 export const paStichTie = (pts: number): string => `Tied at ${pts} points, the dice decide.`;
 
-/** Summe einer Person im Stechen: „Lena with 18“ */
-export const paStichSum = (name: string, n: number): string => `${name} with ${n}`;
+const leads = (n: number, me: boolean): string => (n > 1 || me ? 'lead' : 'leads');
 
 /** Höchster Wurf dieser Runde Stechen */
-export const paStichSoFar = (best: string): string => `Best roll-off so far: ${best}.`;
+export const paStichSoFar = (names: string, n: number, me: boolean, sum: number): string =>
+  `${names} ${leads(n, me)} the roll-off with ${sum}.`;
 
 /** Jemand anderes wirft an: „<b>Lena</b> rolls to start.“ */
 export const paOpenOf = (name: string): string => `${name} rolls to start.`;
 
 /** Höchster Wurf beim Anwürfeln */
-export const paOpenSoFar = (best: string): string => `Best opening roll so far: ${best}.`;
+export const paOpenSoFar = (names: string, n: number, me: boolean, sum: number): string =>
+  `${names} ${leads(n, me)} the opening roll with ${sum}.`;
 
 /** Anwürfeln gleichauf, die Besten werfen nochmal: „Tie! You and Lena roll again.“ */
 export const paOpenAgain = (names: string, _me: boolean): string => `Tie! ${names} roll again.`;

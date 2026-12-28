@@ -16,7 +16,7 @@ vi.mock('../../src/ui/sound', async (orig) => ({
 
 import { rejectText } from '../../src/content/texts';
 import { waitWho } from '../../src/content/texts/status';
-import { paOpenAgain, paOpenSoFar, paStichSoFar, paStichSub, paStichSum } from '../../src/content/texts/status-pasch';
+import { paOpenAgain, paOpenSoFar, paStichSoFar, paStichSub } from '../../src/content/texts/status-pasch';
 import { loadTaunts } from '../../src/content/taunt-pots';
 import { act } from '../../src/game/actions';
 import { REJECT_CODES, rj } from '../../src/game/reject';
@@ -139,7 +139,7 @@ it('Pasch: auch nicht, wenn drei oder mehr gleichauf liegen', () => {
   for (const n of [3, 8]) {
     const namen = waitWho(LEUTE.slice(0, n));
     const texte = [paStichSub(namen, false), paOpenAgain(namen, false)];
-    texte.push(...[paStichSoFar, paOpenSoFar].map((f) => f(paStichSum(namen, 30))));
+    texte.push(...[paStichSoFar, paOpenSoFar].map((f) => f(namen, n, false, 30)));
     expect(zuLang(`${n} Leute`, texte)).toEqual([]);
   }
 });

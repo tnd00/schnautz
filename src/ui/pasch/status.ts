@@ -22,7 +22,6 @@ import {
   paSavedNow,
   paStichOf,
   paStichSoFar,
-  paStichSum,
   paStichSub,
   paStichTie,
   paStichWon,
@@ -77,13 +76,14 @@ export function paStatus(v: View): Status {
     // Nur der höchste Wurf: Mit allen wäre die Zeile zu acht über 200 Zeichen lang (satzlaenge.test.ts)
     const max = Math.max(0, ...done.map(sum));
     const names = (ids: readonly string[]): string => waitWho(mineFirst(ids).map((id) => whoHTML(v, id)));
-    const best = paStichSum(names(done.filter((id) => sum(id) === max)), max);
+    const top = done.filter((id) => sum(id) === max);
+    const vorn = [names(top), top.length, top.includes(App.me), max] as const;
     // Anwürfeln: Werfen nicht mehr alle, lagen die Besten gleichauf und werfen nochmal
     const again = open && S.ids.length < S.top.length;
     const sub = done.length
       ? open
-        ? paOpenSoFar(best)
-        : paStichSoFar(best)
+        ? paOpenSoFar(...vorn)
+        : paStichSoFar(...vorn)
       : open
         ? again
           ? paOpenAgain(names(S.ids), S.ids.includes(App.me))
