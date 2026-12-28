@@ -647,6 +647,18 @@ body.invited #scr-start .st-own {
       font-size: 10px;
     }
   }
+  /* Ganz schmal wären elf in einer Zeile zu klein: zwei Zeilen, dafür ohne Kategorienamen */
+  @media (max-width: 340px) {
+    #scr-start .st-strip {
+      flex-wrap: wrap;
+    }
+    #scr-start .st-game {
+      --sz: calc((100vw - 36px) / var(--k) - 2px);
+    }
+    #scr-start .st-cat-l {
+      display: none;
+    }
+  }
   @media (max-height: 659px) {
     #scr-start .wg-rows {
       --rows: 1;
