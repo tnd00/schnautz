@@ -39,9 +39,15 @@ const hostAct = (host: Page, a: unknown): Promise<void> =>
   }, a);
 const S = (host: Page): Promise<RaState> => host.evaluate(() => window.__schnautz!.H.st!.ra!);
 
+/** Die App kennt den neuesten Stand. Eine Eingabe zum alten fiele still weg oder k√§me als Fehler zur√ºck */
+const angekommen = (host: Page, app: Page): Promise<void> =>
+  expect
+    .poll(async () => (await app.evaluate(() => window.__schnautz!.App.view?.ra?.t)) === (await S(host)).t)
+    .toBe(true);
+
 /** Neuer Zug von `wer` mit diesen Schritten. Mit `d` liegt der Wurf schon da */
-const stelle = (host: Page, P: Record<string, number[]>, wer: string, d = 0): Promise<void> =>
-  host.evaluate(
+async function stelle(host: Page, app: Page, P: Record<string, number[]>, wer: string, d = 0): Promise<void> {
+  await host.evaluate(
     ([P, wer, d]) => {
       const s = window.__schnautz!;
       const st = s.H.st!;
@@ -55,15 +61,16 @@ const stelle = (host: Page, P: Record<string, number[]>, wer: string, d = 0): Pr
     },
     [P, wer, d] as const,
   );
+  await angekommen(host, app);
+}
 
 test('Rausschmiss als Szene: Wischen, Ziehen, Rauswurf, Krone erst mit der Enth√ºllung', async ({ browser }) => {
   test.setTimeout(2 * 60_000);
   const errors = new Errors();
-  const ctx = await desktop(browser);
-  // Vor 2.41.0 steht Rausschmiss nur mit dem Dev-Schalter zur Wahl
-  await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
-  const host = errors.watch(await ctx.newPage(), 'host');
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
   const app = await appPage(browser, errors);
+  // Vor 2.41.0 braucht Rausschmiss den Dev-Schalter, auch bei der App, sonst bleibt sie am Web-Tisch (hasScene)
+  for (const p of [host, app]) await p.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
   const code = await hostTable(host, 'Tina');
   await chooseGame(host, 'raus');
   await joinTable(app, code, 'Kalle-App');
@@ -84,6 +91,7 @@ test('Rausschmiss als Szene: Wischen, Ziehen, Rauswurf, Krone erst mit der Enth√
     if (!st.s) break;
     if (st.turn === hid) await hostAct(host, { type: 'raroll' });
     else {
+      await angekommen(host, app);
       await darfWerfen();
       await wische(12, 70);
     }
@@ -92,7 +100,7 @@ test('Rausschmiss als Szene: Wischen, Ziehen, Rauswurf, Krone erst mit der Enth√
   expect((await S(host)).s).toBeUndefined();
 
   // Mein erster Zug beginnt mit einem Satz, was zu tun ist
-  await stelle(host, { [hid]: [9, -1, -1], [aid]: [5, 11, -1] }, aid);
+  await stelle(host, app, { [hid]: [9, -1, -1], [aid]: [5, 11, -1] }, aid);
   await expect.poll(async () => (await meldungen(app)).find((m) => m.text === RA_SAY.tips[0])?.nurJetzt).toBe(true);
 
   // Wischen: Der W√ºrfel fliegt mit meiner Richtung, danach zieht ein Tipp. Beides sieht man, gemeldet wird nichts
@@ -112,7 +120,7 @@ test('Rausschmiss als Szene: Wischen, Ziehen, Rauswurf, Krone erst mit der Enth√
 
   // Rauswurf: Erst l√§uft meine Figur, dann fliegt die andere, und erst dann steht es da
   const { L, W } = await S(host);
-  await stelle(host, { [hid]: [L + 4, -1, -1], [aid]: [1, 6, -1] }, aid, 3);
+  await stelle(host, app, { [hid]: [L + 4, -1, -1], [aid]: [1, 6, -1] }, aid, 3);
   await expect.poll(async () => (await figur(app, `${aid}:f0`))?.zug?.raus).toBe(`${hid}:f0`);
   const n2 = (await scenes(app)).length;
   const t2 = await send(app, { t: 'antippen', id: `${aid}:f0` });
@@ -129,12 +137,14 @@ test('Rausschmiss als Szene: Wischen, Ziehen, Rauswurf, Krone erst mit der Enth√
   expect((await S(host)).P[hid]).toEqual([-1, -1, -1]);
 
   // Die letzte Figur mit dem Finger ins Ziel: Krone und Blatt kommen erst mit der Enth√ºllung
-  await stelle(host, { [hid]: [5, -1, -1], [aid]: [W, W + 1, W - 1] }, aid, 3);
+  await stelle(host, app, { [hid]: [5, -1, -1], [aid]: [W, W + 1, W - 1] }, aid, 3);
   await expect.poll(async () => (await figur(app, `${aid}:f2`))?.zug?.nach).toBe(`${aid}:ziel:2`);
   await watchZer(app);
   const n3 = (await scenes(app)).length;
   await send(app, { t: 'ablegen', von: `${aid}:f2`, nach: `${aid}:ziel:2` });
-  await expect.poll(async () => (await last(app))!.s.ergebnis?.schluessel, { timeout: 25_000 }).toBe(aid);
+  await expect
+    .poll(async () => (await last(app))!.s.ergebnis?.zeilen?.find((z) => z.platz === aid)?.ton, { timeout: 25_000 })
+    .toBe('gut');
   expect(await host.evaluate(() => window.__schnautz!.H.st!.winner)).toBe(aid);
   const end = (await scenes(app)).slice(n3);
   const at = end.findIndex((x) => x.s.ergebnis);
