@@ -18,6 +18,7 @@ import { cardName } from '../../ui/cards';
 import { nameOf, turnId } from '../../ui/helpers';
 import { type Move, raSend, wurf, zug } from '../../ui/raus/input';
 import {
+  RA_MAX_MS,
   figId,
   gedreht,
   lageOf,
@@ -51,8 +52,6 @@ import {
 const spec = { ...raSpecBase, status: raStatus, sheet: raSheet };
 /** Wurf ohne Geste, dieselben Werte wie TAP_FLING bei Pasch (dessen Stück lädt hier nicht mit) */
 const TIPP_WURF = { a: 0, v: 50 };
-/** Grenze eines Kinos (v1.md) */
-const KINO_MAX = 12_000;
 
 /** Tipp als Zug: beim Tippen neu gerechnet, denn seit der Szene kann sich der Tisch geändert haben */
 const hit =
@@ -217,7 +216,7 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
         });
     }
   }
-  if (!schritte.length || ms > KINO_MAX) return undefined;
+  if (!schritte.length || ms > RA_MAX_MS) return undefined;
   return { dauerMs: ms, schritte };
 }
 
