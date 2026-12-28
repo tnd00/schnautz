@@ -14,6 +14,9 @@ const MAX_LINES = 300;
 export const DEVLOG: DevLogLine[] = [];
 
 export function dlog(k: DevLogKind, msg: string): void {
+  // Steht der Ton lange, wiederholen sich dieselben Zeilen alle paar Sekunden und schöben alles andere hinaus
+  const same = k === 'audio' && DEVLOG.slice(-4).find((l) => l.k === k && l.msg === msg);
+  if (same) return void (same.t = Date.now());
   DEVLOG.push({ t: Date.now(), k, msg: msg.slice(0, 600) });
   if (DEVLOG.length > MAX_LINES) DEVLOG.splice(0, DEVLOG.length - MAX_LINES);
 }

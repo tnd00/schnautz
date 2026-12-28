@@ -295,9 +295,13 @@ const level = (t: Track): number =>
     ? 0
     : VOL[t] * (t === 'table' ? prefs().tableVol : prefs().musicVol) * (Date.now() < dimUntil ? DIM : 1);
 
-/** So oft wird nachgesehen, ob die Uhr noch läuft. Hilft ein Versuch nicht, verdoppelt sich der Abstand */
+/** So oft wird nachgesehen, ob die Uhr noch läuft */
 const WATCH_MS = 4000;
-const WATCH_MAX = 60_000;
+/**
+ * Steht sie, kommt in diesem Abstand ein Versuch, egal wie lange schon (User 28.12.2026): Wer den Stummschalter umlegt,
+ * hört mit Anlauf und Einblenden nach höchstens rund fünf Sekunden wieder Musik. Ein Versuch ist nur ein resume()
+ */
+const WATCH_STILL_MS = 2500;
 let watching: ReturnType<typeof setTimeout> | undefined;
 /** Musik soll laufen, egal ob der Kontext gerade mitmacht. `want` ist dagegen leer, solange er nicht läuft */
 let due = false;
@@ -307,19 +311,22 @@ let due = false;
  * Solange sie laufen soll, wirft das hier den Kontext von selbst wieder an, je Prüfung höchstens einmal: wenn er
  * unterbrochen ist und wenn er angeblich läuft, seine Uhr aber steht
  */
-function watch(gap = WATCH_MS, last = -1): void {
+function watch(still = false, last = -1): void {
   if (watching || !due || !isApp()) return;
-  watching = setTimeout(() => {
-    watching = undefined;
-    const ac = onceRan();
-    if (!due || !ac) return;
-    const steht = ac.state !== 'running' || ac.currentTime === last;
-    // Erst die nächste Prüfung stellen, sonst setzt ein sync aus dem Versuch heraus den Abstand zurück
-    watch(steht ? Math.min(gap * 2, WATCH_MAX) : WATCH_MS, ac.currentTime);
-    if (!steht) return;
-    dlog('audio', `Musik steht (${ac.state}), neuer Versuch`);
-    revive();
-  }, gap);
+  watching = setTimeout(
+    () => {
+      watching = undefined;
+      const ac = onceRan();
+      if (!due || !ac) return;
+      const steht = ac.state !== 'running' || ac.currentTime === last;
+      // Erst die nächste Prüfung stellen, sonst setzt ein sync aus dem Versuch heraus den Abstand zurück
+      watch(steht, ac.currentTime);
+      if (!steht) return;
+      if (!still) dlog('audio', `Musik steht (${ac.state}), Versuche alle ${WATCH_STILL_MS} ms`);
+      revive();
+    },
+    still ? WATCH_STILL_MS : WATCH_MS,
+  );
 }
 
 /**

@@ -1,6 +1,7 @@
 /*
  * N1 (28.12.2026): iPhone stumm und wieder laut, die Musik blieb weg. Solange sie laufen soll, sieht die App von selbst
- * nach, ob die Uhr des Audio-Kontexts läuft, und wirft ihn sonst an. Je Prüfung höchstens ein Versuch, der Abstand wächst
+ * nach, ob die Uhr des Audio-Kontexts läuft, und wirft ihn sonst an. Steht sie, kommt alle 2,5 Sekunden ein Versuch, auch
+ * nach langem Stumm: Der Abstand wuchs bis auf eine Minute, so lange blieb es nach dem Umschalten still
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -67,25 +68,27 @@ const warte = (sek: number, laeuft = false): void => {
   }
 };
 
-it('läuft die Uhr, fasst sie nichts an, steht sie, kommt ein Versuch je Prüfung in wachsendem Abstand', async () => {
+it('läuft die Uhr, fasst sie nichts an, steht sie, kommt alle 2,5 Sekunden ein Versuch, auch nach langem Stumm', async () => {
   const { sync } = await import('../../src/ui/music');
   sync();
   warte(60, true);
   expect(revive).not.toHaveBeenCalled();
-  // Ab jetzt steht sie: Versuche nach 4, 12, 28, 60, 120 und 180 Sekunden, dann jede Minute
-  const nach = [5, 13, 29, 61, 121, 181, 241].map((bis, i, alle) => {
-    warte(bis - (alle[i - 1] ?? 0));
-    return revive.mock.calls.length;
-  });
-  expect(nach).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  expect(dlog).toHaveBeenCalledTimes(7);
+  // Ab jetzt steht sie, zehn Minuten lang
+  warte(600);
+  const n = revive.mock.calls.length;
+  expect(n).toBeGreaterThan(200);
+  // Der Schalter geht um: Der nächste Versuch kommt binnen 2,5 Sekunden
+  vi.advanceTimersByTime(2500);
+  expect(revive).toHaveBeenCalledTimes(n + 1);
+  // Das Protokoll fürs Dev-Menü nennt den Stillstand einmal
+  expect(dlog).toHaveBeenCalledTimes(1);
   // Läuft sie wieder, ist Ruhe, und beim nächsten Stillstand geht es kurz an
   warte(60, true);
   const ruhig = revive.mock.calls.length;
   warte(60, true);
   expect(revive).toHaveBeenCalledTimes(ruhig);
   warte(9);
-  expect(revive).toHaveBeenCalledTimes(ruhig + 1);
+  expect(revive.mock.calls.length).toBeGreaterThan(ruhig);
 });
 
 it('meldet iOS eine Unterbrechung, kommt die Musik von allein zurück', async () => {
@@ -104,7 +107,7 @@ it('meldet iOS eine Unterbrechung, kommt die Musik von allein zurück', async ()
   });
   warte(5);
   expect(revive).toHaveBeenCalledTimes(1);
-  warte(25);
+  warte(4);
   expect(revive).toHaveBeenCalledTimes(3);
   expect(musicStatus().want).toBe('lobby');
   warte(60, true);
@@ -122,9 +125,10 @@ it('bleibt der Kontext nach dem Anhalten stehen (suspended), gibt es weitere Ver
     sync();
   });
   warte(9);
-  expect(revive).toHaveBeenCalledTimes(1);
+  const n = revive.mock.calls.length;
+  expect(n).toBeGreaterThan(0);
   warte(10);
-  expect(revive).toHaveBeenCalledTimes(2);
+  expect(revive.mock.calls.length).toBeGreaterThan(n + 2);
   revive.mockReset();
 });
 
