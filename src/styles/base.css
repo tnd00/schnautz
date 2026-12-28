@@ -11,7 +11,6 @@
   --red: #b3312a;
   --muted: #9fb8ab;
   --sea: #8fd3e8;
-  --ox: #5e1b1f;
   --serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --display: var(--serif);
   --ui: 'Bricolage Grotesque Variable', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
@@ -19,7 +18,6 @@
 
   /* Sticker-Pack: der Rahmen (Start, Warten, Lobby, Menüs, Fenster). Der Tisch nutzt die Werte oben */
   --st-ground: #6f6cf0;
-  --st-ground-hi: #8f8cf7;
   --st-ground-lo: #5d5ae2;
   --st-ink: #1a1830;
   --st-ink-hi: #312e57;

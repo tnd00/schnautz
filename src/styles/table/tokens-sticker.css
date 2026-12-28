@@ -20,7 +20,6 @@
   --tb-accent-strong: var(--st-ink);
   --tb-on-accent: var(--st-ink);
   --tb-shade: var(--st-ink);
-  --tb-line: var(--st-line);
   --tb-lose: var(--st-ink);
   --tb-clk-low: var(--st-ink);
   --tb-reject-bg: var(--st-paper);
@@ -111,7 +110,6 @@
   --tb-bot-text: var(--st-paper);
   --tb-prem-bg: var(--st-ink); /* W69 Premium-Siegel hinter dem Namen */
   --tb-prem-fg: var(--st-paper); /* dito Krone und Rand */
-  --tb-av-bot-bg: var(--st-field);
 
   /* Knöpfe */
   --tb-btn-radius: 18px;
@@ -151,9 +149,6 @@
     0 0 0 1px color-mix(in srgb, var(--st-ink) 18%, transparent), 0 1px 0 rgba(255, 255, 255, 0.7) inset,
     0 7px 14px -2px color-mix(in srgb, var(--st-ink) 34%, transparent),
     0 2px 3px color-mix(in srgb, var(--st-ink) 20%, transparent);
-  --tb-card-back-shadow:
-    0 0 0 1px color-mix(in srgb, var(--st-ink) 25%, transparent),
-    0 6px 12px -2px color-mix(in srgb, var(--st-ink) 34%, transparent);
   --tb-card-sel: 0 0 0 3px var(--st-ink), var(--st-shadow-lift);
   --tb-card-dim: opacity(0.5);
   --tb-slot-line: rgba(255, 255, 255, 0.7);
@@ -179,15 +174,12 @@
   --tb-fx-emotes-well: var(--st-field);
   --tb-fx-emotes-text: var(--st-ink);
   --tb-fx-emotes-soft: var(--st-ink-soft);
-  --tb-aim-bg: var(--st-paper);
-  --tb-aim-ring: var(--st-ink);
 
   /* Ergebnisblatt */
   --tb-sheet-bg: var(--st-sheet);
   --tb-sheet-ink: var(--st-ink);
   --tb-sheet-soft: var(--st-ink-soft);
   --tb-sheet-core: var(--tb-sheet-soft); /* Kernzeile im Ergebnisblatt */
-  --tb-sheet-lines: none;
   --tb-sheet-gloss: radial-gradient(120% 50% at 0% 0%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 60%);
   --tb-sheet-row: var(--st-paper);
   --tb-sheet-row-line: transparent;
@@ -240,9 +232,6 @@
   --tb-fx-gold-bg: var(--st-paper); /* goldene Meldung */
   --tb-fx-gold-ring: var(--st-ink); /* dito Ring */
   --tb-fx-gold-soft: var(--st-ink); /* dito Spruch, auf Spielfarbe (look-sticker.css) */
-  --tb-good-bg: var(--st-field); /* gutes Urteil im Ergebnis */
-  --tb-good-text: var(--st-ink); /* dito Schrift */
-  --tb-good-line: var(--st-ink); /* dito Rand */
   --tb-sheet-win-text: var(--st-ink); /* Sieg auf Papier (Wert, Folge, eigene Zeile) */
   --tb-sheet-good-text: var(--st-ink); /* guter Spruch auf Papier */
   --tb-crown: var(--st-cabo); /* Ring der Krönung bei Cabo, Limette mit Tintenkante */
@@ -265,8 +254,6 @@
   ); /* Spruch in der Meldung (Tinte), am Etikett liest look-sticker.css die Sprechblase */
   --tb-fx-ann-ring: color-mix(in srgb, var(--st-ink) 15%, transparent); /* feiner Rand der Meldung */
   --tb-shame: var(--st-ink); /* Shithead-Braun (Grundfarbe für color-mix) */
-  --tb-shame-line: var(--st-ink); /* Platz des Shitheads in der Leiste, Rand */
-  --tb-shame-bg: var(--st-field); /* dito Fläche */
   --tb-fx-brown-bg: var(--st-paper); /* braune Meldung */
   --tb-fx-brown-text: var(--st-ink); /* dito Schrift */
   --tb-fx-brown-title: var(--st-ink); /* dito Hervorhebung im großen Wort */
@@ -294,11 +281,9 @@
   /* Tipps, Wasser und Würfe */
   --tb-bet: #8f70d6; /* Tipp (Grundfarbe für color-mix), wie Legacy */
   --tb-bet-text: var(--st-ink); /* dito Schrift */
-  --tb-bet-line: var(--st-ink); /* gewählter Tipp, Rand */
   --tb-fx-sea-bg: var(--st-paper); /* Meldung Schwimmen */
   --tb-fx-sea-title: var(--tb-sea); /* dito großes Wort */
   --tb-sea-text: var(--tb-sea); /* Schwimmen auf Papier, AA auf Weiß und Blatt */
-  --tb-sea-hi: #3f7fd8; /* Schwimmen in der Punkteleiste, geschätzt, Prüfung mit Runde 4 */
   --tb-fx-tomato: #e0362b; /* Tomate (Grundfarbe für color-mix), wie Legacy */
   --tb-fx-blob-shadow: #00000044; /* Schatten unter Klecksen der Wurfdinge (Entscheidung des Users) */
   --tb-fx-egg: #ffcb2e; /* Eigelb (Grundfarbe für color-mix), wie Legacy */
