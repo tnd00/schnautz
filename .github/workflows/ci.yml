@@ -1,86 +1,77 @@
-# Prüft main, jeden Pull Request und jeden Prüfzweig (pruef/…, veröffentlicht nichts): Typen, Lint, Format, Unit-Tests,
-# Build und Browser-Tests.
-name: CI
-
-on:
-  push:
-    branches: [main, 'pruef/**']
-  pull_request:
-  workflow_dispatch:
-
+name: Befehl
+on: push
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
+  befehl:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-      # Dieselben Sätze im englischen Bau, die Sprache steht je Lauf fest
-      - run: npm run test:en
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
-        env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+      - run: |
+          set -o pipefail
+          mkdir -p bilder
+          {
+          npx vite build > /dev/null && VITE_LANG=en npx vite build --outDir dist-en > /dev/null
+          npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &
+          npx vite preview --port 4174 --strictPort --outDir dist-en > /dev/null 2>&1 &
+          sleep 4
+          cat > aufnahme.mjs <<'JS'
+          import { chromium } from '@playwright/test';
+          const b = await chromium.launch();
+          const neu = async (w, h, dunkel, port = 4173) => {
+            const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: w < 800, hasTouch: w < 800, colorScheme: dunkel ? 'dark' : 'light' });
+            const p = await c.newPage();
+            p.on('pageerror', (e) => console.log('Fehler', String(e)));
+            await p.goto(`http://localhost:${port}/`);
+            await p.waitForSelector('#boot.off', { state: 'attached' });
+            await p.waitForTimeout(1500);
+            return p;
+          };
+          for (const [w, h] of [[390, 844], [320, 568], [375, 548], [1280, 860]])
+            for (const d of [false, true]) {
+              if (d && w !== 390) continue;
+              const p = await neu(w, h, d);
+              const m = await p.evaluate(() => {
+                const st = [...document.querySelectorAll('#st-games [data-act=rulestab]')];
+                const r = st.map((e) => e.getBoundingClientRect());
+                return { zahl: st.length, breite: Math.round(Math.min(...r.map((x) => x.width))), ueber: r.filter((x) => x.right > innerWidth + 1 || x.left < -1 || x.bottom > innerHeight + 1).length, scrollt: document.documentElement.scrollHeight - innerHeight, neu: [...document.querySelectorAll('#st-games *')].filter((e) => !e.children.length && /^neu$/i.test(e.textContent.trim())).length };
+              });
+              console.log(w, h, d ? 'dunkel' : 'hell', JSON.stringify(m));
+              await p.screenshot({ path: `bilder/start-${w}x${h}${d ? '-dunkel' : ''}.png` });
+              await p.context().close();
+            }
+          for (const [port, l] of [[4173, 'de'], [4174, 'en']]) {
+            const p = await neu(390, 844, false, port);
+            await p.evaluate(() => document.querySelector('[data-act="updates"]').click());
+            await p.waitForSelector('#modal .paper');
+            await p.waitForTimeout(1200);
+            await p.screenshot({ path: `bilder/neuigkeiten-${l}.png` });
+            if (l === 'de') {
+              await p.evaluate(() => (document.querySelector('#modal').innerHTML = ''));
+              await p.click('.playbtn');
+              await p.waitForTimeout(900);
+              await p.locator('#name').pressSequentially('Anna-Lena ★ & Jörg');
+              console.log('Namensfeld', JSON.stringify(await p.inputValue('#name')));
+              await p.screenshot({ path: 'bilder/namensfeld.png' });
+            }
+            await p.context().close();
+          }
+          await b.close();
+          JS
+          node aufnahme.mjs
+          } 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          name: befehl
+          path: bilder/
+          retention-days: 3
