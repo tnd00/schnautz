@@ -230,7 +230,7 @@ test('Namensfeld: Emojis und Zeichen kommen nicht hinein, der Cursor bleibt, wo 
   const name = page.locator('#name');
   await name.click();
   await page.keyboard.type('Anna-Lena ★ & Jörg_2');
-  await expect(name).toHaveValue('Anna-Lena  Jörg2');
+  await expect(name).toHaveValue('Anna-Lena Jörg2');
   await name.fill('Tina');
   await name.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 2));
   await page.keyboard.insertText('🎉');

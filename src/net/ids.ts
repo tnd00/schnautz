@@ -44,16 +44,12 @@ export const nameChars = (s: string): string =>
     .replace(/[^\p{L}\p{Mn}\p{Mc}\p{Nd} -]/gu, '')
     .normalize('NFC')
     .replace(/(^|[^\p{L}\p{M}])\p{M}+/gu, '$1')
-    .replace(/(\p{M}{2})\p{M}+/gu, '$1');
+    .replace(/(\p{M}{2})\p{M}+/gu, '$1')
+    .replace(/ +/g, ' ');
 
 /** Name beim Gastgeber wie beim Gast (sanitize-view.ts), leer ohne Buchstaben und Ziffern */
 export const cleanName = (s: unknown): string => {
-  const n = cut(
-    nameChars(String(s || ''))
-      .replace(/ +/g, ' ')
-      .trim(),
-    NAME_MAX,
-  );
+  const n = cut(nameChars(String(s || '')).trim(), NAME_MAX);
   return /[\p{L}\p{Nd}]/u.test(n) ? n : '';
 };
 

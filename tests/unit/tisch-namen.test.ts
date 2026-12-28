@@ -80,7 +80,7 @@ function receive(v: View): boolean {
 }
 
 describe('Namen, die wie ein HTML-Zeichen aussehen', () => {
-  // Seit 2.41 fallen & # ; aus Namen (cleanName), beim Gastgeber wie beim Gast. Die Stellen dahinter bleiben geprüft
+  // Seit 2.41 fallen & # ; aus Namen (cleanName). Die Szene entsteht hier aus der rohen Ansicht, damit sie es auch ohne aushält
   const NO_CHAR = '&#9999999;';
   const HALF = '&#55357;';
 
@@ -93,7 +93,7 @@ describe('Namen, die wie ein HTML-Zeichen aussehen', () => {
       playOut(st, rngF(3), (s) => {
         for (const id of ['h', 'c']) {
           const v = wire(viewFor(s, id));
-          expect(receive(v)).toBe(true);
+          expect(receive(wire(v))).toBe(true);
           App.me = v.me;
           const e = thrown(() => {
             const text = JSON.stringify(SCENE[game].build(v).szene);

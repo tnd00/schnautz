@@ -57,6 +57,8 @@ describe('cleanName', () => {
 it('beim Tippen bleibt das Leerzeichen am Ende stehen, sonst ließe sich kein zweites Wort schreiben', () => {
   expect(nameChars('Anna ')).toBe('Anna ');
   expect(nameChars('Anna 🎉')).toBe('Anna ');
+  // Lücken gestrichener Zeichen nehmen keinen Platz im Feld weg
+  expect(nameChars('Anna ★ & Jörg')).toBe('Anna Jörg');
 });
 
 it('auch ein umgebauter Gastgeber bringt kein Emoji auf mein Gerät', () => {
