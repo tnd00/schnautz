@@ -158,18 +158,23 @@ const tischFunde = (page: Page): Promise<string[]> =>
             .map(([x, y, , mehr]) => (x || y ? 0 : (mehr ?? 0))),
         );
       const kreis = (e: Element): number => box(e).width / 2 + ring(e);
-      const frei = (a: HTMLElement, b: HTMLElement): void => {
+      // In den engsten Ecken streifen Zeichen (gerechnet bis 1,4 px) und Kreuz (bis 1) den Rand der Nachbarin
+      const STREIFT = 1.5;
+      const frei = (a: HTMLElement, b: HTMLElement, erlaubt = 0.5): void => {
         const d = weit(a, b);
         const ueber = kreis(a) + box(b).width / 2 - d;
         // Unter 2 px steht die Figur selbst auf dem Feld, etwa die, die gleich rausfliegt
-        if (d > 2 && ueber > 0.5) out.push(`${heisst(a)} deckt ${heisst(b)} um ${ueber.toFixed(1)} px`);
+        if (d > 2 && ueber > erlaubt) out.push(`${heisst(a)} deckt ${heisst(b)} um ${ueber.toFixed(1)} px`);
       };
       for (const a of figuren) for (const b of [...figuren, ...alle('#center .rafeld.hin')]) if (a !== b) frei(a, b);
       // Das Kreuz gehört zu der Figur, der es am nächsten ist, alle anderen lässt es frei und sie das Kreuz
       for (const k of kreuze) {
         const [, ...andere] = [...figuren].sort((a, b) => weit(a, k) - weit(b, k));
-        for (const f of andere) frei(f, k);
+        for (const f of andere) frei(f, k, STREIFT);
       }
+      for (const a of figuren)
+        for (const m of a.querySelectorAll<HTMLElement>('.ramark'))
+          for (const b of figuren) if (a !== b) frei(b, m, STREIFT + ring(b));
       // Die Fläche zum Tippen schrumpft nicht mit: ein Feldabstand und rund 8 px auf jeder Seite, höchstens 50 px
       const schritt = weit(alle('[data-o="ring:0"]')[0], alle('[data-o="ring:1"]')[0]);
       for (const f of alle('#center .rafig.kann')) {
@@ -307,6 +312,34 @@ for (const leute of [7, 8])
     }
     expect(errors.list).toEqual([]);
   });
+
+/** Zwei Ecken des Rings voll besetzt, Feld 17 bis 20 und 41 bis 44. Meine Figur auf 18 wirft die auf 19 raus */
+const ECKE: Lage = {
+  figs: [
+    [18, -1, -1],
+    [13, -1, -1],
+    [5, -1, -1],
+    [2, -1, -1],
+    [18, -1, -1],
+    [13, -1, -1],
+    [5, -1, -1],
+    [2, -1, -1],
+  ],
+  wer: 0,
+  wurf: 1,
+  hart: true,
+};
+test('Rausschmiss zu acht: Nachbarn in den Ecken des Rings', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const page = errors.watch(await (await frei(await phone(browser))).newPage(), 'handy');
+  await tischMitKi(page, 8);
+  await stelle(page, ECKE);
+  await expect(page.locator('#center [data-o="ring:19"].hin')).toHaveCount(1);
+  await expect(page.locator('#center .rakreuz')).toHaveCount(1);
+  await miss(page, ['320x568', '375x548', '390x844'], 'ecke');
+  expect(errors.list).toEqual([]);
+});
 
 test('Rausschmiss zu acht passt am PC', async ({ browser }) => {
   test.setTimeout(3 * 60_000);
