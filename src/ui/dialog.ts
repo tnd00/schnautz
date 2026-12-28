@@ -46,7 +46,7 @@ export function sheetHTML(s: Sheet): string {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
-/** Bis hier kommt das Menü ⋯ als Bogen von unten (lobby.css), dann bleibt Tab darin wie im Fenster. */
+/** Bis hier kommt das Menü ⋯ als Bogen von unten (sheets.css), dann bleibt Tab darin wie im Fenster. */
 const MENU_SHEET = '(max-width: 820px)';
 
 type Key = { act: string; g: string };

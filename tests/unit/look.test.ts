@@ -571,7 +571,16 @@ describe('Wächter Legacy-Design', () => {
   });
 
   it('6: der Rahmen liest keine Tisch-Tokens', () => {
-    const frameFiles = ['sticker.css', 'start.css', 'lobby.css', 'dev.css', 'design.css', 'prefs.css', 'updates.css'];
+    const frameFiles = [
+      'sticker.css',
+      'start.css',
+      'lobby.css',
+      'sheets.css',
+      'dev.css',
+      'design.css',
+      'prefs.css',
+      'updates.css',
+    ];
     const FRAME_SEL = /#modal(?! \.betm)|#menu\b|#scr-start\b|#scr-lobby\b|body:not\(\.ingame\)/;
     const bad: string[] = [];
     for (const f of cssFiles('')) {

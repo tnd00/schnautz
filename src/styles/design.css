@@ -1,4 +1,4 @@
-/* Bogen „Design“ (src/ui/render/design.ts, lädt mit ihm nach). Zeilen kommen aus .gset in lobby.css, hier nur die
+/* Bogen „Design“ (src/ui/render/design.ts, lädt mit ihm nach). Zeilen kommen aus .gset in sheets.css, hier nur die
  * Wahl als Knopf, Vorschau und Punkt. Das Muster für Legacy trägt eigene Farben, denn die Legacy-Tokens gibt es nur
  * mit geladenem Stück und nur an html. */
 #modal .gset.dsg .lead {
