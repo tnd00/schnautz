@@ -35,7 +35,7 @@ import { schocken } from '../../src/native/tisch/schocken';
 import { schnautz } from '../../src/native/tisch/schnautz';
 import { shithead } from '../../src/native/tisch/shithead';
 import { App } from '../../src/ui/app';
-import { playOut, PLAYABLE, REJECT_SAMPLES, rngF } from './helpers';
+import { playOut, MIT_SZENE, REJECT_SAMPLES, rngF } from './helpers';
 
 const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, romme, schnautz, schocken, shithead };
 const MAX = 90;
@@ -56,7 +56,7 @@ const KURZ = {
 };
 
 /** Jeder Schalter des Spiels zufällig an oder aus */
-function wuerfel(st: State, game: GameKind, rng: Rng): object {
+function wuerfel(st: State, game: Exclude<GameKind, 'raus'>, rng: Rng): object {
   const k = KURZ[game];
   const r = (k ? st.rules[k as 'sh'] : st.rules) as unknown as Record<string, unknown>;
   const an = Object.fromEntries(
@@ -69,7 +69,7 @@ function wuerfel(st: State, game: GameKind, rng: Rng): object {
 
 const lang = new Map<string, Set<string>>();
 const best: Partial<Record<GameKind, { n: number; szene: J }>> = {};
-function merk(game: GameKind, art: string, text: unknown): number {
+function merk(game: Exclude<GameKind, 'raus'>, art: string, text: unknown): number {
   if (typeof text !== 'string') return 0;
   const k = `${game} ${art}`;
   if (!lang.has(k)) lang.set(k, new Set());
@@ -77,7 +77,7 @@ function merk(game: GameKind, art: string, text: unknown): number {
   return text.length;
 }
 
-function partie(game: GameKind, seed: number, leute: number): void {
+function partie(game: Exclude<GameKind, 'raus'>, seed: number, leute: number): void {
   const rng = rngF(seed);
   const st: State = newState('h', LEUTE[0]);
   act(st, 'h', { type: 'game', game }, rng);
@@ -119,7 +119,7 @@ beforeEach(async () => {
 const zuLang = (k: string, texte: Iterable<string>): string[] =>
   [...texte].filter((t) => t.length > MAX).map((t) => `${t.length} ${k}: ${t}`);
 
-it.each(PLAYABLE)(
+it.each(MIT_SZENE)(
   '%s: kein Satz über der Hand ist länger als 90 Zeichen',
   (game) => {
     for (let s = 1; s <= 8; s++) partie(game, s, s % 4 ? maxSeats(game) : 2 + (s % 3));

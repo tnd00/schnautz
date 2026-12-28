@@ -58,6 +58,8 @@ const URL: Record<Piece, string> = {
   gier: tableGi,
   // shortcut: Schnautz leiht seine Musik, für Klingelstreich gab es noch keine Auswahl (dann auch in FAV)
   glocke: tableSz,
+  // shortcut: ebenso, bis der User ein Stück gewählt hat
+  raus: tableSz,
   trommel,
 };
 /** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
@@ -103,6 +105,7 @@ const LEN: Record<Piece, number> = {
   maumau: 56.47161,
   gier: 34.287891,
   glocke: 76.809206,
+  raus: 76.809206,
   trommel: 34.287891 / 4,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */

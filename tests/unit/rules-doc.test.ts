@@ -30,6 +30,7 @@ const CHANGED: Record<GameKind, Partial<Rules>> = {
   maumau: { mm: { ...DEFAULT_RULES.mm, stack: false, nine: true, rounds: 1 } },
   gier: { gi: { goal: 100, plain: true, reihum: true } },
   glocke: { gl: { hauls: 5 } },
+  raus: { ra: { figs: 4, zwang: true, haus: true, tor: true, sechs: true } },
 };
 
 /** Ansicht des Gastgebers an einem Tisch mit Spiel `g` und den Regeln aus `CHANGED` */

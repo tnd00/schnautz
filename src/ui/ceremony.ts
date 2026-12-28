@@ -42,7 +42,7 @@ import { sign } from './sign';
 
 type EndEntry = Extract<
   LogEntry,
-  { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' }
+  { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' }
 >;
 
 const isEnd = (e: LogEntry): e is EndEntry =>
@@ -55,7 +55,8 @@ const isEnd = (e: LogEntry): e is EndEntry =>
   e.k === 'roend' ||
   e.k === 'mmend' ||
   e.k === 'giend' ||
-  e.k === 'glend';
+  e.k === 'glend' ||
+  e.k === 'raend';
 
 export const ZER = {
   /** Enthüllung läuft */

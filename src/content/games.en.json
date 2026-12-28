@@ -128,5 +128,18 @@
     "startTilt": 4,
     "loserMark": "🚪",
     "loserName": "Doormat"
+  },
+  "raus": {
+    "name": "Ludo",
+    "aka": "",
+    "tag": "Get in the way and you're out",
+    "mark": "🥾",
+    "category": "brett",
+    "color": "#e05cc0",
+    "since": "2.41.0",
+    "tilt": "st-r2",
+    "startTilt": -3,
+    "loserMark": "🛋️",
+    "loserName": "Homebody"
   }
 }

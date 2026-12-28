@@ -17,6 +17,8 @@ import { mmLogic } from '../../src/game/maumau';
 import { botMaumau } from '../../src/bots/maumau';
 import { giLogic } from '../../src/game/gier';
 import { glLogic } from '../../src/game/glocke';
+import { raLogic } from '../../src/game/raus';
+import { botRaus } from '../../src/bots/raus';
 import { botGier } from '../../src/bots/gier';
 import { registerLogic } from '../../src/game/lazy-games';
 import { scLogic } from '../../src/game/schocken';
@@ -39,6 +41,8 @@ registerLogic('maumau', mmLogic);
 registerBot('maumau', botMaumau);
 registerLogic('gier', giLogic);
 registerLogic('glocke', glLogic);
+registerLogic('raus', raLogic);
+registerBot('raus', botRaus);
 registerBot('glocke', (v) => (v.phase === 'play' && v.gl?.turn === v.me ? { type: 'glflip' } : null));
 registerBot('gier', botGier);
 
@@ -54,6 +58,7 @@ const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   maumau: ['mm.jack', 'mm.ace', 'mm.nine', 'mm.eight', 'mm.noplay', 'mm.noend', 'mm.rounds=1', 'mm.rounds=5'],
   gier: ['gi.plain', 'gi.goal=100', 'gi.goal=300'],
   glocke: ['gl.hauls=5', 'gl.hauls=15'],
+  raus: ['ra.zwang', 'ra.haus', 'ra.tor', 'ra.sechs', 'ra.figs=2', 'ra.figs=4'],
 };
 const SUB = {
   shithead: 'sh',
@@ -65,6 +70,7 @@ const SUB = {
   maumau: 'mm',
   gier: 'gi',
   glocke: 'gl',
+  raus: 'ra',
 } as const;
 const GAMES = Object.keys(NEU) as GameKind[];
 

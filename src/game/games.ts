@@ -12,10 +12,14 @@ import info from '../content/games.json' with { type: 'json' };
 import { logicOf } from './lazy-games';
 
 /** Kategorie auf der Startseite und in der Lobby */
-export type GameCategory = 'karten' | 'wuerfel';
+export type GameCategory = 'karten' | 'wuerfel' | 'brett';
 
 /** Anzeigename je Kategorie, gleich auf Startseite und in der Lobby */
-export const CATEGORY_NAME: Readonly<Record<GameCategory, string>> = { karten: 'Karten', wuerfel: 'Würfel' };
+export const CATEGORY_NAME: Readonly<Record<GameCategory, string>> = {
+  karten: 'Karten',
+  wuerfel: 'Würfel',
+  brett: 'Brett',
+};
 
 /** Steckbrief eines Spiels (src/content/games.json): alles, was Startseite, Lobby und Rahmen über ein Spiel wissen. */
 export interface GameInfo {
@@ -115,6 +119,7 @@ export function livePlayers(t: Table): Player[] {
     case 'maumau':
     case 'gier':
     case 'glocke':
+    case 'raus':
       return logicOf(t.game)?.live(t) ?? [];
     default:
       return unreachable(t.game);
@@ -171,6 +176,8 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
       return { ...base, gi: d.gi };
     case 'glocke':
       return { ...base, gl: d.gl };
+    case 'raus':
+      return { ...base, ra: d.ra };
     default:
       return unreachable(g);
   }
@@ -214,9 +221,13 @@ export function openRulesReject(r: Rules, g: GameKind, max: number, old?: Rules)
   return keys.size > max && [...keys].some((k) => !was.has(k)) ? rj('open.rules', { max }) : null;
 }
 
-/** Schlüssel der Sonderregeln wie in konto.regeln_ok, ohne turnSecs */
+/**
+ * Schlüssel der Sonderregeln wie in konto.regeln_ok, ohne turnSecs. Um Coins ist `ra.zwang` Pflicht und nicht gewählt: Der
+ * Tisch meldet es, damit der Server es prüfen kann, es zählt aber nicht mit
+ */
 function openKeys(r: Rules, g: GameKind): Set<string> {
   const keys = new Set(ruleTags(r, g).map((t) => t.split('=')[0]));
   keys.delete('turnSecs');
+  if (r.stake) keys.delete('ra.zwang');
   return keys;
 }

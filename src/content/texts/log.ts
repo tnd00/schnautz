@@ -11,6 +11,7 @@ import { GAME_NAME, LOSER_MARK, LOSER_NAME, isGame } from '../../game/games';
 import type { GiLog } from '../../game/gier-typen';
 import type { GlLog } from '../../game/glocke-typen';
 import type { MmLog } from '../../game/maumau-typen';
+import type { RaLog } from '../../game/raus-typen';
 import type { RoLog } from '../../game/romme-typen';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 
@@ -88,6 +89,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   maumau: ['habt gleich viele Punkte', 'haben gleich viele Punkte'],
   gier: ['habt gleich viele Punkte', 'haben gleich viele Punkte'],
   glocke: ['habt gleich viele Karten', 'haben gleich viele Karten'],
+  raus: ['seid gleich weit', 'sind gleich weit'],
 };
 
 /** Ausgang eines Revanche-Duells aus Sicht der jeweiligen Person, Namen ohne Hervorhebung. */
@@ -133,7 +135,7 @@ export type LogTexts<Kind extends LogKind> = {
   readonly [K in Kind]: (t: P, e: Extract<LogEntry, { k: K }>) => LogLine;
 };
 /** Jede Logart braucht einen Eintrag, sonst meldet der Compiler die fehlende Art. */
-export const LOG: LogTexts<Exclude<LogKind, RoLog['k'] | MmLog['k'] | GiLog['k'] | GlLog['k']>> = {
+export const LOG: LogTexts<Exclude<LogKind, RoLog['k'] | MmLog['k'] | GiLog['k'] | GlLog['k'] | RaLog['k']>> = {
   // Plätze und Tisch
   // Die KI heißt so wie im Eintrag und nie „Du“: Übernimmt später jemand den Platz, trägt er dessen ID und Namen
   join: (t, e) =>

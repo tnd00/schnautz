@@ -23,6 +23,8 @@ const GAB = 'gab-';
 const FUTSCH = 'futsch-';
 /** Klingelstreich: So schnell geklingelt zählt als `fix`, nach dem ersten Ausprobieren noch einmal prüfen */
 const GL_FIX_MS = 700;
+/** Rausschmiss: „Vor der Haustür“ heißt, so viele Schritte oder weniger fehlten noch bis ins Ziel */
+const RA_TUER = 6;
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';
 
@@ -226,6 +228,20 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       return;
     case 'giall':
       if (own) plus(M, own, 'sieben');
+      return;
+    // Rausschmiss: Hat die KI in einem Zug einmal gewürfelt oder gezogen, zählt der ganze Zug nicht. Der einzige Zug, der
+    // nach drei Sekunden allein lief (`auto`), zählt, wenn die Person selbst gewürfelt hat. Jeder Moment einmal je Partie
+    case 'raroll':
+      if (e.o) return;
+      if (e.neu) delete m[KI + e.p];
+      if (!own) m[KI + e.p] = '1';
+      return;
+    case 'ramove':
+      if (!own && !e.auto) m[KI + e.p] = '1';
+      if (!e.to || m[KI + e.p] || istKi(st, M, e.p)) return;
+      if (e.rest! <= RA_TUER && !M.n[e.p]?.tuer) plus(M, e.p, 'tuer');
+      if (e.rache && !M.n[e.p]?.rache) plus(M, e.p, 'rache');
+      if (e.cnt === 2 && !M.n[e.p]?.doppel) plus(M, e.p, 'doppel');
       return;
   }
 }

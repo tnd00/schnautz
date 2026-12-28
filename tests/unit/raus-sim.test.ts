@@ -98,7 +98,7 @@ function partie(n: number, R: Partial<RaRules>, seed: number, lvl: (id: string) 
         b.gezogen++;
         if (!e.to) continue;
         b.raus++;
-        if (e.rest <= 6) b.tuer.add(e.p);
+        if (e.rest! <= 6) b.tuer.add(e.p);
         if (e.rache) b.rache.add(e.p);
         if (e.cnt === 2) b.doppel.add(e.p);
       } else if (e.k === 'rastop') b.runden = RA_BRAKE;

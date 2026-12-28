@@ -64,6 +64,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendGier(rules);
     case 'glocke':
       return LEGEND_GLOCKE;
+    case 'raus':
+      return LEGEND_RAUS;
     default:
       return unreachable(game);
   }
@@ -404,6 +406,13 @@ const LEGEND_GLOCKE: LegendItem[] = [
   ['✋', 'Falsch geklingelt', 'Alle anderen bekommen eine Karte von dir.'],
 ];
 
+const LEGEND_RAUS: LegendItem[] = [
+  ['🎲', 'Sechs', 'Eine neue Figur kommt raus und du würfelst noch mal.'],
+  ['👣', 'Weiter', 'Eine deiner Figuren läuft so viele Felder, wie der Würfel zeigt.'],
+  ['🥾', 'Rauswurf', 'Steht dort jemand anderes, fliegt die Figur nach Hause.'],
+  ['🏠', 'Ziel', 'Rein geht es nur mit der genauen Zahl.'],
+];
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -426,6 +435,8 @@ export function legendTitle(game: GameKind): string {
       return 'Die Karten';
     case 'glocke':
       return 'Wann klingeln?';
+    case 'raus':
+      return 'Auf dem Brett';
     default:
       return unreachable(game);
   }

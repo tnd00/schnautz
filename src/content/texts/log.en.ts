@@ -7,6 +7,7 @@ import { GAME_NAME, LOSER_MARK, LOSER_NAME, isGame } from '../../game/games';
 import type { GiLog } from '../../game/gier-typen';
 import type { GlLog } from '../../game/glocke-typen';
 import type { MmLog } from '../../game/maumau-typen';
+import type { RaLog } from '../../game/raus-typen';
 import type { RoLog } from '../../game/romme-typen';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 import type { Fmt, LogLine } from './log';
@@ -57,6 +58,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   maumau: ['both have the same points', 'have the same points'],
   gier: ['both have the same points', 'have the same points'],
   glocke: ['have the same number of cards', 'have the same number of cards'],
+  raus: ['are equally far', 'are equally far'],
 };
 
 export function duelText(t: P, d: { by: string; vs: string; res?: string }, bn?: string, vn?: string): string {
@@ -98,7 +100,7 @@ const cups = (t: P, w: unknown): string =>
 export type LogTexts<Kind extends LogKind> = {
   readonly [K in Kind]: (t: P, e: Extract<LogEntry, { k: K }>) => LogLine;
 };
-export const LOG: LogTexts<Exclude<LogKind, RoLog['k'] | MmLog['k'] | GiLog['k'] | GlLog['k']>> = {
+export const LOG: LogTexts<Exclude<LogKind, RoLog['k'] | MmLog['k'] | GiLog['k'] | GlLog['k'] | RaLog['k']>> = {
   // Seats and table
   join: (t, e) =>
     e.bot

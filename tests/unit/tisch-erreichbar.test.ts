@@ -62,6 +62,7 @@ const MUSS = {
   maumau: ['mmplay', 'mmdraw', 'mmkeep', 'mmmau', 'mmwish'],
   gier: ['gidraw', 'gistop', 'gipick'],
   glocke: ['glflip'],
+  raus: ['raroll', 'ramove'],
 };
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
@@ -306,6 +307,8 @@ function denkbar(st: State, pid: string): Action[] {
     // Klingeln geht nicht als Zug, das prüft glocke-tisch.test.ts
     case 'glocke':
       return [...immer, { type: 'glflip' }];
+    case 'raus':
+      return [...immer, { type: 'raroll' }, ...[0, 1, 2, 3].map((i): Action => ({ type: 'ramove', i }))];
   }
 }
 
