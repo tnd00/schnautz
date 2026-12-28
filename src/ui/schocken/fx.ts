@@ -120,5 +120,5 @@ export function scEffect(c: LevelCtx, e: LogEntry): void {
     setTimeout(stop, mine ? 1100 : 800);
     cupWiggle(e.p);
   }
-  if (e.k === 'scend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e);
+  if (e.k === 'scend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e, c.seqd);
 }

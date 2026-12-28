@@ -400,8 +400,11 @@ export function message(v: View, e: EndEntry, look: Stage): { title: string; sub
   return { title, sub, say: sentences(plain(title), ...said) };
 }
 
-/** Startet die Zeremonie zum Eintrag shend, dkend, cbend, szend oder paend. Die Enthüllung beginnt, wenn die Meldung dran ist. */
-export function shitheadCeremony(v: View, e: EndEntry): void {
+/**
+ * Startet die Zeremonie zum Eintrag shend, dkend, cbend, szend oder paend. Die Enthüllung beginnt, wenn die Meldung dran
+ * ist. `shown`: Der Ablauf des Spiels ist gerade zu Ende gegangen (LevelCtx.seqd)
+ */
+export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
   const pid = heroOf(e);
   // Hat dieser Browser mehrere Partien verpasst, zählt nur das letzte Ende, wie in hideShithead
   if (!pid || v.log.some((x) => isEnd(x) && x.n > e.n)) return;
@@ -418,9 +421,9 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
     const gen = ++ZER.gen;
     const fresh = v.log.filter((x) => x.n > App.seenN || x === e);
     loadKino();
-    const lead = revealDelayOf(v.game, fresh, 0, { ffwd: ffwdInLog(v.log), result: v.result });
+    const lead = revealDelayOf(v.game, fresh, 0, { ffwd: ffwdInLog(v.log), result: v.result, shown });
     void KP?.then(() => {
-      if (KINO) return KINO.sceneEnd(v, fresh, gen);
+      if (KINO) return KINO.sceneEnd(v, fresh, gen, shown);
       setTimeout(() => {
         if (gen !== ZER.gen) return;
         releaseLog();
