@@ -555,19 +555,26 @@ export function reihe(m: Meldung): void {
   const ms = m.dauerMs ?? 1800;
   REIHE.ab = an + (m.stufe === 'gross' ? ms : Math.min(ms, m.art === 'timeout' ? 1800 : 900));
   REIHE.bis = an + ms;
+  // Kommt sie erst nach der Zählshow, stand der Wecker fürs Blatt schon
+  halteBlatt();
 }
 export const reiheLeer = (): void => void Object.assign(REIHE, { ab: 0, bis: 0, blatt: 0 });
+/** Ein Tipp hat die Zählshow übersprungen (Spicker, Schnautz), das Blatt kommt sofort */
+export const blattFrei = (): void => void (REIHE.blatt = 0);
+
+/** Nur solange es ohnehin wartet, sonst nähme jede spätere Meldung („ist bereit“) es wieder weg. Höchstens 4 s mehr */
+function halteBlatt(): void {
+  const hold = App.holdUntil;
+  if (hold > Date.now()) REIHE.blatt = Math.max(hold, Math.min(REIHE.bis + 150, hold + 4000));
+}
 
 /**
  * So lange wartet das Blatt nach der Runde noch auf die Meldungen (App.holdUntil, say.ts), wie am Web-Tisch in
- * holdOverlay. Danach schickt flush die Szene noch einmal. Die anderen Spiele haben dafür eigene Abläufe.
+ * holdOverlay. Danach schickt flush die Szene noch einmal. Gilt für jedes Spiel, das zwischen zwei Runden anhält.
  */
 export function sheetWaitMs(v: View): number {
-  const waits = v.game === 'romme' || v.game === 'maumau' || v.game === 'gier' || v.game === 'schocken';
-  if (!waits || v.phase !== 'end' || ffwdInLog(v.log)) return 0;
-  // Nur solange es ohnehin wartet, sonst nähme jede spätere Meldung („ist bereit“) es wieder weg. Höchstens 4 s mehr
-  const hold = App.holdUntil;
-  if (hold > Date.now()) REIHE.blatt = Math.max(hold, Math.min(REIHE.bis + 150, hold + 4000));
+  if (v.phase !== 'end' || ffwdInLog(v.log)) return 0;
+  halteBlatt();
   return Math.max(0, REIHE.blatt - Date.now());
 }
 

@@ -76,6 +76,7 @@ import {
   seatOf,
   seatsOf,
   sheetOf,
+  blattFrei,
   symOf,
   type TischGame,
   why,
@@ -667,8 +668,10 @@ export const cabo: TischGame = {
   commit: (v, a, seen) => cbDragSend(a.type === 'cbsnap' ? { ...a, top: topSeen(v, seen) } : a),
   away() {
     // Wie am Web-Tisch: Während der Zählshow überspringt der Tipp sie. Beides zeichnet schon selbst neu
-    if (counting()) CBK.skip?.();
-    else cbTapAway();
+    if (counting()) {
+      CBK.skip?.();
+      blattFrei();
+    } else cbTapAway();
     return false;
   },
 };

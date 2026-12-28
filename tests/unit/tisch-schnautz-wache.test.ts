@@ -445,6 +445,8 @@ let tables = 0;
 function show(st: State, pid: string, before: View): void {
   const v = viewFor(st, pid);
   look(pid, v);
+  // Die Uhr springt zurück, sonst gälte noch die Wartezeit der Partie davor
+  App.holdUntil = 0;
   vi.setSystemTime(T0);
   const e = st.log.filter((x): x is Extract<LogEntry, { k: 'result' }> => x.k === 'result').at(-1)!;
   SZK.result!({ v, prev: before, fresh: [e], me: pid, seqd: false }, e);
@@ -472,6 +474,8 @@ function show(st: State, pid: string, before: View): void {
     if (JSON.stringify(list) !== JSON.stringify(wanted(st, pid)))
       note('Schritte fehlen oder doppelt', `${st.phase} ${pid} ${list.join()} statt ${wanted(st, pid).join()}`);
   }
+  // Am Rundenende 250 ms danach, wie am Web-Tisch (App.holdUntil)
+  vi.setSystemTime(T0 + plan.ms + 250);
   if (!scene(v).szene.ergebnis) note('kein Ergebnis nach der Show', `${st.phase} ${pid}`);
   if (plan.hot) count.heiss++;
 }
@@ -524,6 +528,7 @@ describe('Szene Schnautz', () => {
         st.log = st.log.slice(-10);
         if (st.phase === 'end') {
           // „Nächste Runde“ aus dem Blatt der Szene, auch wer schon raus ist
+          vi.setSystemTime(T0 + 60_000);
           for (const p of st.players) {
             if ((st.phase as State['phase']) !== 'end') break;
             if (!near) {

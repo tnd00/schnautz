@@ -795,7 +795,8 @@ describe('Szene Spicker: Zählshow und Ende', () => {
         ).not.toMatch(over ? /Krone|König/ : /König/);
         expect(plaetze(s).find((p) => p.id === 'h')!.sag).toContain(`${before.h} Punkte`);
       }
-      vi.setSystemTime(t0 + plan.ms);
+      // Am Rundenende hält das Blatt wie am Web-Tisch 250 ms Abstand zur Show (App.holdUntil)
+      vi.setSystemTime(t0 + plan.ms + (over ? 0 : 250));
       if (over) {
         // Q6: Alle Karten liegen, die Stände steigen zugleich auf den neuen, die Krone wartet noch
         TISCH_STATE.prev = n;

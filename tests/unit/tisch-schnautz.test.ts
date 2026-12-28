@@ -343,7 +343,10 @@ describe('Szene Schnautz', () => {
     });
     expect(platz(s, 'b').sag).toBe(SZ_TABLE.plaque.swim.say);
     expect(s.ergebnis).toBeUndefined();
+    // Wie am Web-Tisch 250 ms nach der Show (App.holdUntil)
     at(plan.ms);
+    expect(sceneFor(st, 'h').ergebnis).toBeUndefined();
+    at(plan.ms + 250);
     s = sceneFor(st, 'h', 'schnautz-ende');
     expect(s).toMatchObject({ status: { text: STATUS.roundOver }, ergebnis: { symbol: 'karten', weiter: 'runde' } });
     expect((s.ergebnis as J).schluessel).toBe('b');
@@ -490,7 +493,7 @@ describe('Szene Schnautz', () => {
       watch.table?.();
       await vi.advanceTimersByTimeAsync(from);
       if (from) await an();
-      await vi.advanceTimersByTimeAsync(plan.ms + 100);
+      await vi.advanceTimersByTimeAsync(plan.ms + 400);
       const texts = post.mock.calls.map(([m]) => m as unknown).filter((m) => typeof m === 'string');
       expect(String(texts.at(-1))).toContain('"ergebnis"');
       command({ t: 'tisch', an: false });

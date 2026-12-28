@@ -48,6 +48,7 @@ import {
   seatOf,
   seatsOf,
   sheetOf,
+  blattFrei,
   symOf,
   type TischGame,
   why,
@@ -479,6 +480,7 @@ export const schnautz: TischGame = {
     // Wie am Web-Tisch überspringt ein Tipp die Show, das zeichnet schon selbst neu
     if (SZK.left?.()) {
       SZK.skip?.();
+      blattFrei();
       return false;
     }
     if (App.sel.h == null && App.sel.m == null) return false;
