@@ -208,7 +208,7 @@
     margin-left: calc(min(var(--cw) * 0.38, (100cqi - var(--cw) - var(--rest)) / var(--gaps)) - var(--cw));
   }
 
-  /* Legacy schreibt Etiketten groß, lange wie „hat ausgemacht“ stoßen damit an das des Nachbarn */
+  /* Legacy schreibt Etiketten groß, lange wie „letzte Karte“ stoßen damit an das des Nachbarn */
   @media (max-width: 400px) {
     :root[data-look='legacy'] & .opp .tag {
       text-transform: none;

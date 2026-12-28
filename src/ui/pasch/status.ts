@@ -29,7 +29,7 @@ import {
 } from '../../content/texts/status-pasch';
 import { App } from '../app';
 import { ceremonyOn } from '../ceremony';
-import { esc, listJoin, num } from '../dom';
+import { esc, num } from '../dom';
 import { nameOf, onlyBotsPlaying, turnId } from '../helpers';
 import { botsOnlyHTML } from '../render/result';
 import { paSaved } from './logic';
@@ -73,23 +73,20 @@ export function paStatus(v: View): Status {
     const S = P.s;
     const open = S.k === 'open';
     const done = S.ids.filter((id) => Array.isArray(S.d[id]));
-    const sums = listJoin(
-      done.map((id) =>
-        paStichSum(
-          whoHTML(v, id),
-          S.d[id].reduce((a, b) => a + num(b), 0),
-        ),
-      ),
-    );
+    const sum = (id: string): number => S.d[id].reduce((a, b) => a + num(b), 0);
+    // Nur der höchste Wurf: Mit allen wäre die Zeile zu acht über 200 Zeichen lang (satzlaenge.test.ts)
+    const max = Math.max(0, ...done.map(sum));
+    const names = (ids: readonly string[]): string => waitWho(mineFirst(ids).map((id) => whoHTML(v, id)));
+    const best = paStichSum(names(done.filter((id) => sum(id) === max)), max);
     // Anwürfeln: Werfen nicht mehr alle, lagen die Besten gleichauf und werfen nochmal
     const again = open && S.ids.length < S.top.length;
     const sub = done.length
       ? open
-        ? paOpenSoFar(sums)
-        : paStichSoFar(sums)
+        ? paOpenSoFar(best)
+        : paStichSoFar(best)
       : open
         ? again
-          ? paOpenAgain(listJoin(mineFirst(S.ids).map((id) => whoHTML(v, id))), S.ids.includes(App.me))
+          ? paOpenAgain(names(S.ids), S.ids.includes(App.me))
           : PA_STATUS.openSub
         : paStichTie(paTotal(P.P[S.top[0]] ?? {}, num(P.x[S.top[0]])));
     const mine = cur === App.me;
@@ -127,7 +124,13 @@ export function paStatus(v: View): Status {
     else if (P.roll < max)
       st = {
         main: `<em>${paRollOf(P.roll, max)}</em>`,
-        sub: called ? `${paCalled(called)} ${PA_STATUS.keep}` : R?.call ? PA_STATUS.callSub : PA_STATUS.keep,
+        sub: called
+          ? `${paCalled(called)} ${PA_STATUS.keepShort}`
+          : R?.call
+            ? PA_STATUS.callSub
+            : order
+              ? PA_STATUS.keepShort
+              : PA_STATUS.keep,
         tone: 'turn',
       };
     else

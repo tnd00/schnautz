@@ -249,9 +249,7 @@ describe('Szene Schnautz', () => {
     expect(knock.ok).toBe(false);
     expect(knock.grund).toBe(rejectText({ e: 'sz.knockEarly' }, { me: 'h', name: () => undefined }));
     expect(s.hinweis).toBeUndefined();
-    expect((s.status as { unter: string }).unter).toMatch(
-      /Mitte an\. Klopfen geht erst, wenn jeder einmal dran war\.$/,
-    );
+    expect((s.status as { unter: string }).unter).toMatch(/Mitte an\. Klopfen geht, wenn alle dran waren\.$/);
     expect(knoepfe(s).find((k) => k.id === 'swap')).toMatchObject({ ok: false });
   });
 

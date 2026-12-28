@@ -1,4 +1,5 @@
 /* English twin of ui-docs.ts: result sheet, marks before names, log and the "Table" sheet behind the dot. */
+import { waitWho } from './status';
 
 /** List with "and" before the last name */
 export const listAnd = (a: string[]): string =>
@@ -24,7 +25,7 @@ export const RESULT = {
   botsOnly: (fast: boolean): string =>
     `Only AIs left in the game. ${fast ? 'The AIs will play it out.' : 'The host can fast-forward.'}`,
   me: 'You',
-  canBet: (names: string[], _meBets: boolean): string => `${listAnd(names)} can still bet.`,
+  canBet: (names: string[], _meBets: boolean): string => `${waitWho(names)} can still bet.`,
   rematchTip: (vs: string): string =>
     vs ? `Challenge ${vs} to a duel, the next game decides` : 'Duel, the next game decides',
   rematchVs: (vs: string): string => `⚔️ Rematch${vs ? ` vs ${vs}` : ''}`,

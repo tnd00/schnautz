@@ -6,6 +6,8 @@ export const PA_STATUS = {
   roll: 'Roll the dice.',
   /** Nach jedem Wurf, außer nach dem letzten */
   keep: 'Hold what you like. Then roll again or score a box right away.',
+  /** Dasselbe, wenn dahinter oder davor noch ein Feld genannt wird */
+  keepShort: 'Hold, roll again or score.',
   last: 'No rolls left.',
   lastSub: 'Score a box. If nothing fits, scratch one.',
   stich: 'Roll-off!',
@@ -49,14 +51,14 @@ export const paStichTie = (pts: number): string => `Tied at ${pts} points, the d
 /** Summe einer Person im Stechen: „Lena with 18“ */
 export const paStichSum = (name: string, n: number): string => `${name} with ${n}`;
 
-/** Summen dieser Runde Stechen, `sums` schon verbunden */
-export const paStichSoFar = (sums: string): string => `In the roll-off so far, ${sums}.`;
+/** Höchster Wurf dieser Runde Stechen */
+export const paStichSoFar = (best: string): string => `Best roll-off so far, ${best}.`;
 
 /** Jemand anderes wirft an: „<b>Lena</b> rolls to start.“ */
 export const paOpenOf = (name: string): string => `${name} rolls to start.`;
 
-/** Summen beim Anwürfeln, `sums` schon verbunden */
-export const paOpenSoFar = (sums: string): string => `Opening rolls so far, ${sums}.`;
+/** Höchster Wurf beim Anwürfeln */
+export const paOpenSoFar = (best: string): string => `Best opening roll so far, ${best}.`;
 
 /** Anwürfeln gleichauf, die Besten werfen nochmal: „Tie! You and Lena roll again.“ */
 export const paOpenAgain = (names: string, _me: boolean): string => `Tie! ${names} roll again.`;

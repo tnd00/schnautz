@@ -310,7 +310,8 @@ function build(v: View): Built {
   const status: typeof szSpec.status = (x) => {
     if (show) return { main: STATUS.reveal, sub: '', tone: 'over' };
     const st = szSpec.status(x);
-    return early?.e === 'sz.knockEarly' ? { ...st, sub: `${st.sub} ${why(v, early)}` } : st;
+    // Mit dem Stand beim Schieben wäre es zu lang (satzlaenge.test.ts), er steht auch an der Mitte
+    return early?.e === 'sz.knockEarly' ? { ...st, sub: `${SZ_STATUS.tip} ${why(v, early)}` } : st;
   };
   b.szene = sceneOf(
     v,

@@ -129,7 +129,7 @@ export const REJECT_TEXT: Readonly<
   'dk.defending': 'Du verteidigst gerade.',
   'dk.notLead': 'Zuerst greift jemand anderes an.',
   'dk.rankNotOnTable': 'Nachlegen geht nur mit Werten, die schon auf dem Tisch liegen.',
-  'dk.passed': 'Du hast gepasst. Nachlegen geht erst wieder bei einem neuen Wert oder wenn aufgenommen wird.',
+  'dk.passed': 'Du hast gepasst. Nachlegen geht wieder bei einem neuen Wert oder beim Aufnehmen.',
   'dk.passedTake': 'Du hast gepasst. In diesen Angriff legst du nichts mehr nach.',
   'dk.room': (f) => {
     const n = f.num('n');
@@ -247,7 +247,7 @@ export const REJECT_TEXT: Readonly<
     return p && `Erst entscheidet ${p}, ob die Karten bleiben.`;
   },
   'sz.knocked': 'Es wurde schon geklopft.',
-  'sz.knockEarly': 'Klopfen geht erst, wenn jeder einmal dran war.',
+  'sz.knockEarly': 'Klopfen geht, wenn alle dran waren.',
   'sz.noPass': 'Schieben ist an diesem Tisch aus. Tausch oder klopf.',
   'bet.closed': 'Tippen geht nur während der Partie.',
   'bet.notDone': 'Tippen kannst du, sobald du fertig bist.',

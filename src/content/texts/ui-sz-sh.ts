@@ -64,7 +64,7 @@ export const SH_UI = {
   bombThrow: (label: string): string => `💣 Bombe! ${label}`,
   bombIn: (what: string): string => `💣 Bombe! ${what} einwerfen`,
   swapTitle: 'Tauschrunde',
-  swapTip: 'Tippe eine Handkarte und eine Tischkarte an, um sie zu tauschen. Starke Karten gehören auf den Tisch.',
+  swapTip: 'Tippe zum Tauschen eine Handkarte und eine Tischkarte an. Starke gehören auf den Tisch.',
   ready: 'Bereit',
   readyBang: 'Bereit!',
   waitFor: (who: string): string => `Warte auf ${who}`,

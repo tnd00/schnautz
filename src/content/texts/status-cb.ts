@@ -16,8 +16,7 @@ export const CB_STATUS = {
   holdPile: 'Tausch sie gegen eine deiner Karten oder mehrere gleiche ein. Sie liegt danach offen.',
   /** Dasselbe mit dem Schalter „offen liegen“ aus */
   holdPileHidden: 'Tausch sie gegen eine deiner Karten oder mehrere gleiche ein. Sie liegt danach verdeckt.',
-  holdPower: (what: string): string =>
-    `Tausch sie gegen eine deiner Karten ein oder leg sie ab, dann darfst du ${what}.`,
+  holdPower: (what: string): string => `Tausch sie ein oder leg sie ab, dann darfst du ${what}.`,
   holdPlain: 'Tausch sie gegen eine oder mehrere gleiche Karten ein oder leg sie ab.',
   ownpeek: 'Ansehen!',
   ownpeekSub: 'Tippe eine deiner Karten an. Nur du siehst sie.',

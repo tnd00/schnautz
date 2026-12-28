@@ -106,7 +106,7 @@ describe('Statuszeile Cabo', () => {
     const deck = statusFor(st, me);
     expect(deck.s.tone).toBe('turn');
     expect(deck.text).toBe(
-      'Du hast eine Dame gezogen. | Tausch sie gegen eine deiner Karten ein oder leg sie ab, dann darfst du blind tauschen.',
+      'Du hast eine Dame gezogen. | Tausch sie ein oder leg sie ab, dann darfst du blind tauschen.',
     );
     st.cb!.hold = { by: me, c: 'HK', from: 'pile' };
     expect(statusFor(st, me).text).toBe(
@@ -224,7 +224,7 @@ describe('Statuszeile Cabo', () => {
     );
     st.rules.cb!.king = true;
     expect(statusFor(st, me).text).toBe(
-      'Du hast einen schwarzen König gezogen. | Tausch sie gegen eine deiner Karten ein oder leg sie ab, dann darfst du zwei Karten ansehen und tauschen.',
+      'Du hast einen schwarzen König gezogen. | Tausch sie ein oder leg sie ab, dann darfst du zwei Karten ansehen und tauschen.',
     );
     st.cb!.hold = null;
     st.cb!.power = { by: me, kind: 'king', c: 'SK' };

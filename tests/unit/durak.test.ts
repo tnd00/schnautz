@@ -114,7 +114,7 @@ describe('Durak: Geben und Anfang', () => {
 });
 
 describe('Durak: Angreifen, Schlagen, Aufnehmen', () => {
-  const PASSED = 'Du hast gepasst. Nachlegen geht erst wieder bei einem neuen Wert oder wenn aufgenommen wird.';
+  const PASSED = 'Du hast gepasst. Nachlegen geht wieder bei einem neuen Wert oder beim Aufnehmen.';
   const PASSED_TAKE = 'Du hast gepasst. In diesen Angriff legst du nichts mehr nach.';
   function fixed(): { st: State; D: DkState } {
     const { st, D } = table(3, 7);

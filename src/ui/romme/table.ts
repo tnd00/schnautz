@@ -107,14 +107,12 @@ function restHTML(hand: readonly Card[]): string {
 
 export function roSeatSay(v: View, p: Player): string {
   if (!plays(v, p.id)) return RO_UI.notIn;
-  const tag = roTag(v, p);
   return [
     p.bot && p.id !== App.me ? RO_UI.ai : '',
     !late(v) && reignOf(v)?.win === p.id ? TABLE.crown : '',
     fullBrief(v, p.id),
     v.phase === 'play' && v.ro!.open.includes(p.id) ? RO_UI.opened : '',
-    // „1 Karte“ sagt schon fullBrief
-    tag && tag.kind !== 'role' ? tag.text : '',
+    roTag(v, p)?.text ?? '',
   ]
     .filter(Boolean)
     .join(', ');

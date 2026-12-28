@@ -239,7 +239,7 @@ export const REJECT_TEXT: Readonly<
     return p && `First ${p} decides whether the cards stay.`;
   },
   'sz.knocked': 'Someone already knocked.',
-  'sz.knockEarly': "You can't knock until everyone's had a turn.",
+  'sz.knockEarly': "Knock once everyone's had a turn.",
   'sz.noPass': 'Passing is off at this table. Swap or knock.',
   'bet.closed': 'Betting only works during the game.',
   'bet.notDone': "You can bet once you're done.",
