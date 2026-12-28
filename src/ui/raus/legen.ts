@@ -39,7 +39,7 @@ function neu(el: HTMLElement): void {
   blatt.replaceSync(
     [
       // Gleiches Gewicht wie die 0px in raus.css, dann gilt die spätere Regel
-      `#table[data-game='raus'] .rabrett{--feld:${px(b.feld)};--figur:${px(b.figur)};--tipp:${px(b.tipp)};--becher:${px(2 * r)}}`,
+      `#table[data-game='raus'] .rabrett{--feld:${px(b.feld)};--figur:${px(b.figur)};--becher:${px(2 * r)}}`,
       an('rabecher', b.frei),
       ...b.ring.map((p, i) => an(`ralr${i}`, p)),
       ...b.ziele.flatMap((z, q) => z.map((p, k) => an(`ralz${q}-${k}`, p))),

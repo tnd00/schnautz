@@ -22,7 +22,6 @@ import { botsOnlyHTML } from '../render/result';
 import { whyText } from '../table/hand';
 import { endMain, turnMain, type Status } from '../status';
 import type { NewTable } from '../table/spec';
-import { ENG_AB } from './brett';
 import { raLegen } from './legen';
 import { wurf, zug } from './input';
 import { figId, gedreht, gezeigt, laeuft, ortOf, RF, ringOf, steht, waehlt, wegOf, zeichenOf, zuege } from './logic';
@@ -213,7 +212,7 @@ function center(v: View): CenterModel | null {
     ...{ cap: '', label: RA_UI.board(ringOf(S)) },
     stacks: [
       {
-        ...{ k: 'table', cls: `rabrett${S.ids.length >= ENG_AB ? ' eng' : ''}`, title: '' },
+        ...{ k: 'table', cls: 'rabrett', title: '' },
         body: felder(v, S) + da.map((f) => figur(v, S, f.id, f.i)).join('') + kreuze.join('') + becher(v, S),
       },
     ],
