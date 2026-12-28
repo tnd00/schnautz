@@ -91,6 +91,9 @@ export const CORE_TEXT = {
   clock: 'Time left for this turn',
   close: 'Close',
   loading: (game: string) => `Loading ${game}…`,
+  lobby: 'the lobby',
+  loadFail: 'The connection is being difficult.',
+  loadFailSub: 'Still trying, should be there in a moment.',
   turnNote: {
     turn: 'Your turn! Back to the table',
     quick: "Quick, or it's gone!",
