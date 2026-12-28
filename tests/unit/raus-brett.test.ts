@@ -51,6 +51,9 @@ describe.each(FLAECHEN)('Fläche %i x %i', (w, h) => {
         expect(b.ring[1].x).toBeLessThan(w / 2);
         // Das erste Zielfeld liegt neben seinem Ringfeld, jedes weitere weiter innen
         b.ziele.forEach((z, q) => {
+          // Kein fremdes Feld im Ring liegt dem ersten Zielfeld näher als das eigene
+          for (const [i, r] of b.ring.entries())
+            if (i !== ein[q]) expect(d(z[0], r)).toBeGreaterThan(d(z[0], b.ring[ein[q]]));
           expect(d(z[0], b.ring[ein[q]])).toBeLessThan(Math.max(b.figur * 2, d(b.ring[0], b.ring[1]) + 2));
           for (let k = 1; k < je; k++) expect(d(z[k], b.ring[ein[q]])).toBeGreaterThan(d(z[k - 1], b.ring[ein[q]]));
         });

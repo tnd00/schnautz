@@ -149,10 +149,11 @@ const tischFunde = (page: Page): Promise<string[]> =>
       const [r, k] = [box(e), box(e.closest('.opp')!)];
       if (r.left < k.left - 0.5 || r.right > k.right + 0.5) out.push(`${heisst(e)} ragt aus der Kachel`);
     }
-    for (const e of alle('.rafig, .raplatz, .rakopf')) {
+    // Kleine Kreise mit krummem Maß rundet der Browser beim Zeichnen in Breite und Höhe verschieden, sie werden oval
+    for (const e of alle('#opps .raplatz, #opps .raplatz .rafig')) {
       const r = box(e);
-      if (Math.abs(r.width - r.height) > 0.6)
-        out.push(`${heisst(e)} ist oval (${r.width.toFixed(1)} x ${r.height.toFixed(1)})`);
+      if (Math.abs(r.width - r.height) > 0.1 || Math.abs(r.width - Math.round(r.width)) > 0.05 || r.width < 5)
+        out.push(`${heisst(e)} wird oval oder winzig (${r.width.toFixed(2)} x ${r.height.toFixed(2)})`);
     }
     // Das Schild KI tragen alle KIs oder keine, an diesem Tisch sind alle anderen welche
     const ki = alle('#opps .botb').length;

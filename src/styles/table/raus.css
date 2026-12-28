@@ -109,6 +109,7 @@
     padding: 5px 2px 4px;
     border-radius: 14px;
     rotate: none;
+    container-type: inline-size;
   }
   & .rakopf {
     grid-area: 1 / 1;
@@ -160,11 +161,20 @@
     letter-spacing: -0.01em;
   }
   & .opp .rawarte {
+    --n: 3;
+    --p: min(var(--platz), (100cqw - 2px * (var(--n) - 1)) / var(--n));
     grid-area: 3 / 1;
-    width: 100%;
-  }
-  &:has(.opp:nth-child(5)) .opp .rawarte {
     gap: 2px;
+    &:has(> :nth-child(4)) {
+      --n: 4;
+    }
+    /* Ganze Pixel, sonst rundet der Browser Breite und Höhe verschieden und der Kreis wird oval */
+    @supports (width: round(down, 1.5px, 1px)) {
+      --p: round(down, min(var(--platz), (100cqw - 2px * (var(--n) - 1)) / var(--n)), 1px);
+    }
+    & > .raplatz {
+      width: var(--p);
+    }
   }
   /* Beim Anwürfeln und am Ende steht das Schild, wo sonst die Wartenden stehen. Wer dran ist, zeigt der Rahmen */
   & .opp > .tag {
@@ -195,11 +205,10 @@
     align-items: center;
     gap: 3px;
   }
-  /* In einer schmalen Kachel werden die Plätze kleiner und bleiben rund */
   & .raplatz {
     position: relative;
+    flex: none;
     width: var(--platz);
-    min-width: 0;
     aspect-ratio: 1;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);

@@ -72,13 +72,15 @@ export function brettPlan(ring: number, ein: readonly number[], je: number, w: n
   const felder: Pt[] = Array.from({ length: ring }, (_, i) => at(i * s));
   // Auf einem großen Brett rücken die Zielfelder zusammen, sonst reichten sie bis zur Mitte
   const schritt = Math.min(s - 0.5, figur + 2);
+  // Das erste Zielfeld liegt immer gerade vor seinem Ringfeld, so sieht man, wohin die Reihe gehört. Nur der Rest dreht sich
   const reihe = (e: number, grad: number): Pt[] => {
     const p = at(e * s);
     const [c, n] = [Math.cos((grad * Math.PI) / 180), Math.sin((grad * Math.PI) / 180)];
-    return Array.from({ length: je }, (_, k) => {
-      const t = Math.max(s - 0.5, schritt) + 1.5 + k * schritt;
-      return { x: p.x + (p.nx * c - p.ny * n) * t, y: p.y + (p.nx * n + p.ny * c) * t };
-    });
+    const vor = Math.max(s - 0.5, schritt) + 1.5;
+    return Array.from({ length: je }, (_, k) => ({
+      x: p.x + p.nx * vor + (p.nx * c - p.ny * n) * k * schritt,
+      y: p.y + p.ny * vor + (p.nx * n + p.ny * c) * k * schritt,
+    }));
   };
   const ziele = ein.map((e) => reihe(e, 0));
   // An den Ecken laufen Reihen aufeinander zu und sähen aus wie eine. Eine Reihe dreht sich weg, bis ein Feld dazwischen
@@ -90,7 +92,7 @@ export function brettPlan(ring: number, ein: readonly number[], je: number, w: n
         20 * Math.min(0, ...z.map((p) => naechster(p, felder) - schritt)) +
         Math.min(2 * schritt, ...z.map((p) => naechster(p, andere)));
       let best = luft(ziele[q]);
-      for (let grad = 4; grad <= 32; grad += 4)
+      for (let grad = 4; grad <= 48; grad += 4)
         for (const g of [grad, -grad]) {
           const z = reihe(e, g);
           const l = luft(z);
