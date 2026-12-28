@@ -189,8 +189,9 @@ export function layoutOpps(v: View): void {
   // In der Tauschrunde am Handy stehen alle als Kacheln da, wenn sie groß genug werden (layoutSwapOpps). Die eigene
   // Kachel zählt dafür nicht mit
   const opps = el.querySelectorAll(':scope > .opp').length;
-  // Gier: eine Zeile je Person (Tisch B, Wahl des Users 27.12.2026). Klingelstreich zählt alle offenen Karten zusammen
-  const on = opps > visible() && !el.dataset.grid && v.game !== 'gier' && v.game !== 'glocke';
+  // Gier: eine Zeile je Person (Tisch B, Wahl des Users 27.12.2026). Klingelstreich zählt alle offenen Karten zusammen,
+  // bei Rausschmiss stehen die Wartenden an ihrem Platz
+  const on = opps > visible() && !el.dataset.grid && !['gier', 'glocke', 'raus'].includes(v.game);
   if (!on) {
     clear(el);
     CAR.n = n;

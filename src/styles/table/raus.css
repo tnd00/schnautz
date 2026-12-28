@@ -1,0 +1,455 @@
+/*
+ * Rausschmiss, lädt nur mit seinem Stück (src/ui/raus/index.ts). Alle anderen stehen in einer Reihe, ohne Karussell, das
+ * Brett bekommt den Rest. Lage und Größe von Feldern, Figuren und Becher rechnet src/ui/raus/brett.ts, die Regeln dazu
+ * (left, top, --feld, --figur, --becher) schreibt legen.ts in ein eigenes Stylesheet.
+ */
+
+/* Farbe, Zeichen und Rand je Person. Auch an Geistern in #pafly */
+:is(#table[data-game='raus'], #pafly) {
+  & [data-f] {
+    --fc: var(--tb-fig-0);
+    --fi: var(--tb-fig-ink);
+    --fe: var(--tb-fig-edge);
+  }
+  & [data-f='1'] {
+    --fc: var(--tb-fig-1);
+    --fi: var(--tb-fig-ink-light);
+  }
+  & [data-f='2'] {
+    --fc: var(--tb-fig-2);
+  }
+  & [data-f='3'] {
+    --fc: var(--tb-fig-3);
+    --fi: var(--tb-fig-ink-light);
+  }
+  & [data-f='4'] {
+    --fc: var(--tb-fig-4);
+    --fi: var(--tb-fig-ink-light);
+  }
+  & [data-f='5'] {
+    --fc: var(--tb-fig-5);
+  }
+  & [data-f='6'] {
+    --fc: var(--tb-fig-6);
+  }
+  & [data-f='7'] {
+    --fc: var(--tb-fig-7);
+    --fi: var(--tb-fig-ink-light);
+    --fe: var(--tb-fig-edge-light);
+  }
+
+  & .rafig,
+  & .rakopf {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fc);
+    color: var(--fi);
+    box-shadow:
+      0 0 0 1.3px var(--fe),
+      var(--tb-card-shadow);
+  }
+  & .razei {
+    display: block;
+    width: 60%;
+    height: 60%;
+    fill: currentColor;
+  }
+  & .raavi {
+    width: 80%;
+    height: 80%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  & .ramark {
+    position: absolute;
+    top: -12%;
+    right: -12%;
+    display: grid;
+    place-items: center;
+    width: 48%;
+    height: 48%;
+    border-radius: 50%;
+    background: var(--fc);
+    box-shadow: 0 0 0 1px var(--fe);
+  }
+}
+#pafly .rageist {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+#table[data-game='raus'] {
+  --av: clamp(34px, 6.6dvh, 58px);
+  --platz: clamp(15px, 2.4dvh, 20px);
+  &:has(.opp:nth-child(5)) {
+    --av: clamp(26px, 5dvh, 42px);
+    --platz: clamp(11px, 1.8dvh, 15px);
+  }
+
+  /* ---------- Die anderen: Gesicht, Name, Warteplätze ---------- */
+  & > .opps {
+    flex-wrap: nowrap;
+    gap: 5px;
+    max-width: 900px;
+  }
+  & .opp {
+    flex: 1 1 0;
+    display: grid;
+    grid-template: var(--av) auto calc(var(--platz) + 4px) / minmax(0, 1fr);
+    justify-items: center;
+    align-items: center;
+    row-gap: 3px;
+    min-width: 0;
+    max-width: 150px;
+    padding: 5px 2px 4px;
+    border-radius: 14px;
+    rotate: none;
+    container-type: inline-size;
+  }
+  & .rakopf {
+    grid-area: 1 / 1;
+    width: calc(var(--av) - 4px);
+    height: calc(var(--av) - 4px);
+  }
+  & .opp .ometa {
+    grid-area: 2 / 1;
+    width: 100%;
+    justify-content: center;
+    /* Das Gesicht steht groß darüber */
+    & > .avi,
+    & > .botb:has(~ .avi) {
+      display: none;
+    }
+    & > :is(.marks, .botb, .zz, .prem) {
+      position: absolute;
+      top: 3px;
+      /* An der Ecke des Gesichts, aber nie über den Rand der Kachel */
+      left: max(50% - var(--av) * 0.5, 9px);
+      margin: 0;
+      translate: -50% 0;
+    }
+    /* Das Siegel unten am Gesicht, oben stehen Krone oder Sofa */
+    & > .prem {
+      top: calc(var(--av) - 7px);
+    }
+    /* Das Robotergesicht sagt schon KI, auch neben Krone oder Sofa */
+    & > .marks:has(~ .avi) > .botb {
+      display: none;
+    }
+    & > .marks:has(~ .avi):has(> .botb) > * {
+      animation: none;
+    }
+  }
+  & .opp .nm {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  &:has(.opp:nth-child(5)) .opp .nm {
+    font-size: 10.5px;
+    font-stretch: 75%;
+    line-height: 11px;
+    letter-spacing: -0.01em;
+  }
+  & .opp .rawarte {
+    --n: 3;
+    --p: min(var(--platz), (100cqw - 2px * (var(--n) - 1)) / var(--n));
+    grid-area: 3 / 1;
+    gap: 2px;
+    &:has(> :nth-child(4)) {
+      --n: 4;
+    }
+    /* Ganze Pixel, sonst rundet der Browser Breite und Höhe verschieden und der Kreis wird oval */
+    @supports (width: round(down, 1.5px, 1px)) {
+      --p: round(down, min(var(--platz), (100cqw - 2px * (var(--n) - 1)) / var(--n)), 1px);
+    }
+    & > .raplatz {
+      width: var(--p);
+    }
+  }
+  /* Beim Anwürfeln und am Ende steht das Schild, wo sonst die Wartenden stehen. Wer dran ist, zeigt der Rahmen */
+  & .opp > .tag {
+    position: static;
+    grid-area: 3 / 1;
+    max-width: 100%;
+    padding: 1px 6px;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: center;
+    white-space: normal;
+    transform: none;
+    rotate: none;
+    translate: none;
+  }
+  & .opp > .tag.turn {
+    display: none;
+  }
+  & .opp:has(> .tag:not(.turn, [aria-hidden])) .rawarte {
+    visibility: hidden;
+  }
+
+  & .rawarte {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+  }
+  & .raplatz {
+    position: relative;
+    flex: none;
+    width: var(--platz);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
+    & .rafig {
+      position: absolute;
+      inset: 1px;
+      width: calc(100% - 2px);
+      height: calc(100% - 2px);
+    }
+  }
+  /* So klein trägt eine Figur nur ihr Zeichen */
+  & .opp .raplatz {
+    & .raavi {
+      display: none;
+    }
+    & .ramark {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      box-shadow: none;
+    }
+  }
+
+  /* ---------- Mein Platz ---------- */
+  & .rawarte.meine {
+    --platz: clamp(32px, 5.4dvh, 44px);
+    gap: 12px;
+  }
+  & > .seat {
+    margin-top: 0;
+  }
+  & .me .actions:not(:has(*)) {
+    display: none;
+  }
+
+  /* ---------- Brett ---------- */
+  & > .center {
+    position: relative;
+    flex: 1 1 0;
+    width: 100%;
+    max-width: 860px;
+    min-height: 0;
+    max-height: 620px;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: var(--tb-figs-bg);
+  }
+  & .rabrett {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    /* Vor der ersten Messung liegt noch nichts an seinem Platz */
+    --feld: 0px;
+    --figur: 0px;
+    --becher: 0px;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 1.5px dashed var(--tb-figs-line);
+      border-radius: 18px;
+      pointer-events: none;
+    }
+  }
+  & .rabrett :is(.rafeld, .rafig, .rabecher) {
+    position: absolute;
+    translate: -50% -50%;
+  }
+  & .rafeld {
+    display: grid;
+    place-items: center;
+    width: var(--feld);
+    height: var(--feld);
+    border-radius: 50%;
+    background: var(--tb-figs-field);
+  }
+  & .rafeld.tor {
+    width: calc(var(--feld) + 2px);
+    height: calc(var(--feld) + 2px);
+    background: var(--fc);
+    color: var(--fi);
+  }
+  & .rafeld.tor[data-f='7'] {
+    box-shadow: 0 0 0 1.5px var(--fe);
+  }
+  & .rafeld.ziel {
+    background: var(--tb-figs-goal);
+    box-shadow: inset 0 0 0 3px var(--fc);
+  }
+  & .rafeld.ziel[data-f='7'] {
+    box-shadow:
+      inset 0 0 0 1.5px var(--fe),
+      inset 0 0 0 3.5px var(--fc),
+      inset 0 0 0 5px var(--fe);
+  }
+  /* Das Zeichen sagt, wem die Reihe gehört, auch ohne Farbe */
+  & .rafeld.ziel:not(.hin) .razei {
+    width: 46%;
+    height: 46%;
+    fill: var(--fc);
+    opacity: 0.75;
+  }
+  & .rafeld.ziel[data-f='7']:not(.hin) .razei {
+    fill: var(--fe);
+  }
+  /* Der Weg der Figur unter dem Finger oder der Maus */
+  & .rafeld.weg:not(.hin) {
+    box-shadow: inset 0 0 0 3px var(--tb-accent);
+  }
+  /* Hierhin kann ich ziehen */
+  & .rafeld.hin {
+    z-index: 1;
+    background: var(--tb-accent);
+    color: var(--tb-on-accent);
+    box-shadow:
+      0 0 0 2.5px var(--tb-fig-edge-light),
+      0 0 14px 4px var(--tb-accent);
+    cursor: pointer;
+  }
+  & .rabrett > .rafig {
+    z-index: 2;
+    width: var(--figur);
+    height: var(--figur);
+  }
+  /* Wer auf dem Feld steht, fängt den Tipp darauf nicht ab */
+  & span.rafig {
+    pointer-events: none;
+  }
+  & button.rafig {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    &[aria-disabled='true'] {
+      cursor: default;
+    }
+  }
+  & .rafig.kann {
+    z-index: 3;
+    box-shadow:
+      0 0 0 1.3px var(--fe),
+      0 0 0 4.5px var(--tb-accent),
+      0 0 0 6px var(--tb-fig-edge-light);
+    /* Größere Fläche für den Finger */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+    }
+  }
+  & .rafig.opfer {
+    box-shadow:
+      0 0 0 1.3px var(--fe),
+      0 0 0 3.5px var(--tb-fig-edge-light),
+      0 0 12px 5px var(--tb-accent);
+    &::after {
+      content: '✕';
+      position: absolute;
+      bottom: -14%;
+      left: -14%;
+      display: grid;
+      place-items: center;
+      width: 50%;
+      height: 50%;
+      border-radius: 50%;
+      background: var(--tb-fig-edge-light);
+      color: var(--tb-fig-edge);
+      font-size: calc(var(--figur) * 0.34);
+      font-weight: 800;
+      line-height: 1;
+    }
+  }
+  & .rafig.luft {
+    visibility: hidden;
+  }
+
+  /* ---------- Becher und Würfel ---------- */
+  & .rabecher {
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--becher) * 0.05);
+    width: var(--becher);
+    height: var(--becher);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    /* Das Brett ist in jedem Design dunkel */
+    color: var(--tb-fig-edge-light);
+    & .pcupi {
+      width: calc(var(--becher) * 0.42);
+      height: calc(var(--becher) * 0.49);
+    }
+    & .pdie {
+      --s: calc(var(--becher) * 0.3);
+    }
+  }
+  & .rabecher.dran {
+    cursor: pointer;
+    background: color-mix(in srgb, var(--tb-accent) 30%, transparent);
+    box-shadow: inset 0 0 0 3px var(--tb-accent);
+  }
+  & .rabecher.wig .pcupi {
+    animation: pa-wig 0.18s ease-in-out 5 alternate;
+  }
+
+  @media (max-width: 960px) {
+    /* Die freie Höhe bekommt das Brett, nicht der Abstand darüber und darunter (fit.css) */
+    &::before,
+    &::after {
+      content: none;
+    }
+    & > .opps {
+      margin-bottom: 0;
+      padding-top: 6px;
+    }
+    & .me {
+      gap: 4px;
+      padding-block: 4px 8px;
+    }
+  }
+}
+/* „Rausschmiss“ läuft breiter, als responsive.css je Buchstabe rechnet, der Name stieße an den ersten Knopf */
+@media (max-width: 420px) {
+  body.g-raus.ingame .top .brand {
+    --bx: 283px;
+  }
+}
+@media (max-width: 340px) {
+  body.g-raus.ingame .top .brand {
+    --bx: 217px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #table[data-game='raus'] .rabecher.wig .pcupi {
+    animation: none;
+  }
+}
+:root.calm #table[data-game='raus'] .rabecher.wig .pcupi {
+  animation: none;
+}
