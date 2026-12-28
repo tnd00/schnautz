@@ -18,6 +18,8 @@ import {
   fitFindings,
   hostTable,
   joinTable,
+  merkMeldungen,
+  nieBeides,
   phone,
   startGame,
   view,
@@ -251,28 +253,6 @@ const aufBlatt = (page: Page): Promise<void> =>
     if (!(await blatt(page).isVisible())) await page.mouse.click(5, 5);
     await expect(blatt(page)).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 40_000 });
-
-type Gesehen = { alle: string[]; beides: string[] };
-/** Merkt sich ab jetzt jede Meldung und jede, die zugleich mit dem Blatt dasteht, auch wenn es nur kurz war */
-const merkMeldungen = (page: Page): Promise<void> =>
-  page.evaluate(() => {
-    const M: Gesehen = ((window as unknown as { __m: Gesehen }).__m = { alle: [], beides: [] });
-    new MutationObserver(() => {
-      for (const m of document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')) {
-        const t = m.textContent ?? '';
-        if (!M.alle.includes(t)) M.alle.push(t);
-        if (document.querySelector('#overlay .paper.result') && !M.beides.includes(t)) M.beides.push(t);
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-  });
-/** Erst die Meldung, dann das Blatt, nie beides. Auch danach kommt nichts mehr nach */
-async function nieBeides(page: Page): Promise<void> {
-  await expect(blatt(page)).toBeVisible({ timeout: 8000 });
-  await page.waitForTimeout(2000);
-  const m = await page.evaluate(() => (window as unknown as { __m: Gesehen }).__m);
-  expect(m.alle.length, 'keine Meldung gesehen').toBeGreaterThan(0);
-  expect(m.beides, `gesehen: ${m.alle.join(' | ')}`).toEqual([]);
-}
 
 for (const [width, height] of [
   [390, 844],

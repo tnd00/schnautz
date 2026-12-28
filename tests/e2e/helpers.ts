@@ -114,6 +114,29 @@ export async function quickBots(host: Page): Promise<void> {
   });
 }
 
+type Gesehen = { alle: string[]; beides: string[] };
+/** Merkt sich ab jetzt jede Meldung und jede, die zugleich mit dem Blatt dasteht, auch wenn es nur kurz war */
+export const merkMeldungen = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const M: Gesehen = ((window as unknown as { __m: Gesehen }).__m = { alle: [], beides: [] });
+    new MutationObserver(() => {
+      for (const m of document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')) {
+        const t = m.textContent ?? '';
+        if (!M.alle.includes(t)) M.alle.push(t);
+        if (document.querySelector('#overlay .paper.result') && !M.beides.includes(t)) M.beides.push(t);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+/** Erst die Meldung, dann das Blatt, nie beides. Auch danach kommt nichts mehr nach. Zurück kommt, was zu lesen war */
+export async function nieBeides(page: Page, timeout = 8000): Promise<string[]> {
+  await expect(page.locator('#overlay .paper.result')).toBeVisible({ timeout });
+  await page.waitForTimeout(2000);
+  const m = await page.evaluate(() => (window as unknown as { __m: Gesehen }).__m);
+  expect(m.alle.length, 'keine Meldung gesehen').toBeGreaterThan(0);
+  expect(m.beides, `gesehen: ${m.alle.join(' | ')}`).toEqual([]);
+  return m.alle;
+}
+
 /** Wartet, bis sich der Zustand beim Host geändert hat (Zähler n im Verlauf). */
 export async function waitForChange(page: Page, n0: number, timeout = 20_000): Promise<void> {
   await expect.poll(async () => (await view(page))?.n, { timeout }).not.toBe(n0);

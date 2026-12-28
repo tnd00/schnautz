@@ -32,8 +32,10 @@ import {
   joinTable,
   KURZ,
   lobbyTab,
+  merkMeldungen,
   mustView,
   myId,
+  nieBeides,
   phone,
   playerCount,
   startGame,
@@ -1025,6 +1027,61 @@ test('Cabo-Zählshow: verdeckt aufdecken, Summen zählen, Blatt und Countdown er
   }
   expect(errors.list).toEqual([]);
 });
+
+for (const [wie, meine, andere, vorher] of [
+  // Falsch gerufen: 38 und 10 dazu machen aus 52 genau 100
+  ['Rückfall', ['S10', 'C10', 'D9', 'H9'], ['HA', 'CA', 'DA', 'H2'], 52],
+  ['Kamikaze und Rückfall', ['S10', 'C10', 'D9', 'H9'], ['HD', 'DD', 'SK', 'CK'], 50],
+] as const)
+  test(`Cabo: Das Rundenblatt wartet auf ${wie}`, async ({ browser }) => {
+    const errors = new Errors();
+    const host = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    await hostTable(host, 'Tahna');
+    await chooseCabo(host, false);
+    await lobbyTab(host, 'table');
+    await host.click('[data-act=addbot]');
+    await expect.poll(() => playerCount(host)).toBe(2);
+    await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
+    await host.click('[data-act=start]');
+    await waitForPhase(host, ['peek'], 20_000);
+    // Ich habe gerufen, die KI hat ihren letzten Zug noch vor sich
+    const ki = await host.evaluate(
+      ([meine, andere, vorher]) => {
+        const s = window.__schnautz!;
+        const st = s.H.st!;
+        const C = st.cb!;
+        const ki = st.players.find((p) => p.id !== s.App.me)!.id;
+        const mach = (id: string, a: Parameters<typeof s.act>[2]): void => {
+          const e = s.act(st, id, a);
+          if (e) throw new Error(JSON.stringify(e));
+        };
+        for (const p of st.players) mach(p.id, { type: 'cblook', ids: C.P[p.id].slice(0, 2).map((x) => x.id) });
+        C.P[s.App.me].forEach((x, i) => (x.c = meine[i]));
+        C.P[ki].forEach((x, i) => (x.c = andere[i]));
+        C.deck.fill('S2');
+        st.players.find((p) => p.id === s.App.me)!.cbp = vorher;
+        st.turn = st.players.findIndex((p) => p.id === s.App.me);
+        mach(s.App.me, { type: 'cbcabo' });
+        mach(ki, { type: 'cbdraw', from: 'deck' });
+        s.hostCommit();
+        return ki;
+      },
+      [[...meine], [...andere], vorher] as const,
+    );
+    await expect(host.locator('#announce .ann')).toHaveCount(0, { timeout: 20_000 });
+    await merkMeldungen(host);
+    await host.evaluate((id) => {
+      const s = window.__schnautz!;
+      const e = s.act(s.H.st!, id, { type: 'cbdiscard' });
+      if (e) throw new Error(JSON.stringify(e));
+      s.hostCommit();
+    }, ki);
+    expect((await mustView(host)).phase).toBe('end');
+    const gelesen = (await nieBeides(host, 30_000)).join(' | ');
+    expect(gelesen).toContain('genau auf 100');
+    if (wie !== 'Rückfall') expect(gelesen).toContain('Kamikaze');
+    expect(errors.list).toEqual([]);
+  });
 
 test('Cabo rufen: Halten ruft sofort, kurzer Tipp und kurzes Enter fragen nach', async ({ browser }) => {
   test.setTimeout(2 * 60_000);
