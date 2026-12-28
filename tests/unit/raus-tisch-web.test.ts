@@ -45,6 +45,15 @@ describe('Zeichnen', () => {
       expect(zaehl(mitte(v), / tor /g)).toBe(n);
     });
 
+  it('wen mein Zug träfe, trägt ein Kreuz, und nur bei mir', () => {
+    const st = tisch(2);
+    stell(st, { h: [ra(st).L - 2, 8, -1], p1: [0, 5, -1] });
+    expect(mitte(sicht(st))).not.toContain('opfer');
+    wirf(st, 2);
+    expect([...mitte(sicht(st)).matchAll(/ opfer [^>]*data-fig="([^"]+)"/g)].map((x) => x[1])).toEqual(['p1:f0']);
+    expect(mitte(sicht(st, 'p1'))).not.toContain('opfer');
+  });
+
   it('leuchtet genau dort, wohin ich ziehen kann, und nur solange ich muss', () => {
     const st = tisch(4);
     stell(st, { h: [3, 8, -1] });

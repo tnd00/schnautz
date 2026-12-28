@@ -109,7 +109,9 @@ export const lage = (S: RaState, ort: string): string => {
 function figur(v: View, S: RaState, id: string, i: number): string {
   const x = S.P[id][i];
   const fid = figId(id, i);
-  const cls = ['rafig', RF.luft.has(fid) ? 'luft' : '', x < 0 ? '' : lage(S, ortOf(S, id, i, x))];
+  // Wen mein Zug träfe, trägt ein Kreuz, die Farbe des Felds darunter sieht man dann nicht
+  const opfer = !laeuft() && zuege(v).some((m) => m.to === id && m.j === i);
+  const cls = ['rafig', RF.luft.has(fid) ? 'luft' : '', opfer ? 'opfer' : '', x < 0 ? '' : lage(S, ortOf(S, id, i, x))];
   const ich = id === App.me;
   const was = ich ? RA_UI.mine(i + 1, where(S, x)) : RA_UI.other(nameOf(v, id), i + 1, where(S, x));
   const kopf = (extra: string): string =>
@@ -170,7 +172,7 @@ function felder(v: View, S: RaState): string {
     return wer ? feld(`ring:${i}`, 'rafeld tor', farbe(S, wer), zeichen(S, wer)) : feld(`ring:${i}`, 'rafeld');
   });
   const ziele = S.ids.flatMap((id) =>
-    S.P[id].map((_, k) => feld(ortOf(S, id, 0, S.W + k), 'rafeld ziel', farbe(S, id))),
+    S.P[id].map((_, k) => feld(ortOf(S, id, 0, S.W + k), 'rafeld ziel', farbe(S, id), zeichen(S, id))),
   );
   return `<div class="rafelder" aria-hidden="true">${[...ring, ...ziele].join('')}</div>`;
 }
