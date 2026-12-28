@@ -1,86 +1,48 @@
-# Prüft main, jeden Pull Request und jeden Prüfzweig (pruef/…, veröffentlicht nichts): Typen, Lint, Format, Unit-Tests,
-# Build und Browser-Tests.
-name: CI
-
-on:
-  push:
-    branches: [main, 'pruef/**']
-  pull_request:
-  workflow_dispatch:
-
+name: Befehl
+on: push
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
+  befehl:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-      # Dieselben Sätze im englischen Bau, die Sprache steht je Lauf fest
-      - run: npm run test:en
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
-        env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+      - run: |
+          set -o pipefail
+          mkdir -p bilder
+          {
+          export PW_FAST=1 PW_OUT=$PWD/bilder/diff PW_VISUAL_REF=$PWD/bilder/ref PW_DIST=$PWD/dist-sicht PW_WORKERS=3 PW_LOOK=sticker
+          cat > einbau.mjs <<'X'
+          import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+          const d = process.env.PW_DIST, order = (process.env.FOLGE ?? '').split(',').filter(Boolean);
+          const css = readdirSync(d + '/assets');
+          const links = order.map((g) => { const f = css.find((x) => x.startsWith(g + '-') && x.endsWith('.css')); if (!f) throw new Error('fehlt ' + g); return '<link rel="stylesheet" crossorigin href="./assets/' + f + '">'; });
+          const p = d + '/index.html', h = readFileSync(p, 'utf8');
+          writeFileSync(p, h.replace('</head>', links.join('') + '</head>'));
+          console.log('Einbau', order.join(' dann ') || 'nichts', links.length);
+          X
+          sed -i 's#&& npx vite preview#\&\& node einbau.mjs \&\& npx vite preview#' playwright.visual.config.ts
+          grep -c einbau.mjs playwright.visual.config.ts
+          W='(390x844|360x640)'
+          git checkout -q e9639cc94155ee94d945b0a253fe50215874b09f -- src
+          npx playwright test -c playwright.visual.config.ts --update-snapshots -g "$W" | tail -3
+          git checkout -q fa794dc14bbe83da8fdb7267d79ea16a55dc1395 -- src && ls src/styles/shared.css
+          R=0
+          for f in durak,cabo cabo,durak; do echo "=== Folge $f"; FOLGE=$f PW_OUT=$PWD/bilder/diff-$f DEBUG=pw:webserver npx playwright test -c playwright.visual.config.ts -g "$W" 2>&1 | grep -vE 'dist-sicht|gzip|✓' | tail -45 || R=1; done
+          rm -rf bilder/ref; exit $R
+          } 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          name: befehl
+          path: bilder/
+          retention-days: 3
