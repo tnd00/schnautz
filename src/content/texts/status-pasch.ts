@@ -53,14 +53,14 @@ export const paStichTie = (pts: number): string => `Gleichstand bei ${pts} Punkt
 /** Summe im Stechen: „Lena mit 18“, `name` schon maskiert und verbunden */
 export const paStichSum = (name: string, n: number): string => `${name} mit ${n}`;
 
-/** Höchster Wurf dieser Runde Stechen: „Im Stechen bisher vorn Lena mit 21.“, `best` aus paStichSum */
-export const paStichSoFar = (best: string): string => `Im Stechen bisher vorn ${best}.`;
+/** Höchster Wurf dieser Runde Stechen: „Im Stechen vorn: Lena mit 21.“, `best` aus paStichSum */
+export const paStichSoFar = (best: string): string => `Im Stechen vorn: ${best}.`;
 
 /** Jemand anderes wirft an: „<b>Lena</b> wirft an.“ */
 export const paOpenOf = (name: string): string => `${name} wirft an.`;
 
-/** Höchster Wurf beim Anwürfeln: „Beim Anwürfeln bisher vorn Du und Lena mit 21.“, `best` aus paStichSum */
-export const paOpenSoFar = (best: string): string => `Beim Anwürfeln bisher vorn ${best}.`;
+/** Höchster Wurf beim Anwürfeln: „Beim Anwürfeln vorn: Du und Lena mit 21.“, `best` aus paStichSum */
+export const paOpenSoFar = (best: string): string => `Beim Anwürfeln vorn: ${best}.`;
 
 /** Anwürfeln gleichauf, die Besten werfen nochmal: „Gleichstand! Du und Lena werft nochmal.“, `me`: Du ist dabei */
 export const paOpenAgain = (names: string, me: boolean): string =>

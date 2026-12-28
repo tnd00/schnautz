@@ -157,5 +157,5 @@ it('General: Das Etikett am Platz ist kurz, der Vorleser nennt ihn ganz', () => 
   const st = lage({ cups: { p1: { d: [3, 3, 3], n: 1, one: true } } });
   Object.assign(App, { me: 'h', role: 'host', view: viewFor(st, 'h'), zerHide: '' });
   const p1 = (schocken.build(App.view!).szene.plaetze as J[]).find((p) => p.id === 'p1')!;
-  expect([(p1.etikett as J).text, p1.sag]).toEqual(['3er-General', '0 Deckel, Dreier-General']);
+  expect([(p1.etikett as J).text, p1.sag]).toEqual(['3er-General', '0 Deckel, Dreier-General, 3-3-3']);
 });

@@ -181,7 +181,7 @@ describe('Statuszeile Pasch', () => {
     const sum = st.pa!.s!.d[first.id].reduce((a, b) => a + b, 0);
     const watcher = ['h', 'a'].find((id) => id !== cur(st))!;
     const name = watcher === first.id ? 'Du' : `${first.bot ? 'KI ' : ''}${first.name}`;
-    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Beim Anwürfeln bisher vorn ${name} mit ${sum}.`);
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Beim Anwürfeln vorn: ${name} mit ${sum}.`);
   });
 
   it('Anwürfeln gleichauf: nur die Besten werfen nochmal', () => {
@@ -262,7 +262,7 @@ describe('Statuszeile Pasch', () => {
     const watcher = ['h', 'a'].find((id) => id !== cur(st))!;
     const name = watcher === first.id ? 'Du' : `${first.bot ? 'KI ' : ''}${first.name}`;
     expect(statusFor(st, watcher).s.sub).toContain(`${name}</b> mit ${sum}`);
-    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Im Stechen bisher vorn ${name} mit ${sum}.`);
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Im Stechen vorn: ${name} mit ${sum}.`);
   });
 
   it('Stechen vorbei: während der Enthüllung alle Gleichen, danach der Sieger', () => {

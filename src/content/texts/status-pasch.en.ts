@@ -52,13 +52,13 @@ export const paStichTie = (pts: number): string => `Tied at ${pts} points, the d
 export const paStichSum = (name: string, n: number): string => `${name} with ${n}`;
 
 /** Höchster Wurf dieser Runde Stechen */
-export const paStichSoFar = (best: string): string => `Best roll-off so far, ${best}.`;
+export const paStichSoFar = (best: string): string => `Best roll-off so far: ${best}.`;
 
 /** Jemand anderes wirft an: „<b>Lena</b> rolls to start.“ */
 export const paOpenOf = (name: string): string => `${name} rolls to start.`;
 
 /** Höchster Wurf beim Anwürfeln */
-export const paOpenSoFar = (best: string): string => `Best opening roll so far, ${best}.`;
+export const paOpenSoFar = (best: string): string => `Best opening roll so far: ${best}.`;
 
 /** Anwürfeln gleichauf, die Besten werfen nochmal: „Tie! You and Lena roll again.“ */
 export const paOpenAgain = (names: string, _me: boolean): string => `Tie! ${names} roll again.`;
