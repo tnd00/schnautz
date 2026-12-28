@@ -55,3 +55,33 @@ test('mit Dev-Schalter: Gastgeber wählt Pasch, ein Gast ohne Schalter lädt es 
   await expect.poll(async () => (await view(host))?.game).toBe('pasch');
   expect(errors.list).toEqual([]);
 });
+
+test('Einladungslink bei wackligem Netz: Der Gast liest, woran es liegt, dann kommt die Lobby von selbst', async ({
+  browser,
+}) => {
+  const host = await (await desktop(browser)).newPage();
+  const code = await hostTable(host, 'Mia');
+
+  const ctx = await desktop(browser);
+  let down = true;
+  let blocked = 0;
+  await ctx.route(/\/assets\/lobby-[^/]*\.(?:css|js)$/, (r) => {
+    if (!down) return r.continue();
+    blocked++;
+    return r.abort();
+  });
+  const guest = await ctx.newPage();
+  await guest.goto(`${START}#${code}`);
+  await startReady(guest);
+  await guest.fill('#name', 'Lena');
+  await guest.click('#btn-join');
+  await expect(guest.locator('#scr-wait')).toContainText('Das Netz hakt gerade.', { timeout: 45_000 });
+  await expect(guest.locator('#scr-lobby')).toBeHidden();
+  expect(blocked).toBeGreaterThan(0);
+
+  down = false;
+  await expect(guest.locator('#scr-lobby .lgc').first()).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+  // Auch die Stile kamen mit: Ohne sie stünde die Startleiste nicht unten
+  expect(await guest.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden');
+});
