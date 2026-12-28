@@ -140,6 +140,22 @@ for (const fx of fixtures) {
           await resume(page, 'resumehost');
           await settle(page, screen);
           await snap(page, `${id}-${size}`);
+          // Lobby: der zweite Reiter am Handy und die Einstellungen des Spiels
+          if (screen === 'lobby') {
+            for (const [name, sel] of [
+              ['wahl', '#ltab-game'],
+              ['regeln', '#scr-lobby .lgc.on [data-act=gsettings]'],
+            ]) {
+              const knopf = page.locator(sel);
+              if (!(await knopf.isVisible())) continue;
+              await page.clock.resume();
+              await knopf.click();
+              await page.mouse.move(0, 0);
+              await page.waitForTimeout(800);
+              await freeze(page);
+              await snap(page, `${id}-${name}-${size}`);
+            }
+          }
           // Offenes Menü am eigenen Zug
           if (fx.meta.goal === 'turn' && fx.meta.seats === 4) {
             await page.clock.resume();
