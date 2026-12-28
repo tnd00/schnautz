@@ -28,8 +28,8 @@ export const RO_UI = {
   notIn: 'spielt nicht mit',
   ai: 'KI',
   /** Etiketten am Platz */
-  tag: { knock: 'klopft', out: 'hat ausgemacht', one: 'noch eine Karte' },
-  meTag: { knock: 'geklopft', out: 'ausgemacht', one: 'noch eine Karte' },
+  tag: { knock: 'klopft', out: 'hat ausgemacht', one: '1 Karte' },
+  meTag: { knock: 'geklopft', out: 'ausgemacht', one: '1 Karte' },
   opened: 'hat ausgelegt',
   points: pts,
   cards,

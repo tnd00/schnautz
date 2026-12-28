@@ -135,3 +135,11 @@ describe('Rommé: Zeile über der Hand in der App', () => {
     expect(szene({ st: () => st }).punkte).toBeUndefined();
   });
 });
+
+it('letzte Karte: Das Etikett ist kurz, der Vorleser nennt sie nur einmal', () => {
+  const st = lage({ h: 'S8 S9', p1: 'CK', p2: 'H4 H5' }, { rounds: 3 });
+  const v = (App.view = sicht(st, (App.me = 'h')));
+  const { plaetze } = romme.build(v).szene as { plaetze: { id: string; sag: string; etikett?: { text: string } }[] };
+  const p1 = plaetze.find((p) => p.id === 'p1')!;
+  expect([p1.etikett?.text, p1.sag]).toEqual(['1 Karte', '1 Karte']);
+});
