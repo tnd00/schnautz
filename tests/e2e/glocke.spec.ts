@@ -21,6 +21,7 @@ import {
   startGame,
   view,
 } from './helpers';
+import { overlapFindings } from './overlap';
 
 test.afterEach(closeAll);
 test.describe.configure({ mode: 'parallel' });
@@ -205,6 +206,51 @@ test('Klingelstreich zu acht passt am PC', async ({ browser }) => {
   }
   expect(errors.list).toEqual([]);
 });
+
+// Jemand anderes ist dran, der Platz zwischen Gegnern und eigenem Platz ist flach: Zwei Zeilen Spruch rutschten unter
+// dem Hinweis auf den eigenen Platz, „Gleichzeitig!“ stand auf den Zahlen der Gegner und war unten angeschnitten
+for (const s of ['375x548', '320x568', '360x640'])
+  test(`Klingelstreich zu acht: Meldungen mit langen Namen decken keinen Platz, ${s}`, async ({ browser }) => {
+    test.setTimeout(2 * 60_000);
+    const errors = new Errors();
+    const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    await tischMitKi(page, 8);
+    const [width, height] = s.split('x').map(Number);
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => void (window.__schnautz!.BOTS.tossAll = Infinity));
+    await stelle(page, { offen: ACHT, neu: 0, n: 12, hart: true });
+    await page.waitForTimeout(1500);
+    for (const [art, was] of [
+      ['Hinweis und Spruch', '#fly .tauntlbl'],
+      ['Gleichzeitig', '#announce .ann'],
+    ] as const) {
+      await expect(page.locator('#fly .mid, #announce .ann')).toHaveCount(0, { timeout: 9000 });
+      await page.evaluate((gleich) => {
+        const st = window.__schnautz!.H.st!;
+        const [, a, b] = st.players.map((p) => p.id);
+        const e = gleich ? { k: 'gltie', ps: [a, b], cnt: 24, ms: 640 } : { k: 'glwin', p: a, cnt: 12, ms: 640 };
+        st.log.push({ ...e, n: ++st.n } as never);
+        window.__schnautz!.hostCommit();
+      }, art === 'Gleichzeitig');
+      await expect(page.locator(was)).toBeVisible();
+      await page.waitForTimeout(600);
+      const funde = await page.evaluate((was) => {
+        const m = document.querySelector<HTMLElement>(was)!;
+        const ich = document.querySelector('#me')!.getBoundingClientRect().top;
+        return [
+          ...(m.getBoundingClientRect().bottom > ich + 1 ? ['steht auf dem eigenen Platz'] : []),
+          ...(m.scrollHeight > m.clientHeight + 1 ? ['unten angeschnitten'] : []),
+        ];
+      }, was);
+      const alle = [...funde, ...(await page.evaluate(overlapFindings))];
+      if (SHOTS || alle.length) {
+        const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/meldung-${s}-${was.slice(1, 4)}.png` } : {});
+        await test.info().attach(`meldung-${s}`, { body, contentType: 'image/png' });
+      }
+      expect.soft(alle, `${art}: ${await page.locator(was).textContent()}`).toEqual([]);
+    }
+    expect(errors.list).toEqual([]);
+  });
 
 /** Gastgeber am PC, Gast am Handy, dazu eine KI, die stillhält */
 for (const leute of [2, 4, 8])

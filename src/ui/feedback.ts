@@ -216,8 +216,9 @@ function bandNow(min?: number): { g: BandGeo; left: number; width: number; pile:
   const v = App.view;
   if (!v || !atTable()) return null;
   const f = fieldBox();
-  // Gier hat zu acht nur rund 100 px frei: Die Spielfläche schnitte lange Meldungen ab, das Band lässt den Spruch weg
-  const flat = v.game === 'gier' && !!f && f.height < FIELD_BIG;
+  // Gier und Klingelstreich haben zu acht nur rund 100 px frei: Die Spielfläche schnitte lange Meldungen ab, das Band
+  // lässt den Spruch weg
+  const flat = (v.game === 'gier' || v.game === 'glocke') && !!f && f.height < FIELD_BIG;
   const field = f && !flat ? f.height : 0;
   if (slotOf({ swap: v.phase === 'swap', myMove: myMoveNow(v), field }) !== 'band') return null;
   const b = bandIn();
@@ -482,9 +483,10 @@ function positionMessage(el: HTMLElement, mode: Mode, fresh = false): void {
     .map(restBox);
   taken.sort((p, q) => p.top - q.top);
   for (const o of taken) if (top < o.bottom + 4 && top + h > o.top - 4) top = o.bottom + 4;
-  // Ist das Reaktionsfenster offen, rückt die Meldung darüber
-  const limit = emotesTop() - 6;
-  if (top + h > limit) top = Math.max(opps, limit - h);
+  // Nie auf den eigenen Platz oder das offene Reaktionsfenster: Reicht der Platz unter den anderen nicht, steht sie über
+  // ihnen. Ein Spruch, der auch dort nicht passt, wartet (showMessage)
+  const limit = area.top + area.height;
+  if (top + h > limit) top = Math.max(opps, Math.min(limit, ...taken.map((o) => o.top - 4)) - h);
   el.style.top = `${Math.round(top)}px`;
   // Der Ring des 4er-Fensters rechts oben am Stapel bleibt frei: Reicht die Meldung auf seine Höhe, rückt sie links
   // daneben. Auch ohne Ring, sonst springt sie, wenn das Fenster aufgeht oder schließt
