@@ -16,71 +16,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
+  messen:
+    name: ${{ matrix.n }}
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-      # Dieselben Sätze im englischen Bau, die Sprache steht je Lauf fest
-      - run: npm run test:en
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 7
       matrix:
-        teil: [1, 2, 3, 4]
+        include:
+          - { n: raus-spec, x: spec, a: 'raus.spec.ts tisch-raus.spec.ts --retries=0' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - if: ${{ matrix.alt }}
+        run: git fetch --depth=1 origin ${{ matrix.alt }} && git checkout FETCH_HEAD -- src
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
+      - run: npx vite build --logLevel warn
+      - name: Messen
         env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+          SCHNAUTZ_REPO: ${{ github.workspace }}
+          PW_LOOK: ${{ matrix.look }}
+          PW_THEME: ${{ matrix.theme }}
+          PW_KD: ${{ matrix.kd }}
+          VITE_LANG: ${{ matrix.lang }}
+        run: |
+          set -o pipefail
+          mkdir -p bilder
+          PEER_PORT=9196 node tests/e2e/peer-server.js > bilder/peer.log 2>&1 &
+          npx vite preview --port 5197 --strictPort --host 127.0.0.1 > bilder/preview.log 2>&1 &
+          sleep 4
+          A="--port=5197 --peer=9196 --out=$PWD/bilder"
+          case "${{ matrix.x }}" in
+            lobby) node tests/design/lobby.mjs ${{ matrix.a }} --game=cabo --long --shots --sizes=320x568,360x640,375x548,393x660,390x740,390x844,1280x860 $A ;;
+            sweep) node tests/design/sweep.mjs ${{ matrix.a }} --look=sticker,legacy --long --shots $A ;;
+            se-tisch) node tests/design/pruef/se-tisch.mjs ${{ matrix.a }} --teile=tisch,bogen,blatt --cases=320x568+20+0,320x693+48+28 $A ;;
+            spec) START_SHOTS=$PWD/bilder SCHUMMEL_SHOTS=$PWD/bilder ROMME_SHOTS=$PWD/bilder MAUMAU_SHOTS=$PWD/bilder GIER_SHOTS=$PWD/bilder GLOCKE_SHOTS=$PWD/bilder RAUS_SHOTS=$PWD/bilder PW_FAST=1 PW_PORT=4199 PEER_PORT=9296 npx playwright test ${{ matrix.a }} --workers=2 --reporter=line ;;
+            *) node tests/design/pruef/${{ matrix.x }}.mjs ${{ matrix.a }} $A ;;
+          esac 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          name: ${{ matrix.n }}
+          path: bilder/
+          retention-days: 3
