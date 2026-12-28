@@ -39,6 +39,8 @@ export function raSync(st: State): void {
   timer = setTimeout(
     () => {
       timer = null;
+      // Vor der Prüfung: War der Gastgeber gerade nicht verbunden, beginnt die Zeit mit dem nächsten Versand neu
+      at = -1;
       if (App.role !== 'host' || H.st !== st || !H.live) return;
       if (!act(st, st.host, { type: 'rago', t }, undefined, true)) hostCommit();
     },
