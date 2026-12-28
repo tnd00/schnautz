@@ -53,6 +53,82 @@ describe('Audio-Kontext, der nicht anläuft', () => {
   });
 });
 
+/* N1 (28.12.2026): WebKit meldet nach einer Unterbrechung manchmal running, die Uhr steht aber (WebKit 263627) */
+describe('Kontext läuft angeblich, seine Uhr steht', () => {
+  const suspend = vi.fn(() => Promise.resolve());
+  const resume = vi.fn(() => Promise.resolve());
+  const doc = { hidden: false, addEventListener: () => undefined };
+  const made: FrozenCtx[] = [];
+  class FrozenCtx extends StuckCtx {
+    override state = 'running';
+    suspend = suspend;
+    override resume = resume;
+    constructor() {
+      super();
+      made.push(this);
+    }
+  }
+  /** Ein Tipp kommt als pointerup, touchend und click an */
+  const tap = async (): Promise<void> => {
+    const { unlockAudio } = await import('../../src/ui/sound');
+    for (let i = 0; i < 3; i++) unlockAudio();
+    resume.mockClear();
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    suspend.mockClear();
+    close.mockClear();
+    doc.hidden = false;
+    vi.stubGlobal('window', { AudioContext: FrozenCtx });
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('addEventListener', () => undefined);
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('hält ihn in der App je Anstoß einmal an und wirft ihn wieder an', async () => {
+    for (const n of [1, 2]) {
+      await tap();
+      vi.advanceTimersByTime(310);
+      expect(suspend).toHaveBeenCalledTimes(n);
+      expect(resume).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(2000);
+      expect(suspend).toHaveBeenCalledTimes(n);
+      expect(resume).toHaveBeenCalledTimes(1);
+    }
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it('lässt ihn in Ruhe, wenn die Uhr läuft', async () => {
+    await tap();
+    made.at(-1)!.currentTime = 0.2;
+    vi.advanceTimersByTime(2000);
+    expect(suspend).not.toHaveBeenCalled();
+  });
+
+  it('wirft ihn nicht an, wenn die Seite inzwischen verdeckt ist', async () => {
+    await tap();
+    vi.advanceTimersByTime(310);
+    doc.hidden = true;
+    vi.advanceTimersByTime(2000);
+    expect(suspend).toHaveBeenCalledTimes(1);
+    expect(resume).not.toHaveBeenCalled();
+  });
+
+  it('ändert im Browser nichts', async () => {
+    vi.stubGlobal('Capacitor', undefined);
+    await tap();
+    vi.advanceTimersByTime(2000);
+    expect(suspend).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
+});
+
 describe('Ton aus lässt fremde Musik laufen (W95)', () => {
   const session = { type: 'auto' };
   const made = vi.fn();

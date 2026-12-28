@@ -57,7 +57,7 @@ export function unlockAudio(): void {
     }
   }
   // Safari kennt neben suspended auch interrupted
-  if (AC.state !== 'running') revive();
+  if (AC.state !== 'running' || isApp()) revive();
   // Ein stummer Mini-Ton direkt im Tipp schaltet Web Audio auf iPhones zuverlässig frei
   if (!primed) {
     primed = true;
@@ -74,6 +74,9 @@ export function unlockAudio(): void {
   loadSamples(AC);
 }
 
+/** Gerade wird geprüft, ob die Uhr läuft: pointerup, touchend und click desselben Tipps sind ein Anstoß */
+let checking = false;
+
 /**
  * iOS lässt den Kontext nach einem Tabwechsel, Anruf oder Sperrbildschirm oft stehen, manchmal sogar mit „running“.
  * Anwerfen und nach 300 ms prüfen, ob die Zeit läuft. Steht sie, kommt beim nächsten Tipp ein neuer Kontext, die
@@ -83,8 +86,12 @@ function revive(): void {
   const ac = AC;
   if (!ac || document.hidden || handsOff()) return;
   void ac.resume().catch(() => undefined);
+  if (checking) return;
+  checking = true;
   const t0 = ac.currentTime;
   setTimeout(() => {
+    checking = false;
+    if (AC === ac && ac.currentTime === t0 && ac.state === 'running' && isApp()) return kick(ac);
     // App: Befehle sind keine Tipps, der Kontext läuft dann nicht an. close() blockiert in WKWebView den Hauptthread
     // (Audio-Sitzung wartet auf den GPU-Prozess), bis WebKit den Web-Teil beendet (Hänger 14.12.2026)
     if (AC !== ac || ac.currentTime > t0 || isApp()) return;
@@ -94,6 +101,22 @@ function revive(): void {
     primed = false;
   }, 300);
 }
+
+/**
+ * App (N1): WebKit meldet nach einer Unterbrechung manchmal „running“, die Uhr steht aber und resume() allein bewirkt
+ * nichts (WebKit 263627). Einmal anhalten und wieder anwerfen, die Musik kommt über onstatechange. Nach fester Zeit statt
+ * nach dem Versprechen von suspend(), denn das löst ein hängender Kontext womöglich nie ein
+ */
+function kick(ac: AudioContext): void {
+  checking = true;
+  dlog('audio', 'Audio läuft, aber die Uhr steht: kurz angehalten');
+  void ac.suspend().catch(() => undefined);
+  setTimeout(() => {
+    checking = false;
+    if (!document.hidden && !handsOff()) void ac.resume().catch(() => undefined);
+  }, 250);
+}
+
 /**
  * Seite verdeckt (anderer Tab, Browser verlassen, Handy gesperrt): alles anhalten. Mit der Audio-Sitzung „playback“
  * spielt iOS sonst im Hintergrund weiter (User 02.12.2026). Zurück wirft revive den Kontext an, die Musik kommt über
