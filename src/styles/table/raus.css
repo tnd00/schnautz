@@ -286,7 +286,7 @@
       pointer-events: none;
     }
   }
-  & .rabrett :is(.rafeld, .rafig, .rabecher) {
+  & .rabrett :is(.rafeld, .rafig, .rakreuz, .rabecher) {
     position: absolute;
     translate: -50% -50%;
   }
@@ -377,22 +377,23 @@
       0 0 0 1.3px var(--fe),
       0 0 0 3.5px var(--tb-fig-edge-light),
       0 0 12px 5px var(--tb-accent);
-    &::after {
-      content: '✕';
-      position: absolute;
-      bottom: -14%;
-      left: -14%;
-      display: grid;
-      place-items: center;
-      width: 50%;
-      height: 50%;
-      border-radius: 50%;
-      background: var(--tb-fig-edge-light);
-      color: var(--tb-fig-edge);
-      font-size: calc(var(--figur) * 0.34);
-      font-weight: 800;
-      line-height: 1;
-    }
+  }
+  /* Unten links an der Figur, die mein Zug träfe */
+  & .rakreuz {
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: calc(var(--figur) * 0.5);
+    height: calc(var(--figur) * 0.5);
+    margin: calc(var(--figur) * 0.39) 0 0 calc(var(--figur) * -0.39);
+    border-radius: 50%;
+    background: var(--tb-fig-edge-light);
+    color: var(--tb-fig-edge);
+    font-size: calc(var(--figur) * 0.34);
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
   }
   & .rafig.luft {
     visibility: hidden;

@@ -52,7 +52,11 @@ describe('Zeichnen', () => {
     expect(mitte(sicht(st))).not.toContain('opfer');
     wirf(st, 2);
     expect([...mitte(sicht(st)).matchAll(/ opfer [^>]*data-fig="([^"]+)"/g)].map((x) => x[1])).toEqual(['p1:f0']);
+    // Das Kreuz liegt als eigenes Zeichen auf demselben Feld
+    const feld = / opfer (ral\S+)"/.exec(mitte(sicht(st)))?.[1];
+    expect([...mitte(sicht(st)).matchAll(/"rakreuz (\S+)"/g)].map((x) => x[1])).toEqual([feld]);
     expect(mitte(sicht(st, 'p1'))).not.toContain('opfer');
+    expect(mitte(sicht(st, 'p1'))).not.toContain('rakreuz');
   });
 
   it('leuchtet genau dort, wohin ich ziehen kann, und nur solange ich muss', () => {
