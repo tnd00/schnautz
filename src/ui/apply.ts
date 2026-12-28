@@ -23,7 +23,7 @@ import { liveFx } from './livefx';
 import { syncNext } from './nextround';
 import { placePick } from './toss';
 import { viewSig } from './viewsig';
-import { gameMissing, lazyUI, loadGame, uiOf } from './game-ui';
+import { gameMissing, lazyUI, loadGame, lobbyMissing, uiOf } from './game-ui';
 import { setWait, showScreen } from './screens';
 import { GAME_NAME } from '../game/games';
 import { CORE_TEXT } from '../content/texts/ui-core';
@@ -36,7 +36,7 @@ function bumpSeen(v: View): void {
 /** Sequenzen, die wegen Hintergrund-Tab o. ä. hängen, nach einer Weile beenden. */
 const SEQ_WATCHDOG_MS = 2500;
 
-/** Ansicht eines nachgeladenen Spiels, die auf ihr Stück wartet (src/ui/game-ui.ts). Nur die neueste zählt. */
+/** Ansicht, die auf das Stück ihres Spiels oder der Lobby wartet (src/ui/game-ui.ts). Nur die neueste zählt. */
 let parked: View | null = null;
 /** Das jüngste Laden, `code` ist sein Tisch. Ältere wenden nichts mehr an */
 let loader = { code: '' };
@@ -54,7 +54,7 @@ function waitForGame(v: View): void {
   if (!first) return;
   if (!App.view || v.phase !== 'lobby') {
     showScreen('wait');
-    setWait(CORE_TEXT.loading(GAME_NAME[v.game]));
+    setWait(CORE_TEXT.loading(gameMissing(v.game) ? GAME_NAME[v.game] : CORE_TEXT.lobby));
   }
   loadParked((loader = { code: App.code }));
 }
@@ -73,20 +73,25 @@ function loadParked(l: typeof loader): void {
   };
   const v = mine();
   if (!v) return;
-  loadGame(v.game).then(
+  // In der Lobby fehlen beim ersten Mal oft beide Stücke, sie laden dann nebeneinander
+  Promise.all([loadGame(v.game), v.phase === 'lobby' && loadGame('lobby')]).then(
     () => {
       const p = mine();
       if (!p) return;
       parked = null;
       applyView(p);
     },
-    () => setTimeout(() => loadParked(l), LOAD_AGAIN_MS),
+    () => {
+      // Wer vor dem Wartebildschirm sitzt, soll wissen, dass es am Netz hängt
+      if (mine() && !App.view) setWait(CORE_TEXT.loadFail, CORE_TEXT.loadFailSub);
+      setTimeout(() => loadParked(l), LOAD_AGAIN_MS);
+    },
   );
 }
 
 export function applyView(v: View): void {
   watch.fn?.();
-  if (gameMissing(v.game)) return waitForGame(v);
+  if (gameMissing(v.game) || lobbyMissing(v)) return waitForGame(v);
   // Diese Ansicht ist neuer als eine, die noch auf ihr Stück wartet (anderes Spiel gewählt)
   parked = null;
   sockeSync(v);

@@ -7,7 +7,6 @@ import { rememberGame } from '../start';
 import { renderBetModal } from './bets';
 import { renderEmotes } from './emotes';
 import { renderLegend } from '../legend';
-import { renderLobby } from './lobby';
 import { renderLog } from './log';
 import { clearSwapGrid } from './shithead';
 import { renderTurnNote } from './turnnote';
@@ -21,6 +20,7 @@ import { renderTable } from '../table/index';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { specFor } from '../table/spec';
 import { peelChosen } from '../peel';
+import { lobbyUI } from '../game-ui';
 
 /** Zeichnet alles neu, was zur aktuellen Ansicht gehört. */
 export function render(): void {
@@ -43,7 +43,7 @@ export function render(): void {
   const spec = specFor(v);
   if (v.phase === 'lobby') {
     showScreen('lobby');
-    renderLobby(v);
+    lobbyUI()?.renderLobby(v);
   } else {
     // Von der Lobby an den Tisch: Der gewählte Spiel-Sticker zieht sich ab, solange die Lobby noch zu sehen ist
     if (!$('#scr-lobby').hidden) peelChosen();

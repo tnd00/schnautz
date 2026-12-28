@@ -50,8 +50,6 @@ import { isApp } from './native';
 import { renderEmotes } from './render/emotes';
 import { render } from './render/index';
 import { legendOn, renderLegend } from './legend';
-import { fitLobby, renderLobby, turnLabel, turnText } from './render/lobby';
-import { openGameSettings, resetRulesFor } from './render/gamesettings';
 import { renderLog } from './render/log';
 import { abortQuestion, FFWD_ON_HTML, running } from './render/result';
 import { renderGame } from './render/schnautz';
@@ -88,7 +86,8 @@ import { openCmd } from './open';
 import type { OpenCmd } from '../open';
 import { dragCancel } from './table/drag';
 import { dragOn } from './table/index';
-import { gameMissing, loadGame, uiOf } from './game-ui';
+import { gameMissing, loadGame, lobbyUI, uiOf } from './game-ui';
+import { resetRulesFor } from '../game/games';
 
 /** Shithead: Karte antippen (Tauschrunde oder Auswahl zum Ausspielen). */
 export function shTap(kind: 'h' | 'u', i: number): void {
@@ -646,13 +645,13 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'ltab':
       App.ltab = t.dataset.t === 'game' ? 'game' : 'table';
-      if (v?.phase === 'lobby') renderLobby(v);
+      if (v?.phase === 'lobby') lobbyUI()?.renderLobby(v);
       break;
     case 'lnext':
       // Handy: vom Tisch weiter zur Spielwahl, gestartet wird erst dort. Der Knopf ist danach weg, der Fokus geht
       // auf den Reiter, damit Tastatur und Vorleser wissen, wo sie sind
       App.ltab = 'game';
-      if (v?.phase === 'lobby') renderLobby(v);
+      if (v?.phase === 'lobby') lobbyUI()?.renderLobby(v);
       $('#ltab-game').focus({ preventScroll: true });
       break;
     case 'gsreset': {
@@ -670,7 +669,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
         // Abgelehnt (etwa zu viele Leute für das Spiel): Der Hinweis kam schon, der Bogen bleibt zu
         if (App.view?.game !== g) break;
       }
-      openGameSettings(App.view ?? v, g);
+      lobbyUI()?.openGameSettings(App.view ?? v, g);
       break;
     }
     case 'peek':
@@ -1154,7 +1153,7 @@ export function initEvents(): void {
     if (v?.game === 'shithead' && v.phase !== 'lobby') layoutSwapOpps(v);
     if (v && v.phase !== 'lobby') layoutOpps(v);
     if (v && v.phase !== 'lobby') renderLegend(v);
-    if (v?.phase === 'lobby') fitLobby();
+    if (v?.phase === 'lobby') lobbyUI()?.fitLobby();
     fitDesktop();
     closePick();
     if (!$('#menu').hidden) menuHead();
@@ -1267,8 +1266,10 @@ export function initEvents(): void {
     if (t.dataset?.range !== 'turnSecs') return;
     const s = TURN_SECS[Number(t.value)] ?? 0;
     const val = document.querySelector('#tval');
-    if (val) val.textContent = turnLabel(s);
-    t.setAttribute('aria-valuetext', turnText(s, App.view?.game ?? 'schnautz'));
+    const L = lobbyUI();
+    if (!L) return;
+    if (val) val.textContent = L.turnLabel(s);
+    t.setAttribute('aria-valuetext', L.turnText(s, App.view?.game ?? 'schnautz'));
   });
   $('#btn-host').onclick = startHost;
   $('#btn-join').onclick = startJoin;

@@ -103,6 +103,9 @@ export const CORE_TEXT = {
   close: 'Schließen',
   /** Ein nachgeladenes Spiel kommt noch (src/ui/apply.ts) */
   loading: (game: string) => `${game} wird geladen…`,
+  lobby: 'Die Lobby',
+  loadFail: 'Das Netz hakt gerade.',
+  loadFailSub: 'Ich versuche es weiter, gleich geht es los.',
   /** Knopf im Chat-Fenster, wenn man gefragt ist (src/ui/render/turnnote.ts) */
   turnNote: {
     turn: 'Du bist dran! Zurück zum Tisch',

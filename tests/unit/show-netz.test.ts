@@ -24,7 +24,6 @@ vi.mock('../../src/ui/reset', () => ({ resetTableUI: vi.fn() }));
 vi.mock('../../src/ui/sound', async (o) => ({ ...(await o<object>()), sfx: vi.fn() }));
 vi.mock('../../src/ui/feedback', async (o) => ({
   ...(await o<object>()),
-  showReject: vi.fn(),
   toast: vi.fn(),
   annLeft: () => 0,
 }));
@@ -33,6 +32,7 @@ const stueck = vi.hoisted(() => ({ da: true, fehlt: false, geholt: [] as string[
 vi.mock('../../src/ui/game-ui', async (o) => ({
   ...(await o<object>()),
   gameMissing: () => !stueck.da,
+  lobbyMissing: () => false,
   loadGame: async (g: string) => {
     stueck.geholt.push(g);
     if (stueck.fehlt) throw new Error('fehlt');

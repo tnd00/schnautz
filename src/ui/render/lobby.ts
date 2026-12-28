@@ -35,7 +35,7 @@ import {
   syncGameSettings,
 } from './gamesettings';
 
-export { turnLabel, turnText } from './gamesettings';
+export { deviationNotes, openGameSettings, turnLabel, turnText } from './gamesettings';
 
 const ICON_X = svg('<path d="M7 7l10 10M17 7 7 17"/>', 3);
 const ICON_BOT = svg(

@@ -79,6 +79,14 @@ describe('Einstiegsstück', () => {
     expect(SOURCES.find((s) => s.f === 'native/tisch/index.ts')?.text).toMatch(/import\('\.\/cabo'\)/);
   });
 
+  it('lädt die Lobby samt Einstellungen (render/lobby.ts, render/gamesettings.ts) nur über src/ui/game-ui.ts', () => {
+    expect(staticImports(/(?:^|\/)lobby$/)).toEqual([]);
+    // Bogen, Regeln und Brücken-Text laden selbst nach
+    const own = /^ui\/render\/(?:lobby|gamesettings-(?:sheet|doc)|rules|rules-doc)(?:\.en)?\.ts$/;
+    expect(staticImports(/(?:^|\/)gamesettings$/).filter((h) => !own.test(h.split(':')[0]!))).toEqual([]);
+    expect(SOURCES.find((s) => s.f === 'ui/game-ui.ts')?.text).toContain("import('./render/lobby')");
+  });
+
   it('lädt den Text der Legende nur nach, für den Tisch über src/ui/legend.ts und mit den Regeln', () => {
     const hits = staticImports(/(?:^|\/)(?:render|\.)\/legend$/).map((h) => h.split(':')[0]!);
     // ./legend meint außerhalb von render/ den Halter im Einstieg

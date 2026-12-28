@@ -142,6 +142,8 @@ export function initLazy(): void {
     opts,
   );
   const idle = () => {
+    // Die Lobby zuerst, sie kommt als Nächstes (src/ui/game-ui.ts)
+    loadGame('lobby', true).catch(() => {});
     preloadRules();
     preloadUpdates();
     loadPeer(true).catch(() => {});

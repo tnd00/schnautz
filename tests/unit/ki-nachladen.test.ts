@@ -9,6 +9,7 @@ const piece = vi.hoisted(() => ({ fails: 2, tries: 0, there: false, add: () => u
 vi.mock('../../src/ui/game-ui', async (orig) => ({
   ...(await orig<object>()),
   gameMissing: (g: string) => g === 'cabo' && !piece.there,
+  lobbyMissing: () => false,
   loadGame: async () => {
     piece.tries++;
     if (piece.fails-- > 0) throw new Error('weg');

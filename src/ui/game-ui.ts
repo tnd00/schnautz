@@ -86,7 +86,15 @@ export function needUI(g: UIKind): GameUI {
 /** Fehlt für dieses Spiel noch das Stück? Schnautz und Shithead sind immer da. */
 export const gameMissing = (g: GameKind): boolean => hasLazyUI(g) && !UI[g];
 
-const LOADERS: Record<UIKind, () => Promise<unknown>> = {
+type Lobby = typeof import('./render/lobby');
+let LOBBY: Lobby | null = null;
+/** Lobby samt Einstellungen (render/lobby.ts), ein Stück wie die Spiele. null, bis es da ist */
+export const lobbyUI = (): Lobby | null => LOBBY;
+
+export const lobbyMissing = (v: View): boolean => v.phase === 'lobby' && !LOBBY;
+
+const LOADERS: Record<UIKind | 'lobby', () => Promise<unknown>> = {
+  lobby: () => import('./render/lobby').then((m) => (LOBBY = m)),
   pasch: () => import('./pasch/index'),
   schocken: () => import('./schocken/index'),
   romme: () => import('./romme/index'),
@@ -98,27 +106,29 @@ const LOADERS: Record<UIKind, () => Promise<unknown>> = {
   durak: () => import('./durak/index'),
 };
 
-const waits: Partial<Record<UIKind, Promise<void>>> = {};
+const waits: Partial<Record<UIKind | 'lobby', Promise<void>>> = {};
 let quiet = false;
 
 /** Läuft gerade nur stilles Vorladen eines Spiels? Dann lädt main.ts bei einem Ladefehler nicht neu. */
 export const gameLoading = (): boolean => quiet;
 
-/** Lädt das Stück eines Spiels (einmal). Schnautz und Shithead sind sofort fertig. */
-export function loadGame(g: GameKind, silent = false): Promise<void> {
-  if (!hasLazyUI(g) || UI[g]) return Promise.resolve();
-  quiet = silent && (quiet || !waits[g]);
-  waits[g] ??= LOADERS[g]()
+/** Lädt das Stück eines Spiels oder der Lobby (einmal). Schnautz und Shithead sind sofort fertig. */
+export function loadGame(g: GameKind | 'lobby', silent = false): Promise<void> {
+  const there = (): unknown => (g === 'lobby' ? LOBBY : !hasLazyUI(g) || UI[g]);
+  if (there()) return Promise.resolve();
+  const k = g as UIKind | 'lobby';
+  quiet = silent && (quiet || !waits[k]);
+  waits[k] ??= LOADERS[k]()
     .then((m) => {
       // Hat main.ts den Ladefehler abgefangen, kommt statt des Stücks nichts an
-      if (!m || !UI[g]) throw new Error(`Stück für ${g} fehlt`);
+      if (!m || !there()) throw new Error(`Stück für ${g} fehlt`);
     })
     .catch((e: unknown) => {
-      delete waits[g];
+      delete waits[k];
       throw e;
     })
     .finally(() => {
       quiet = false;
     });
-  return waits[g];
+  return waits[k];
 }
