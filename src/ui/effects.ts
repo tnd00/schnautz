@@ -1,3 +1,4 @@
+import { raShowMs } from '../game/clock';
 import { unreachable } from '../game/games';
 import { chatText } from '../content/chat-text';
 import { phraseTier } from '../game/cosmetics';
@@ -8,7 +9,8 @@ import { cosmSay, say } from './a11y/say';
 import { App } from './app';
 import { muted } from './blocked';
 import { $opt, listJoin } from './dom';
-import { REMATCH_ANN_MS } from '../game/constants';
+import { RA_MAX_MS, REMATCH_ANN_MS } from '../game/constants';
+import { ffwdInLog } from '../net/pace';
 import { beginBatch, chatBubble, emit, fixedLabel, noteBig, tellSmall, toast } from './feedback';
 import { cueOf, type LevelCtx } from './levels';
 import { seatVia } from './band';
@@ -25,6 +27,9 @@ import { shKino } from './table/hand';
 import { schnautzEffect } from './schnautz/effects';
 import { needUI } from './game-ui';
 import { fireworks } from './toss';
+
+/** Ton „du bist dran“, der noch auf Würfel und Figuren wartet */
+let turnT: ReturnType<typeof setTimeout> | undefined;
 
 /**
  * Reagiert auf neue Log-Einträge: Töne, große Meldungen, Sprechblasen, Emojis.
@@ -114,8 +119,19 @@ export function effects(prev: View, v: View, seqd = false): void {
   const was = myMoveNow(prev) && !prev.sh?.win?.lock;
   if (myMoveNow(v) && !v.sh?.win?.lock && !was) {
     // Bei Durak ist man sehr oft dran: dort ein leiser, kurzer Blasen-Ton statt der Marimba (User 03.12.2026)
-    sfx(v.game === 'durak' ? 'turnsoft' : 'turn');
-    haptic('big');
+    const ring = (): void => {
+      sfx(v.game === 'durak' ? 'turnsoft' : 'turn');
+      haptic('big');
+    };
+    // Rausschmiss: Käme er vor dem Ende des Wurfs, verriete er den Ausgang. Schocken und Gier haben ihren Ablauf hier
+    // schon hinter sich (startShow in apply.ts)
+    const ms = ffwdInLog(v.log) ? 0 : raShowMs(fresh);
+    clearTimeout(turnT);
+    if (!ms || ms > RA_MAX_MS) ring();
+    else
+      turnT = setTimeout(() => {
+        if (App.view?.games === v.games && myMoveNow(App.view)) ring();
+      }, ms);
   }
   updateTitle();
 }
