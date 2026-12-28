@@ -8,6 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const startHost = vi.hoisted(() => vi.fn());
 const toggleSound = vi.hoisted(() => vi.fn());
+const restartAudio = vi.hoisted(() => vi.fn());
+vi.mock('../../src/ui/sound', async (orig) => ({
+  ...(await orig<object>()),
+  restartAudio,
+  musicSync: vi.fn(),
+  renderSoundBtn: vi.fn(),
+}));
 const toggleSb = vi.hoisted(() => vi.fn());
 const hostCommit = vi.hoisted(() => vi.fn());
 const report = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => true));
@@ -501,6 +508,18 @@ describe('Einstellungen und Sprache (W15, W17)', () => {
     br.frame.send({ t: 'prefs', sound: false, look: 'sticker' });
     expect(toggleSound).toHaveBeenCalledTimes(1);
     expect(setLook).toHaveBeenCalledTimes(1);
+  });
+
+  it('Musik einschalten fängt den Ton neu an, ausschalten oder dasselbe nochmal nicht (N1)', () => {
+    const zahl = (c: object): number => {
+      restartAudio.mockClear();
+      br.frame.send({ t: 'prefs', ...c } as Parameters<typeof br.frame.send>[0]);
+      return restartAudio.mock.calls.length;
+    };
+    expect(zahl({ music: false, musicTable: false })).toBe(0);
+    expect(zahl({ music: true })).toBe(1);
+    expect(zahl({ music: true, musicTable: true })).toBe(1);
+    expect(zahl({ music: true, musicTable: true })).toBe(0);
   });
 
   it('merkt die Sprache', () => {

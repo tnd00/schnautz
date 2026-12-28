@@ -30,16 +30,21 @@ let primed = false;
  */
 const handsOff = (): boolean => App.muted && isApp();
 
+/** Art der Tonsitzung am iPhone */
+function session(type: 'playback' | 'auto'): void {
+  try {
+    const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (s && s.type !== type) s.type = type;
+  } catch {
+    /* ältere Browser kennen das nicht */
+  }
+}
+
 export function unlockAudio(): void {
   if (handsOff()) return;
   // iPhone: Ohne diese Einstellung schweigt Web Audio, sobald der Lautlos-Schalter an ist.
   // Den Ton im Spiel schaltet man über den eigenen Knopf ab.
-  try {
-    const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (s && s.type !== 'playback') s.type = 'playback';
-  } catch {
-    /* ältere Browser kennen das nicht */
-  }
+  session('playback');
   if (!AC) {
     try {
       const Ctx =
@@ -74,24 +79,33 @@ export function unlockAudio(): void {
   loadSamples(AC);
 }
 
-/** Gerade wird geprüft, ob die Uhr läuft: pointerup, touchend und click desselben Tipps sind ein Anstoß */
-let checking = false;
+/** Ton oder Musik eingeschaltet: In der App fängt der Ton dann wirklich neu an, auch wenn die Uhr angeblich läuft (N1) */
+export function restartAudio(): void {
+  if (!AC || !isApp() || handsOff() || document.hidden) return unlockAudio();
+  dlog('audio', 'Ton eingeschaltet, Audio fängt neu an');
+  kick(AC, true);
+}
+
+/** Gerade wird geprüft oder neu angeworfen: pointerup, touchend und click desselben Tipps sind ein Anstoß */
+let checking: ReturnType<typeof setTimeout> | undefined;
 
 /**
  * iOS lässt den Kontext nach einem Tabwechsel, Anruf oder Sperrbildschirm oft stehen, manchmal sogar mit „running“.
  * Anwerfen und nach 300 ms prüfen, ob die Zeit läuft. Steht sie, kommt beim nächsten Tipp ein neuer Kontext, die
  * geladenen Aufnahmen bleiben (AudioBuffer gehören keinem Kontext).
  */
-function revive(): void {
+export function revive(): void {
   const ac = AC;
   if (!ac || document.hidden || handsOff()) return;
   void ac.resume().catch(() => undefined);
   if (checking) return;
-  checking = true;
   const t0 = ac.currentTime;
-  setTimeout(() => {
-    checking = false;
-    if (AC === ac && ac.currentTime === t0 && ac.state === 'running' && isApp()) return kick(ac);
+  checking = setTimeout(() => {
+    checking = undefined;
+    if (AC === ac && ac.currentTime === t0 && ac.state === 'running' && isApp()) {
+      dlog('audio', 'Audio läuft, aber die Uhr steht: kurz angehalten');
+      return kick(ac);
+    }
     // App: Befehle sind keine Tipps, der Kontext läuft dann nicht an. close() blockiert in WKWebView den Hauptthread
     // (Audio-Sitzung wartet auf den GPU-Prozess), bis WebKit den Web-Teil beendet (Hänger 14.12.2026)
     if (AC !== ac || ac.currentTime > t0 || isApp()) return;
@@ -105,15 +119,18 @@ function revive(): void {
 /**
  * App (N1): WebKit meldet nach einer Unterbrechung manchmal „running“, die Uhr steht aber und resume() allein bewirkt
  * nichts (WebKit 263627). Einmal anhalten und wieder anwerfen, die Musik kommt über onstatechange. Nach fester Zeit statt
- * nach dem Versprechen von suspend(), denn das löst ein hängender Kontext womöglich nie ein
+ * nach dem Versprechen von suspend(), denn das löst ein hängender Kontext womöglich nie ein. `neu` setzt dazu die
+ * Tonsitzung neu, denn „playback“ auf „playback“ bewirkt nichts
  */
-function kick(ac: AudioContext): void {
-  checking = true;
-  dlog('audio', 'Audio läuft, aber die Uhr steht: kurz angehalten');
+function kick(ac: AudioContext, neu = false): void {
+  if (neu) session('auto');
   void ac.suspend().catch(() => undefined);
-  setTimeout(() => {
-    checking = false;
-    if (!document.hidden && !handsOff()) void ac.resume().catch(() => undefined);
+  clearTimeout(checking);
+  checking = setTimeout(() => {
+    checking = undefined;
+    if (document.hidden || handsOff()) return;
+    session('playback');
+    void ac.resume().catch(() => undefined);
   }, 250);
 }
 

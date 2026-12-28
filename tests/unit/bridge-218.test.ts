@@ -172,6 +172,21 @@ describe('Lobby-Block mit Chat, Stimmen und Sonderregeln', () => {
     expect(br.bridgeState().lobby).toEqual({ ...lobby, countdown: 0, evening: expect.any(Object) });
   });
 
+  it('Stimmen nennen die Leute in der Reihenfolge der Plätze, wer gegangen ist, zählt in Zahl und Liste nicht', async () => {
+    const st = await table();
+    await other(st, 'g', { type: 'vote', game: 'durak' });
+    await other(st, 'h', { type: 'vote', game: 'durak' });
+    const votes = () => br.bridgeState().lobby?.votes;
+    expect(votes()).toEqual([{ game: 'durak', count: 2, ids: ['h', 'g'] }]);
+    // Eine Stimme, zu der es keinen Platz mehr gibt, kommt nur aus einer fremden Ansicht
+    st.votes!.weg = 'durak';
+    hostCommit();
+    expect(votes()).toEqual([{ game: 'durak', count: 2, ids: ['h', 'g'] }]);
+    (await import('../../src/game/state')).removePlayer(st, 'g');
+    hostCommit();
+    expect(votes()).toEqual([{ game: 'durak', count: 1, ids: ['h'] }]);
+  });
+
   it('Blockierte fehlen im Chat, eigene Stimme und Zurücknehmen', async () => {
     const { setMuted } = await import('../../src/ui/blocked');
     const st = await table();
@@ -179,7 +194,10 @@ describe('Lobby-Block mit Chat, Stimmen und Sonderregeln', () => {
     br.frame.send(load('befehl-chat.json'));
     br.frame.send(load('befehl-vote.json'));
     await flush();
-    expect(br.bridgeState().lobby).toMatchObject({ myVote: 'durak', votes: [{ game: 'durak', count: 1 }] });
+    expect(br.bridgeState().lobby).toMatchObject({
+      myVote: 'durak',
+      votes: [{ game: 'durak', count: 1, ids: [st.host] }],
+    });
     expect(br.bridgeState().lobby?.chat.map((c) => [c.name, c.me])).toEqual([
       ['Ben', false],
       ['Tina', true],

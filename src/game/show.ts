@@ -16,7 +16,7 @@ import { GAMES } from './games';
 import { registerShow, type ShowLogic } from './lazy-games';
 import { countMomente, newMomente } from './momente';
 import { rj, type Reject } from './reject';
-import { gamesNow, maxSeats } from './state';
+import { dropVote, gamesNow, maxSeats } from './state';
 import type {
   AbortSeat,
   Action,
@@ -315,6 +315,11 @@ function offOf(st: State, x: unknown): GameKind[] | Reject {
   return fits(st).filter((g) => !off.includes(g)).length < 2 ? rj('show.least') : off;
 }
 
+/** Wer für ein Spiel gestimmt hat, das der Gastgeber herausnimmt, kann neu stimmen */
+function freeVotes(st: State, off: readonly GameKind[]): void {
+  for (const [id, g] of Object.entries(st.votes ?? {})) if (off.includes(g)) dropVote(st, id);
+}
+
 function begin(st: State, of: number, x: unknown): ActResult {
   if (st.rules.open || st.rules.stake) return rj('show.private');
   if (of && !SHOW_OF.includes(of)) return rj('any.unknown');
@@ -326,6 +331,7 @@ function begin(st: State, of: number, x: unknown): ActResult {
   if (!of) return null;
   for (const r of ev.rows) delete r.mo;
   ev.show = { of, at: 'start', done: [], dreh, ...(off?.length ? { off } : {}) };
+  freeVotes(st, off ?? []);
   for (const p of people(st)) rowOf(ev, p).s = 0;
   syncKi(st);
   trimEvening(ev, st.players);
@@ -341,6 +347,7 @@ function set(st: State, s: Show, of: unknown, x: unknown): ActResult {
     if ('e' in off) return off;
     if (off.length) s.off = off;
     else delete s.off;
+    freeVotes(st, off);
     // Damit sagt der Gastgeber „das nicht“: Gezogen bleibt es, bis er dreht, aber das kostet dann nichts
     if (s.next && off.includes(s.next)) s.frei = true;
   }

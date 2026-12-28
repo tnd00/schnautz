@@ -25,7 +25,8 @@ import { $ } from './dom';
 import { prefs } from './prefs';
 import { type GameUI, lazyUI } from './game-ui';
 import { nextSwitch, where as at } from './playlist';
-import { audio, master, MUSIC_FAV, MUSIC_HALL, MUSIC_PAUSE, sfx, sfxCount, unlockAudio } from './sound';
+import { audio, master, MUSIC_FAV, MUSIC_HALL, MUSIC_PAUSE, revive, sfx, sfxCount, unlockAudio } from './sound';
+import { dlog } from './devlog';
 import { isApp } from './native';
 import { screenNow } from './screens';
 
@@ -280,6 +281,30 @@ const level = (t: Track): number =>
     ? 0
     : VOL[t] * (t === 'table' ? prefs().tableVol : prefs().musicVol) * (Date.now() < dimUntil ? DIM : 1);
 
+/** So oft wird nachgesehen, ob die Uhr noch läuft. Hilft ein Versuch nicht, verdoppelt sich der Abstand */
+const WATCH_MS = 4000;
+const WATCH_MAX = 60_000;
+let watching: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * App (N1): Den Stummschalter meldet iOS nicht, und nach ihm oder einem Anruf stand die Musik, bis jemand tippte.
+ * Solange sie laufen soll, wirft das hier eine stehende Uhr von selbst wieder an, je Prüfung höchstens einmal
+ */
+function watch(gap = WATCH_MS, last = -1): void {
+  if (watching || !isApp()) return;
+  watching = setTimeout(() => {
+    watching = undefined;
+    const ac = audio();
+    if (!want || !ac) return;
+    const steht = ac.currentTime === last;
+    if (steht) {
+      dlog('audio', `Musik steht (${ac.state}), neuer Versuch`);
+      revive();
+    }
+    watch(steht ? Math.min(gap * 2, WATCH_MAX) : WATCH_MS, ac.currentTime);
+  }, gap);
+}
+
 /**
  * Lobby-Musik erst ab Lobby (Tisch eröffnet oder beigetreten), am Tisch die leise, auf der Startseite keine. Dazu Ton
  * an, das jeweilige Stück an und Tab sichtbar. Ausgang ist der Hauptregler, also gilt die Lautstärke mit.
@@ -310,6 +335,7 @@ export function sync(): void {
   // Tisch verlassen: Tischmusik sofort aus
   const leave = cur?.track === 'table' && want !== 'table';
   if (!want || !ac) return fadeOut(leave);
+  watch();
   // Läuft schon im selben Kontext: nur die Lautstärke nachführen (Regler, Jingle vorbei, Zeremonie vorbei)
   if (cur?.track === want && cur.key === list(want).join() && cur.g.context === ac) {
     // Leiser werden geht schnell, lauter weich

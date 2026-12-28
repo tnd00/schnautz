@@ -68,7 +68,7 @@ import { copyLink, setNet, setWait, shareLink, showScreen, updateTitle } from '.
 import { fitHand, grabRects } from './shithead/hand';
 import { shWhyTap } from './shithead/input';
 import { setSbBlock } from './soundboard';
-import { musicSync, renderSoundBtn, setSbVolume, sfx, unlockAudio } from './sound';
+import { musicSync, renderSoundBtn, restartAudio, setSbVolume, sfx, unlockAudio } from './sound';
 import {
   askJoin,
   initStart,
@@ -221,7 +221,7 @@ export function toggleSound(): void {
   renderEmotes();
   if (App.muted) ZER.stop?.();
   if (!App.muted) {
-    unlockAudio();
+    restartAudio();
     sfx('card');
   }
 }

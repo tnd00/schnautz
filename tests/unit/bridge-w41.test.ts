@@ -87,7 +87,7 @@ describe('W41 Plätze der Party während der Partie', () => {
       [st.players[3].name, true, false, false],
     ]);
     expect(s.party?.limit).toBe(4);
-    expect(s.party?.votes).toEqual([{ game: 'durak', count: 1 }]);
+    expect(s.party?.votes).toEqual([{ game: 'durak', count: 1, ids: ['g'] }]);
     expect(s.party?.myVote).toBe('durak');
     const msg = { e: 'state', state: { ...s, name: '', version: 'x' } };
     if (process.env.BRIDGE_FIXTURES) writeFileSync(FILE, `${JSON.stringify(msg, null, 2)}\n`);
