@@ -21,7 +21,7 @@ import { shitheadCeremony } from '../ceremony';
 import { registerUI } from '../game-ui';
 import { cupShake, initCup, resetCup } from '../pasch/cup';
 import { raPlan } from './ceremony';
-import { raFlights, raReset, raSync } from './fx';
+import { initWeg, raFlights, raReset, raSync } from './fx';
 import { raTap } from './input';
 import { raKlang, raSays } from './say';
 import { raSheet } from './sheet';
@@ -35,6 +35,7 @@ registerBot('raus', botRaus);
 registerDrop('raus', raDrop);
 void loadLines('raus').catch(() => {});
 initCup();
+initWeg();
 
 registerUI('raus', {
   spec: { ...raSpecBase, status: raStatus, sheet: raSheet },

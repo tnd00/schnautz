@@ -276,6 +276,10 @@
       inset 0 0 0 3.5px var(--fc),
       inset 0 0 0 5px var(--fe);
   }
+  /* Der Weg der Figur unter dem Finger oder der Maus */
+  & .rafeld.weg:not(.hin) {
+    box-shadow: inset 0 0 0 3px var(--tb-accent);
+  }
   /* Hierhin kann ich ziehen */
   & .rafeld.hin {
     z-index: 1;

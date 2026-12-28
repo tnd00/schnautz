@@ -17,12 +17,12 @@ const an = (cls: string, p: Pt): string => `.${cls}{left:${px(p.x)};top:${px(p.y
 
 /** Wer am Brett sitzt, mit wie vielen Figuren und von welchem Platz aus gesehen */
 function runde(): string {
-  const S = raOf(App.view);
+  const S = App.view && raOf(App.view);
   return S ? `${S.P[S.ids[0]].length},${S.ids.join()},${App.me}` : '';
 }
 
 function neu(el: HTMLElement): void {
-  const S = raOf(App.view);
+  const S = App.view && raOf(App.view);
   const brett = el.querySelector<HTMLElement>('.rabrett');
   if (!S || !brett) return;
   const [w, h] = [brett.clientWidth, brett.clientHeight];

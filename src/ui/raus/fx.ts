@@ -12,7 +12,7 @@ import { layer } from '../pasch/cup';
 import { pipsHTML } from '../pasch/dice3d';
 import { render } from '../render/index';
 import { dragLanded } from '../table/drag';
-import { ablauf, figId, type Halt, RA_MAX_MS, RF } from './logic';
+import { ablauf, figId, type Halt, RA_MAX_MS, RF, wegOf, zugOf } from './logic';
 
 let uhren: ReturnType<typeof setTimeout>[] = [];
 let geister: HTMLElement[] = [];
@@ -33,7 +33,7 @@ export function raReset(): void {
 export function raSync(prev: View | null, v: View, fresh: LogEntry[]): void {
   // Zeichnet die App den Tisch, zeigt sie den Ablauf selbst (Kino in src/native/tisch/raus.ts)
   if (watch.scene?.('raus')) return;
-  const alt = raOf(prev);
+  const alt = prev && raOf(prev);
   const neu = raOf(v);
   if (!prev || !alt || !neu || prev.games !== v.games || alt.ids.join() !== neu.ids.join()) return raReset();
   const plan = ablauf(alt, fresh);
@@ -147,4 +147,22 @@ export function raWackeln(): void {
   const becher = (): Element | null => document.querySelector('#center .rabecher');
   becher()?.classList.add('wig');
   setTimeout(() => becher()?.classList.remove('wig'), 900);
+}
+
+/** Wer eine Figur anfasst oder mit der Maus darauf zeigt, sieht ihren ganzen Weg */
+export function initWeg(): void {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('pointerover', (e) => {
+    const f = e.target instanceof Element ? e.target.closest<HTMLElement>('#table .rafig.kann') : null;
+    const v = App.view;
+    const S = v && raOf(v);
+    const m = f && v && zugOf(v, Number(f.dataset.i));
+    if (!S || !m) return;
+    for (const ort of wegOf(S, App.me, m))
+      document.querySelector(`#center .rafeld[data-o="${CSS.escape(ort)}"]`)?.classList.add('weg');
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (e.target instanceof Element && e.target.closest('#table .rafig.kann'))
+      document.querySelectorAll('#center .rafeld.weg').forEach((x) => x.classList.remove('weg'));
+  });
 }
