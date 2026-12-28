@@ -10,7 +10,7 @@ import { lobbyFromView, quitPlayer } from '../../src/game/flow';
 import { GAMES } from '../../src/game/games';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
 import { canRespin, halt, showFew, wheelOf } from '../../src/game/show';
-import { addBot, addPlayer, countGame, maxSeats, newState, pIdx } from '../../src/game/state';
+import { addBot, addPlayer, countGame, maxSeats, newState, pIdx, seatLimit, tableMax } from '../../src/game/state';
 import type { Evening, GameKind, Show, State } from '../../src/game/types';
 import { VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
 import { sanitizeView } from '../../src/net/sanitize-view';
@@ -537,6 +537,63 @@ describe('Spielshow, Übergänge', () => {
     // Zwei übrige, von denen nur eins mit so vielen geht, sind zu wenig
     const off = LIVE.filter((g) => g !== 'romme' && g !== 'durak');
     expect(codeOf(act(st, 'h', { type: 'showset', off }))).toBe('show.least');
+  });
+
+  it('nimmt der Gastgeber das gezogene Spiel vom Rad, bleibt es gezogen, aber neu drehen ist frei', () => {
+    for (const wo of ['rad', 'halt'] as const) {
+      const st = party(2);
+      act(st, 'h', { type: 'spin' }, rngF(1));
+      act(st, 'h', { type: 'spin' }, rngF(2));
+      if (wo === 'halt') halt(st);
+      const { next } = show(st);
+      expect(canRespin(show(st)), wo).toBe(false);
+      // Ein anderes Spiel vom Rad zu nehmen, ändert daran nichts
+      const andere = LIVE.find((g) => g !== next)!;
+      act(st, 'h', { type: 'showset', off: [andere] });
+      expect(canRespin(show(st)), wo).toBe(false);
+      act(st, 'h', { type: 'showset', off: [next!] });
+      expect(show(st), wo).toMatchObject({ at: wo, next, frei: true });
+      expect(act(st, 'h', { type: 'spin' }, rngF(3))).toBeNull();
+      expect(show(st).next).not.toBe(next);
+      expect(canRespin(show(st)), wo).toBe(false);
+    }
+  });
+
+  it('vor dem Drehen zählen die Plätze der Spiele auf dem Rad, nicht das Spiel davor', () => {
+    const st = party(6);
+    for (const p of st.players.slice(1)) expect(p.bot).toBeFalsy();
+    const plaetze = (): number[] => [
+      seatLimit(st),
+      tableMax(st),
+      seatLimit(viewFor(st, 'a')),
+      tableMax(viewFor(st, 'a')),
+    ];
+    st.game = 'romme';
+    expect(plaetze()).toEqual([8, 8, 8, 8]);
+    // Gezogen gilt es
+    Object.assign(show(st), { next: 'romme', at: 'rad' });
+    expect(plaetze()).toEqual([6, 6, 6, 6]);
+    expect(codeOf(addPlayer(st, 'x', 'Siebte'))).toBe('seat.full');
+    halt(st);
+    expect(plaetze()).toEqual([6, 6, 6, 6]);
+    act(st, 'h', { type: 'start' }, rngF(1));
+    ende(st, Object.fromEntries(st.players.map((p, i) => [p.id, i + 1])));
+    alleBereit(st);
+    expect([show(st).at, st.game]).toEqual(['wahl', 'romme']);
+    expect(plaetze()).toEqual([8, 8, 8, 8]);
+    // Bleiben nur Rommé und eins dahinter, gehen höchstens sechs, sonst wären es mit sieben keine zwei mehr
+    const off = LIVE.filter((g) => g !== 'romme' && g !== 'durak');
+    expect(act(st, 'h', { type: 'showset', off })).toBeNull();
+    expect(plaetze()).toEqual([6, 6, 6, 6]);
+    expect(act(st, 'h', { type: 'showset', off: [] })).toBeNull();
+    expect(addPlayer(st, 'x', 'Siebte')).toBeNull();
+    expect(wheelOf(st).map(([g]) => g)).not.toContain('romme');
+    // Nach dem Finale und ohne Show zählt wieder das Spiel
+    st.players.pop();
+    act(st, 'h', { type: 'finale' }, rngF(1));
+    expect(plaetze()).toEqual([6, 6, 6, 6]);
+    act(st, 'h', { type: 'show', of: 0 });
+    expect(plaetze()).toEqual([6, 6, 6, 6]);
   });
 
   it('die Länge ändert sich mitten in der Show, Sterne und gespielte Spiele bleiben', () => {

@@ -1,4 +1,5 @@
 import { BOT_NAMES } from '../content/names';
+import { APP_VERSION, cmpVersion } from '../content/version';
 import { rnd } from './cards';
 import {
   CB_TARGETS,
@@ -17,8 +18,8 @@ import {
   STAKES,
   TURN_SECS,
 } from './constants';
-import type { GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, Rules, ShRules, State } from './types';
-import { forCoins, isGame, setReign } from './games';
+import type { Evening, GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, Rules, ShRules, State } from './types';
+import { forCoins, GAME_SINCE, GAMES, isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
 import { dropLog } from './view';
 import { asEvening, countEvening, joinEvening, newEvening } from './evening';
@@ -154,13 +155,28 @@ export const MAX_SEATS_ALL = Math.max(...Object.values(MAX_SEATS));
 /** Höchstzahl am Tisch für dieses Spiel. */
 export const maxSeats = (game: GameKind): number => MAX_SEATS[game] ?? MIN_SEATS;
 
-type SeatsAt = { rules: Rules; game: GameKind; players: readonly Player[] };
+/** Spiele, die es in dieser Version gibt */
+export const gamesNow = (): GameKind[] => GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0);
+
+type SeatsAt = { rules: Rules; game: GameKind; players: readonly Player[]; evening?: Evening };
+
+/**
+ * Höchstzahl für das nächste Spiel. In der Spielshow steht vor dem Drehen keins fest: Dann zählt, wie viele mit
+ * mindestens zwei Spielen auf dem Rad gehen, nicht das Spiel davor. Der Abend in der Ansicht eines Gasts ist ungeprüft
+ */
+function nextMax(st: SeatsAt): number {
+  const s = st.evening?.show;
+  if (!s || s.next || s.at === 'finale') return maxSeats(st.game);
+  const off: readonly GameKind[] = Array.isArray(s.off) ? s.off : [];
+  const an = gamesNow().filter((g) => !off.includes(g));
+  return an.map(maxSeats).sort((a, b) => b - a)[1] ?? maxSeats(st.game);
+}
 
 /** Höchstzahl an diesem Tisch. Wer an einem offenen schon sitzt, bleibt, auch über OPEN_SEATS_MAX (Tische vor 2.33). */
 export const tableMax = (st: SeatsAt): number =>
   st.rules.open
     ? Math.max(st.players.filter((p) => !p.bot).length, Math.min(OPEN_SEATS_MAX, maxSeats(st.game)))
-    : maxSeats(st.game);
+    : nextMax(st);
 
 /** So viele Plätze hat der Tisch gerade: eingestellt, aber nie mehr als Spiel und offener Tisch erlauben. */
 export const seatLimit = (st: SeatsAt): number =>

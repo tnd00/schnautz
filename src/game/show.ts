@@ -9,15 +9,14 @@
  * Seit 2.39 beginnt nichts von allein (User, 28.12.2026): Nach dem Rad sitzen alle mit dem gezogenen Spiel in der Lobby
  * (`halt`), bis der Gastgeber startet oder neu dreht. Nur das Rad selbst hält nach seiner Zeit an.
  */
-import { APP_VERSION, cmpVersion } from '../content/version';
 import { logAbort, setGame, startLobby, unready } from './actions';
 import { detachEvening, joinEvening, newEvening, rowOf, SHOW_OF, trimEvening } from './evening';
 import { toLobby } from './flow';
-import { GAME_SINCE, GAMES } from './games';
+import { GAMES } from './games';
 import { registerShow, type ShowLogic } from './lazy-games';
 import { countMomente, newMomente } from './momente';
 import { rj, type Reject } from './reject';
-import { maxSeats } from './state';
+import { gamesNow, maxSeats } from './state';
 import type {
   AbortSeat,
   Action,
@@ -111,8 +110,7 @@ function forget(r: EveningRow): void {
 }
 
 /** Spiele dieser Version, die mit so vielen gehen (`heads`) */
-const fits = (t: Table): GameKind[] =>
-  GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0 && heads(t) <= maxSeats(g));
+const fits = (t: Table): GameKind[] => gamesNow().filter((g) => heads(t) <= maxSeats(g));
 
 /** Neu drehen geht einmal je Show, nach einem Abbruch kostet es nichts */
 export const canRespin = (s: Show): boolean => !!s.next && (!!s.frei || !s.neu);
@@ -343,6 +341,8 @@ function set(st: State, s: Show, of: unknown, x: unknown): ActResult {
     if ('e' in off) return off;
     if (off.length) s.off = off;
     else delete s.off;
+    // Damit sagt der Gastgeber „das nicht“: Gezogen bleibt es, bis er dreht, aber das kostet dann nichts
+    if (s.next && off.includes(s.next)) s.frei = true;
   }
   if (of !== undefined) s.of = of as number;
   return null;

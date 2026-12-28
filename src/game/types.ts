@@ -345,7 +345,7 @@ export interface Show {
   dreh: number;
   /** Das eine Neudrehen dieser Show ist verbraucht */
   neu?: true;
-  /** Die Partie wurde abgebrochen, neu drehen kostet jetzt nichts */
+  /** Neu drehen kostet jetzt nichts: Die Partie wurde abgebrochen oder das gezogene Spiel vom Rad genommen */
   frei?: true;
   /** Spiele, die der Gastgeber vom Rad genommen hat */
   off?: GameKind[];
