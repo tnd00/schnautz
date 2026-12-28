@@ -137,13 +137,13 @@ export function glFlip(S: GlState, id: string, rng?: Rng): GlLog[] {
 }
 
 /**
- * Was ein Schlag auf dieses Bild wert ist. `late` kostet nichts: Das Rennen war schon entschieden. Auch solange nichts
- * offen liegt, denn wer einen Moment zu spät kommt, trifft auf den gerade abgeräumten Tisch.
+ * Was ein Schlag auf dieses Bild wert ist. `late` kostet nichts: Das Rennen war schon entschieden. Auch der leere Tisch
+ * nach dem Urteil (`ab`), denn wer einen Moment zu spät kommt, meint ihn, selbst wenn dort gerade die nächste Karte liegt.
  */
 export function glCheck(S: GlState, id: string, h: Pick<GlClaim, 'bild'>): 'five' | 'false' | 'late' {
-  if (S.over || !S.P[id] || S.P[id].out || h.bild < S.ab) return 'late';
+  if (S.over || !S.P[id] || S.P[id].out || h.bild <= S.ab) return 'late';
   if (h.bild === S.five || h.bild === S.was) return 'five';
-  return S.bad.includes(id) || S.ids.every((x) => !S.P[x].o.length) ? 'late' : 'false';
+  return S.bad.includes(id) ? 'late' : 'false';
 }
 
 /** Der ganze Haufen: alle offenen Stapel und die Mitte */

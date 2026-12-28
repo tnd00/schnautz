@@ -177,8 +177,8 @@ describe('Falsch gehauen', () => {
   it('kostet nichts, solange nichts offen liegt: Der Haufen ist gerade weg', () => {
     const S = tisch({ a: ['a11'], b: [], c: [] });
     expect(glCheck(S, 'b', { bild: 10 })).toBe('false');
-    S.P.a.o = [];
-    expect(glCheck(S, 'b', { bild: 10 })).toBe('late');
+    // Der leere Tisch nach dem Urteil ist Bild `ab`. Er zählt auch dann nicht, wenn dort gerade die nächste Karte liegt
+    expect(glCheck(S, 'b', { bild: S.ab })).toBe('late');
   });
 
   it('mit zu wenigen Karten bekommen nur die Nächsten eine', () => {

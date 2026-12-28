@@ -450,7 +450,11 @@ const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0 &
 export function command(x: Record<string, unknown>): void {
   // Klingelstreich: Zehnmal je Sekunde kommt „bis hier nichts“, das ist keine Eingabe. An jeder Sperre vorbei
   if (x.t === 'gesehen' || x.t === 'gelesen' || x.t === 'klingeln' || x.t === 'still') {
-    if (x.t === 'klingeln') noteInput();
+    if (x.t === 'klingeln') {
+      noteInput();
+      // Ein Schlag ohne Folge nennt seinen Grund (ringAt), er geht als Fehler mit `op: tisch` an die App
+      S.api?.mine('tisch', 'glring');
+    }
     if (S.on && App.view) GAMES[App.view.game]?.zeit?.(App.view, x);
     return;
   }

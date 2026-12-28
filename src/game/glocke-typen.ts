@@ -89,5 +89,9 @@ export type GlAction =
 export type GlCode =
   /** Ausgeschieden */
   | 'gl.out'
-  /** Zu spät oder schon bezahlt, die Oberfläche zeigt dazu nichts */
-  | 'gl.stale';
+  /** Der Gastgeber nimmt den Zug gerade nicht an, die Oberfläche zeigt dazu nichts */
+  | 'gl.stale'
+  /** Antworten am eigenen Gerät auf einen Schlag ohne Folge, gehen nie übers Netz (src/ui/glocke/input.ts) */
+  | 'gl.late'
+  | 'gl.none'
+  | 'gl.again';

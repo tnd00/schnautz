@@ -22,7 +22,7 @@ export const GL_UI = {
 
 export const GL_LINE = {
   turn: 'Flip your top card.',
-  hint: 'Five of a kind? Ring!',
+  hint: 'Five of a kind? Ring any time!',
   bare: "No card left to flip. Ring, or you're out.",
   over: "We're about to see who the Doormat is.",
 };
@@ -32,9 +32,11 @@ export const GL_SAY = {
     text: `rings and takes ${karten(n)}`,
     mine: `ring and take ${karten(n)}`,
   }),
+  before: (secs: string, n: number): string => `was ${secs} faster and takes ${karten(n)}`,
   tie: 'Same time!',
   ties: (names: string, n: number): string => `${names} ring together. That makes ${karten(n)} in the middle.`,
   wrong: { text: 'rings at the wrong time', mine: 'ring at the wrong time' },
+  wrongAt: (was: string): string => `ring at ${was}, you need five`,
   out: { text: 'is out', mine: 'are out' },
   outTitle: "You're out!",
   again: 'Everyone turns their pile over.',

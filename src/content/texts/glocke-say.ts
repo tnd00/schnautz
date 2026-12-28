@@ -27,7 +27,7 @@ export const GL_UI = {
 /** Zeilen am eigenen Platz und für den Vorleser */
 export const GL_LINE = {
   turn: 'Dreh deine oberste Karte um.',
-  hint: 'Fünf Gleiche? Klingeln!',
+  hint: 'Fünf Gleiche? Klingeln darfst du immer!',
   bare: 'Keine Karte mehr zum Umdrehen. Klingle, sonst bist du raus.',
   over: 'Gleich steht fest, wer der Fußabtreter ist.',
 };
@@ -38,9 +38,13 @@ export const GL_SAY = {
     text: `klingelt und holt ${karten(n)}`,
     mine: `klingelst und holst ${karten(n)}`,
   }),
+  /** Ich habe bei derselben Fünf auch geklingelt, nur später */
+  before: (secs: string, n: number): string => `war ${secs} schneller und holt ${karten(n)}`,
   tie: 'Gleichzeitig!',
   ties: (names: string, n: number): string => `${names} klingeln zugleich. In der Mitte liegen jetzt ${karten(n)}.`,
   wrong: { text: 'klingelt falsch', mine: 'klingelst falsch' },
+  /** `was`: „vier Pizzen“ */
+  wrongAt: (was: string): string => `klingelst bei ${was}, nötig sind fünf`,
   out: { text: 'ist raus', mine: 'bist raus' },
   outTitle: 'Du bist raus!',
   again: 'Alle drehen ihren Stapel um.',

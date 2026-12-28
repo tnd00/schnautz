@@ -19,12 +19,21 @@ import { GL_FLY_MS } from '../../src/net/glocke';
 import { G } from '../../src/net/guest';
 import { newRateBook } from '../../src/net/rate';
 import { App } from '../../src/ui/app';
-import { GL, glLook, glReset } from '../../src/ui/glocke/logic';
+import { GL, glLook, glReset, nearFive } from '../../src/ui/glocke/logic';
+import { glSays } from '../../src/ui/glocke/say';
 import './helpers';
 
 const host = vi.hoisted(() => ({
   H: { st: null as unknown, live: true, memoUntil: 0, rate: {} as unknown, gl: null as unknown },
   commit: vi.fn(),
+  no: vi.fn(),
+  emit: vi.fn(),
+}));
+vi.mock('../../src/ui/feedback', async (orig) => ({
+  ...(await orig<object>()),
+  noteTap: () => undefined,
+  showReject: host.no,
+  emit: host.emit,
 }));
 vi.mock('../../src/net/host', () => ({ H: host.H, hostCommit: host.commit }));
 vi.mock('../../src/net/dispatch', () => ({ doAct: vi.fn() }));
@@ -111,6 +120,7 @@ beforeEach(() => {
   glReset();
   Object.assign(host.H, { st: null, live: true, memoUntil: 0, rate: newRateBook() });
   host.commit.mockReset();
+  host.no.mockReset();
   host.commit.mockImplementation(() => zeig());
 });
 afterEach(() => {
@@ -278,6 +288,92 @@ describe('Klingeln über das Netz', () => {
     expect(act(st, 'p1', { type: 'glflip' })).toMatchObject({ e: 'gl.stale' });
     vi.advanceTimersByTime(GL_FLY_MS + 10);
     expect(act(st, 'p1', { type: 'glflip' })).toBeNull();
+  });
+
+  describe('jeder Schlag bekommt eine Antwort (User, 28.12.2026)', () => {
+    const antwort = (): unknown => host.no.mock.calls.at(-1)?.[0];
+
+    it('bevor eine Karte offen liegt: zu früh, und es kostet nichts', () => {
+      tisch(3);
+      const vor = JSON.stringify(gl());
+      zeit('gesehen', T0);
+      vi.advanceTimersByTime(300);
+      zeit('klingeln', T0 + 300);
+      expect(antwort()).toEqual({ e: 'gl.none' });
+      expect(JSON.stringify(gl())).toBe(vor);
+    });
+
+    it('jemand war schneller: zu spät, mit Name und Abstand, ohne Strafe', () => {
+      start();
+      const b = gl().t;
+      zeit('gesehen', T0 + GL_FLIP_MS);
+      vi.advanceTimersByTime(GL_FLIP_MS + 700);
+      net().msg('p2', { b, ms: 3000, s: 1 });
+      zeit('still', T0 + GL_FLIP_MS + 700);
+      net().msg('p1', { b, ms: 640 });
+      expect(arten()).toContain('glwin');
+      const vor = gl().P.h.n;
+      vi.advanceTimersByTime(180);
+      zeit('klingeln', T0 + GL_FLIP_MS + 880);
+      expect(antwort()).toEqual({ e: 'gl.late', a: { p: 'p1', n: 240 } });
+      expect(gl().P.h.n).toBe(vor);
+      expect(arten()).not.toContain('glfalse');
+    });
+
+    it('ein zweites Mal beim selben Bild: schon geklingelt', () => {
+      start();
+      zeit('gesehen', T0 + GL_FLIP_MS);
+      vi.advanceTimersByTime(GL_FLIP_MS + 600);
+      zeit('klingeln', T0 + GL_FLIP_MS + 600);
+      expect(host.no).not.toHaveBeenCalled();
+      zeit('klingeln', T0 + GL_FLIP_MS + 650);
+      expect(antwort()).toEqual({ e: 'gl.again' });
+    });
+
+    const satz = (): string => {
+      const e = st.log.filter((x) => x.k === 'glwin' || x.k === 'glfalse').at(-1)!;
+      glSays({ v: App.view!, prev: App.view!, me: 'h', fresh: [e] } as never, e);
+      const m = host.emit.mock.lastCall![1];
+      return m.pid === 'h' ? m.mine : m.text;
+    };
+
+    it('daneben: Die Meldung sagt, was dalag', () => {
+      tisch(3);
+      leg({ h: ['a21'], p1: ['a21'], p2: ['c11'] }, 'p1');
+      zeit('gesehen', T0 + GL_FLIP_MS);
+      vi.advanceTimersByTime(GL_FLIP_MS + 600);
+      // Das setzt sonst der Zeitgeber in fx.ts
+      GL.open = true;
+      zeit('klingeln', T0 + GL_FLIP_MS + 600);
+      expect(satz()).toBe('klingelst bei vier Pizzen, nötig sind fünf');
+      expect([nearFive({ a: 3, b: 6 }), nearFive({ a: 2 }), nearFive({})]).toEqual(['6 Pakete', 'zwei Pizzen', '']);
+    });
+
+    it('knapp verloren: Die Meldung sagt, um wie viel', () => {
+      start();
+      zeit('gesehen', T0 + GL_FLIP_MS);
+      vi.advanceTimersByTime(GL_FLIP_MS + 900);
+      net().msg('p2', { b: gl().t, ms: 3000, s: 1 });
+      zeit('klingeln', T0 + GL_FLIP_MS + 900);
+      net().msg('p1', { b: gl().t, ms: 640 });
+      expect(satz()).toMatch(/^war 0,26\ss schneller und holt /);
+    });
+
+    it('die nächste Karte liegt schon, der Schlag galt noch dem leeren Tisch: keine Strafe', () => {
+      start();
+      const b = gl().t;
+      zeit('gesehen', T0 + GL_FLIP_MS);
+      vi.advanceTimersByTime(GL_FLIP_MS + 700);
+      for (const id of ['h', 'p2']) net().msg(id, { b, ms: 2000, s: 1 });
+      net().msg('p1', { b, ms: 640 });
+      zeit('gesehen', Date.now());
+      vi.advanceTimersByTime(GL_FLY_MS + 10);
+      leg({ p1: ['a11'] }, 'p1');
+      vi.advanceTimersByTime(100);
+      glocke.zeit!(App.view!, { t: 'klingeln', um: Date.now() });
+      expect(arten()).not.toContain('glfalse');
+      expect(antwort()).toMatchObject({ e: 'gl.late', a: { p: 'p1' } });
+    });
   });
 
   describe('vorgelesene Karten', () => {

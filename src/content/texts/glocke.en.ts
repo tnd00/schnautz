@@ -3,7 +3,7 @@ import { LOSER_MARK, LOSER_NAME } from '../../game/games';
 import type { GlLog } from '../../game/glocke-typen';
 import { listJoin } from './list';
 import { num, type LogTexts, type P } from './log';
-import type { GlReject, Tpl } from './reject';
+import type { Fill, GlReject, Tpl } from './reject';
 
 export const GL_NAME: Readonly<Record<string, readonly [string, string, string]>> = {
   a: ['one', 'pizza', 'pizzas'],
@@ -73,4 +73,11 @@ export const GL_REJECT: Readonly<Record<GlReject, Tpl>> = {
   'gl.out': 'You have no cards left. Back in the next game.',
   'gl.stale': 'That race was already over.',
   'gl.wait': 'Hold on, a card is still on its way.',
+  'gl.late': (f: Fill) => {
+    const p = f.name('p');
+    const n = f.num('n');
+    return p ? `${p} was ${n ? `${glSecs(n)} ` : ''}faster. Too late!` : 'Too late! The pile is already gone.';
+  },
+  'gl.none': 'Too early! Nothing is face up yet.',
+  'gl.again': 'You already rang here.',
 };

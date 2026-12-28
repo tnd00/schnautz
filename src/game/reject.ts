@@ -248,10 +248,14 @@ export const REJECT_CODES = [
   'gi.selfPig',
   // Doppeltipp oder alte Vorwahl, die Oberfläche zeigt dazu nichts (showReject)
   'gi.stale',
-  // Klingelstreich: ausgeschieden, und zu spät geklingelt (zeigt die Oberfläche nicht)
+  // Klingelstreich: ausgeschieden, vom Gastgeber gerade nicht angenommen (zeigt die Oberfläche nicht), Karten fliegen
   'gl.out',
   'gl.stale',
   'gl.wait',
+  // Geklingelt ohne Folge: zu spät (`p` war schneller, um `n` ms), noch keine Karte offen, für dieses Bild schon geklingelt
+  'gl.late',
+  'gl.none',
+  'gl.again',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

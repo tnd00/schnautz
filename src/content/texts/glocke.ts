@@ -6,7 +6,7 @@ import { LOSER_MARK, LOSER_NAME } from '../../game/games';
 import type { GlLog } from '../../game/glocke-typen';
 import { listJoin } from './list';
 import { num, type LogTexts, type P } from './log';
-import type { GlReject, Tpl } from './reject';
+import type { Fill, GlReject, Tpl } from './reject';
 
 /** Die vier Motive, eins und mehrere */
 export const GL_NAME: Readonly<Record<string, readonly [string, string, string]>> = {
@@ -79,4 +79,12 @@ export const GL_REJECT: Readonly<Record<GlReject, Tpl>> = {
   // Steht nur im Protokoll (showReject zeigt es nicht)
   'gl.stale': 'Da war das Rennen schon vorbei.',
   'gl.wait': 'Moment, da ist noch eine Karte unterwegs.',
+  // Zwei Zeilen zu 28 Zeichen über der Klingel, so zeigt sie die App
+  'gl.late': (f: Fill) => {
+    const p = f.name('p');
+    const n = f.num('n');
+    return p ? `${p} war ${n ? `${glSecs(n)} ` : ''}schneller. Zu spät!` : 'Zu spät! Der Haufen ist schon weg.';
+  },
+  'gl.none': 'Zu früh! Noch liegt nichts offen.',
+  'gl.again': 'Hier hast du schon geklingelt.',
 };

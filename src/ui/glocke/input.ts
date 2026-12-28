@@ -4,13 +4,13 @@
  * immer, egal welcher Knopf gerade den Fokus hat.
  */
 import type { View } from '../../game/types';
-import { glRing } from '../../net/glocke';
+import { glAim, glRing } from '../../net/glocke';
 import { doAct } from '../../net/dispatch';
 import { App } from '../app';
 import { $opt } from '../dom';
 import { noteTap, showReject } from '../feedback';
 import { sfx, unlockAudio } from '../sound';
-import { canRing, glBtnWhy, glOf, isOut } from './logic';
+import { canRing, glBtnWhy, glOf, isOut, noteHit, ringWhy } from './logic';
 
 /** So lange bleibt die Klingel gedrückt, und so lange gilt ein Klick danach als dieselbe Berührung */
 const PRESS_MS = 450;
@@ -28,11 +28,18 @@ export function bell(vol = 1): void {
 /** Wie lange das Urteil noch warten muss. Ein Rennen dauert mal kürzer und mal länger als sein Klang */
 export const verdictIn = (): number => Math.max(0, Math.round(rang + VERDICT_MS - performance.now()));
 
-/** `at` in der Uhr, in der auch glSeen gemeldet wird. Erst der Ton, dann die Rechnung */
+/** `at` in der Uhr, in der auch glSeen gemeldet wird. Erst der Ton, dann die Rechnung. Auf jeden Schlag kommt eine Antwort */
 export function ringAt(v: View, at: number): void {
   if (!canRing(v)) return;
   bell();
-  glRing(at);
+  const c = glAim(at);
+  const no = ringWhy(v, c, at);
+  // Beim Gastgeber fällt das Urteil schon in glRing, der Schlag muss also vorher gemerkt sein
+  if (c && !no) noteHit(v, c);
+  if (c && !c.again) glRing(c);
+  if (!no) return;
+  noteTap('glring', ['#glbell']);
+  showReject(no, 'glring');
 }
 
 function ring(at: number): void {

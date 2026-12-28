@@ -2,13 +2,13 @@
  * Klingelstreich am Gerät: was gerade zu sehen ist. Eine umgedrehte Karte liegt bis `at` mit dem Rücken nach oben auf
  * dem Stapel, bei allen gleich lang. Bis dahin darf nichts sie nennen, auch kein Vorlesesatz. Ohne DOM.
  */
-import { glCards, glIn, glLast, glRules } from '../../game/glocke';
-import type { GlLog, GlState } from '../../game/glocke-typen';
+import { GL_FIVE, glCards, glCheck, glIn, glLast, glRules, glSum } from '../../game/glocke';
+import type { GlClaim, GlLog, GlState } from '../../game/glocke-typen';
 import { GL_FLIP_MS, GL_GRACE_MS } from '../../game/glocke-zeit';
 import type { Reject } from '../../game/reject';
 import type { View } from '../../game/types';
 import { glCardName } from '../../content/texts/glocke';
-import { GL_FLY_MS, glForget, glLocal } from '../../net/glocke';
+import { GL_FLY_MS, glForget, glLocal, glSinceFive } from '../../net/glocke';
 import { App } from '../app';
 import { turnId } from '../helpers';
 
@@ -26,13 +26,20 @@ export const GL = {
   neu: null as { p: string; c: string } | null,
   /** Ob in den letzten Bildern eine Fünf lag, die App meldet manche erst später als gesehen */
   five: new Map<number, number | undefined>(),
+  /** Wie viele von jedem Motiv in diesem Bild offen liegen und wie viele es davor waren */
+  sum: {} as Record<string, number>,
+  sumVor: {} as Record<string, number>,
+  /** Mein letzter Schlag, solange sein Urteil aussteht. `sum`: was dabei zu sehen war */
+  hit: null as { ms: number; five: boolean; sum: Record<string, number> } | null,
 };
+/** So lange nach einem Urteil heißt ein Schlag auf den leeren Tisch „zu spät“ und nicht „zu früh“ */
+const LATE_MS = 2500;
 
 export const glOf = (v: View | null): GlState | null => (v?.game === 'glocke' ? (v.gl ?? null) : null);
 const logs = (v: View): GlLog[] => v.log as unknown as GlLog[];
 
 export function glReset(): void {
-  Object.assign(GL, { key: '', bild: 0, at: 0, open: false, free: 0, neu: null });
+  Object.assign(GL, { key: '', bild: 0, at: 0, open: false, free: 0, neu: null, sum: {}, sumVor: {}, hit: null });
   GL.five.clear();
   glForget();
 }
@@ -56,6 +63,8 @@ export function glLook(v: View): boolean {
   GL.bild = S.t;
   GL.five.set(S.t, S.five);
   GL.five.delete(S.t - 12);
+  GL.sumVor = GL.sum;
+  GL.sum = glSum(S);
   return true;
 }
 
@@ -105,6 +114,40 @@ export function quietTil(v: View): number {
   if (!S || !canRing(v)) return 0;
   if (S.five !== undefined) return Infinity;
   return S.was === undefined ? 0 : GL.at + GL_GRACE_MS + 150;
+}
+
+/**
+ * Was ein Schlag sicher nicht bewirkt, null: Er zählt, die Antwort kommt als Urteil. Nur aus der eigenen Ansicht: Dass
+ * gerade ein Rennen läuft, weiß allein der Gastgeber
+ */
+export function ringWhy(v: View, c: (GlClaim & { again: boolean }) | null, at: number): Reject | null {
+  const S = glOf(v)!;
+  const was = c && glCheck(S, App.me, c);
+  if (c && was !== 'late' && !c.again) return null;
+  // Bild `ab` ist der leere Tisch nach dem letzten Urteil
+  if (c && c.bild > S.ab) return { e: 'gl.again' };
+  if ((c && c.bild < S.ab) || Date.now() < GL.free - GL_FLY_MS + LATE_MS) {
+    const e = verdict(v);
+    const da = e?.k === 'glwin' ? [e.p] : e?.k === 'gltie' ? e.ps : [];
+    if (da.includes(App.me)) return { e: 'gl.again' };
+    if (e?.k !== 'glwin') return { e: 'gl.late' };
+    const n = (glSinceFive(at) ?? 0) - e.ms;
+    return { e: 'gl.late', a: { p: e.p, ...(n > 0 ? { n } : {}) } };
+  }
+  return { e: 'gl.none' };
+}
+
+/** Merkt sich den Schlag bis zum Urteil */
+export function noteHit(v: View, c: GlClaim): void {
+  const S = glOf(v)!;
+  const jetzt = !turning() && c.bild === (S.five ?? S.t);
+  GL.hit = { ms: c.ms, five: glCheck(S, App.me, c) === 'five', sum: jetzt ? GL.sum : GL.sumVor };
+}
+
+/** Das Motiv, das der Fünf am nächsten kam: „vier Pizzen“ */
+export function nearFive(sum: Readonly<Record<string, number>>): string {
+  const [s, n] = Object.entries(sum).sort((a, b) => Math.abs(a[1] - GL_FIVE) - Math.abs(b[1] - GL_FIVE))[0] ?? ['', 0];
+  return n ? glCardName(s + n) : '';
 }
 
 /** Das letzte Urteil dieser Partie, `n` ist seine Lognummer */

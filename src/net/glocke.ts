@@ -3,7 +3,7 @@
  * hängen Netz, Uhr und KI daran. Lädt mit dem Stück src/ui/glocke und trägt sich in `H.gl` ein.
  *
  * AM GERÄT: Der Tisch meldet drei Zeitpunkte einer Uhr, der Browser aus requestAnimationFrame und event.timeStamp, die
- *   App aus ihrem Bildschirmtakt: glSeen (Bild ist zu sehen), glRing (Berührung), glQuiet (bis hier kam nichts).
+ *   App aus ihrem Bildschirmtakt: glSeen (Bild ist zu sehen), glAim und glRing (Berührung), glQuiet (bis hier kam nichts).
  *   Verschickt werden nur Abstände, als eigene Nachricht `gl` und nicht als Aktion: Zehn Meldungen je Sekunde dürfen
  *   weder Zugsperre noch Versand auslösen.
  *
@@ -109,17 +109,18 @@ function sync(st: State): void {
   for (const r of S.races) if (r.bild !== g.five) r.end ??= at;
   S.t = g.t;
   S.five = g.five;
-  for (const id of da) if (st.players[pIdx(st, id)]?.bot) plan(st, g, id, at, war);
+  const kis = da.filter((id) => st.players[pIdx(st, id)]?.bot);
+  for (const id of kis) plan(st, g, id, at, war, kis.length);
 }
 
 /** Die KI schaut hin und plant ihren Schlag. Wer die Fünf schon übersehen hat, schaut nur jedes zweite Mal noch einmal hin */
-function plan(st: State, g: GlState, id: string, at: number, war: boolean): void {
+function plan(st: State, g: GlState, id: string, at: number, war: boolean, kis: number): void {
   if (BOTS.hold) return;
   const old = S.plan.get(id);
   // Fünf zugedeckt oder verzählt und schon ein neues Bild: Nur wer den Finger in Bewegung hat, klingelt noch
   if (old && old.bild !== g.five && old.um > at + GL_GRACE_MS) drop(id);
   if (S.plan.has(id) || (g.five !== undefined && war && Math.random() < 0.5)) return;
-  const ms = botGlHit(g, 'normal');
+  const ms = botGlHit(g, 'normal', undefined, kis);
   if (ms === null) return;
   const bild = g.five ?? g.t;
   const um = at + (ffwdInLog(st.log) ? ms / 2 : ms);
@@ -239,12 +240,22 @@ function send(c: GlClaim, quiet: boolean): void {
   else sendToHost({ t: 'gl', ...m });
 }
 
-/** Geklingelt, `at` ist der Beginn der Berührung */
-export function glRing(at: number): void {
+/** Welches Bild ein Schlag meint, `at` ist der Beginn der Berührung. `again`: Dafür hat dieses Gerät schon geklingelt */
+export function glAim(at: number): (GlClaim & { again: boolean }) | null {
   const c = glClaim(D.seen, at);
-  if (!c || c.bild === D.rang) return;
+  return c && { ...c, again: c.bild === D.rang };
+}
+
+/** Geklingelt */
+export function glRing(c: GlClaim): void {
   D.rang = c.bild;
   send(c, false);
+}
+
+/** Wie lange die letzte Fünf bei `at` schon zu sehen war. Vorgelesene Karten zählen anders, dann null */
+export function glSinceFive(at: number): number | null {
+  const s = D.seen.filter((x) => x.five).at(-1);
+  return s && s.read === undefined ? Math.round(at - s.at) : null;
 }
 
 /** Bis `at` kam an diesem Gerät keine Berührung */
