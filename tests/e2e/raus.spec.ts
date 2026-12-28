@@ -63,6 +63,8 @@ const stelleLage = (l: Lage): void => {
     st.players.forEach((p, k) => (p.name = `Maximiliane-Ros${k}`));
     st.reigns = { raus: { win: S.ids[0], lose: S.ids[1], game: 'raus' } };
     st.players[0].cosm = { vis: true, avatar: 'narr', badge: true };
+    // Sofa und Siegel an einem Platz
+    st.players[1].cosm = { vis: true, badge: true };
   }
   s.hostCommit();
 };
@@ -131,6 +133,7 @@ const tischFunde = (page: Page): Promise<string[]> =>
     auf('#opps > .opp', '#opps > .opp, #center, #me');
     auf('#opps .rakopf', '#opps :is(.nm, .tag, .rawarte)');
     auf('#opps .nm', '#opps :is(.rawarte, .tag)');
+    auf('#opps .prem', '#opps :is(.marks, .nm, .ramark)');
     auf('#me .rawarte', '#me .mehead, .fab, #center');
     const brett = box(document.querySelector('#center .rabrett')!);
     for (const e of alle('.rafeld, .rabrett > .rafig, .rabecher, .rakopf, .raplatz')) {
