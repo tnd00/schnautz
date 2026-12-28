@@ -65,12 +65,12 @@ function stelle(ort: string, brett: number): Stelle | null {
   return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, d: el!.dataset.drop ? brett : r.width } : null;
 }
 
-function lauf(fid: string, halte: Halt[], ms: number, brett: number): void {
+function lauf(fid: string, halte: Halt[], ms: number, brett: number, eng: boolean): void {
   const da = document.querySelector<HTMLElement>(`#table [data-fig="${CSS.escape(fid)}"]`);
   const orte = halte.map((h) => stelle(h.ort, brett));
   if (!da || orte.some((o) => !o)) return void RF.luft.delete(fid);
   const g = document.createElement('div');
-  g.className = 'rafig rageist';
+  g.className = `rafig rageist${eng ? ' eng' : ''}`;
   g.dataset.f = da.dataset.f;
   g.innerHTML = da.innerHTML;
   g.style.width = g.style.height = `${brett}px`;
@@ -135,8 +135,10 @@ export function raFlights(v: View): void {
   const { plan } = RF;
   if (!plan) return;
   RF.plan = null;
-  const brett = document.querySelector<HTMLElement>('#center .rafeld:not(.tor)')?.getBoundingClientRect().width ?? 0;
-  if (brett) for (const [fid, halte] of plan.wege) lauf(fid, halte, plan.ms, brett + 4);
+  const el = document.querySelector<HTMLElement>('#center .rabrett');
+  // Genau so groß wie die stehende Figur, die sie ablöst
+  const brett = el ? parseFloat(getComputedStyle(el).getPropertyValue('--figur')) : 0;
+  if (el && brett) for (const [fid, halte] of plan.wege) lauf(fid, halte, plan.ms, brett, el.classList.contains('eng'));
   for (const w of plan.wuerfe) nach(w.t, () => rolle(w.x));
   nach(plan.ms, () => {
     raReset();

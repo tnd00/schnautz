@@ -26,7 +26,10 @@ describe.each(FLAECHEN)('Fläche %i x %i', (w, h) => {
         const b = brettPlan(ring, ein, je, w, h);
         const alle = [...b.ring, ...b.ziele.flat()];
         expect(alle).toHaveLength(ring + n * je);
-        expect(b.figur).toBeGreaterThan(19);
+        expect(b.figur).toBeGreaterThan(n > 6 ? 18 : 19);
+        // Bis zu sechst hat der User das Brett so abgenommen, die Fläche zum Tippen bleibt auch danach so groß
+        if (n < 7) expect(b.figur).toBeCloseTo(Math.min(b.feld + 4.5, 36));
+        expect(b.tipp).toBeGreaterThanOrEqual(Math.min(d(b.ring[0], b.ring[1]) + 15.4, 50));
         alle.forEach((p, i) => {
           // Ganz auf der Matte, das Zeichen an der Figur ragt noch ein Stück heraus
           expect(Math.min(p.x, p.y, w - p.x, h - p.y)).toBeGreaterThanOrEqual(b.figur / 2 + 3);
