@@ -300,7 +300,7 @@ test('Startseite C: Leiste der Spiele, Beitreten mit Code fragt im Bogen nur den
   expect(errors.list).toEqual([]);
 });
 
-test('Startseite C: mit Spielen im Bau drei Kategorien, Pasch unter Würfel, Rausschmiss unter Brett', async ({ browser }) => {
+test('Startseite C: mit Spielen im Bau drei Kategorien, jede mit ihren Spielen', async ({ browser }) => {
   const ctx = await phone(browser);
   await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
   const page = await ctx.newPage();
