@@ -8,6 +8,32 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.41.0',
+    date: '2026-12-28',
+    title: 'Ludo',
+    groups: [
+      {
+        h: 'New game',
+        items: [
+          'Ludo is here, the first board game around. You roll, run your pieces around the board and kick out anyone standing in your way. The first to get every piece home wins.',
+          'The board grows with you. From 2 to 8 people, everyone has their own gate and their own home. Whoever gets the least far is the Homebody.',
+          'Among friends you can make it harder. Nobody overtakes at home any more, kicking out is a must, or nobody gets going without a six.',
+        ],
+      },
+      {
+        h: 'Coins',
+        items: [
+          'Ludo works for coins too. Then you always have to kick, no going easy on anyone.',
+          'The stake in Ding Dong Ditch is now always 100 coins.',
+        ],
+      },
+      {
+        h: 'Names',
+        items: ['Names now only have letters, digits, spaces and hyphens. Emojis and other symbols drop out.'],
+      },
+    ],
+  },
+  {
     v: '2.40.0',
     date: '2026-12-28',
     title: "Credit where it's due",

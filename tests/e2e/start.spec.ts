@@ -293,9 +293,9 @@ test('Startseite C: Leiste der Spiele, Beitreten mit Code fragt im Bogen nur den
   await ctx.addInitScript(() => localStorage.setItem('schnautz:name', '"Lena"'));
   const page = errors.watch(await ctx.newPage(), 'gast');
   await page.goto(START);
-  // Seit 2.38.0 mit Klingelstreich: zehn Spiele in den Gruppen Karten und Würfel
-  await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(10);
-  await expect(page.locator('#st-games .st-cat-l')).toHaveText(['Karten', 'Würfel']);
+  // Seit 2.41.0 mit Rausschmiss: elf Spiele, dazu die Gruppe Brett
+  await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(11);
+  await expect(page.locator('#st-games .st-cat-l')).toHaveText(['Karten', 'Würfel', 'Brett']);
   await expect(page.locator('.playbtn')).toContainText('2 bis 8 Leute, ohne Anmeldung');
   // Halber Code: kein Bogen, das Feld wackelt
   await page.fill('#joincode', 'K7Q');

@@ -152,6 +152,17 @@
         "color": "#6f8cff",
         "min": 2,
         "max": 8
+      },
+      {
+        "id": "raus",
+        "name": "Rausschmiss",
+        "aka": "",
+        "tag": "Wer im Weg steht, fliegt raus",
+        "mark": "🥾",
+        "category": "brett",
+        "color": "#e05cc0",
+        "min": 2,
+        "max": 8
       }
     ],
     "saved": {

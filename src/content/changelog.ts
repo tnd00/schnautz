@@ -10,6 +10,34 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.41.0',
+    date: '2026-12-28',
+    title: 'Rausschmiss',
+    groups: [
+      {
+        h: 'Neues Spiel',
+        items: [
+          'Rausschmiss ist da, das erste Brettspiel hier. Du würfelst, läufst mit deinen Figuren ums Brett und wirfst raus, wer dir im Weg steht. Wer zuerst alle Figuren im Ziel hat, gewinnt.',
+          'Das Brett wächst mit. Von 2 bis 8 Leuten haben alle ihr eigenes Tor und ihr eigenes Ziel. Wer am wenigsten weit kommt, ist der Stubenhocker.',
+          'Unter Freunden könnt ihr es euch schwerer machen. Dann überholt im Ziel niemand mehr, Rauswerfen ist Pflicht oder ohne eine Sechs kommt am Anfang keiner los.',
+        ],
+      },
+      {
+        h: 'Coins',
+        items: [
+          'Rausschmiss geht auch um Coins. Dann ist Rauswerfen immer Pflicht, Schonen gilt nicht.',
+          'Bei Klingelstreich ist der Einsatz jetzt immer 100 Coins.',
+        ],
+      },
+      {
+        h: 'Namen',
+        items: [
+          'In Namen stehen nur noch Buchstaben, Ziffern, Leerzeichen und Bindestriche. Emojis und andere Zeichen fallen weg.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.40.0',
     date: '2026-12-28',
     title: 'Ehre, wem Ehre gebührt',
