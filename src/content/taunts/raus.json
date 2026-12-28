@@ -1,0 +1,150 @@
+{
+  "screen": {
+    "raWurfSelf": [
+      "Und tschüss! {name} darf noch mal von vorn.",
+      "Der Platz war besetzt. War.",
+      "{name} fliegt. Du guckst ganz unschuldig.",
+      "Kurz angeklopft und {name} vor die Tür gesetzt.",
+      "Das war nichts Persönliches. Na ja, ein bisschen.",
+      "Freie Fahrt! {name} hat gern Platz gemacht."
+    ],
+    "raWurfMe": [
+      "{name} wirft dich raus. Merk dir das Gesicht.",
+      "Zurück auf Anfang. Die Aussicht kennst du ja.",
+      "Rausgeflogen! {name} grinst auch noch.",
+      "Du standest da so schön. Zu schön für {name}.",
+      "Alles umsonst gelaufen. Immerhin warst du an der Luft.",
+      "{name} brauchte genau dein Feld. Natürlich."
+    ],
+    "raWurfOther": [
+      "{name} fliegt raus. Alle tun kurz betroffen.",
+      "Und wieder ein Platz frei. Danke, {name}!",
+      "{name} geht noch mal nach Hause. Bestimmt was vergessen.",
+      "Rausschmiss! {name} nimmt es sportlich. Fast.",
+      "{name} war im Weg. Jetzt nicht mehr."
+    ],
+    "raTuerSelf": [
+      "So kurz davor! {name} redet heute nicht mehr mit dir.",
+      "{name} hatte den Schlüssel schon in der Hand.",
+      "Kurz vor der Tür erwischt. Eiskalt."
+    ],
+    "raTuerMe": [
+      "Ein paar Felder noch. {name} fand das zu viel Glück.",
+      "Du konntest das Sofa schon sehen. {name} auch.",
+      "Fast daheim ist leider nicht daheim."
+    ],
+    "raTuerOther": [
+      "{name} war fast im Ziel. Fast.",
+      "Kurz vor der Tür! {name} braucht einen Moment.",
+      "{name} hatte schon die Schuhe aus."
+    ],
+    "raRacheSelf": [
+      "Rache! {name} hat damit gerechnet. Hoffentlich.",
+      "Jetzt seid ihr quitt. Oder erst am Anfang.",
+      "Das hat keine Runde gedauert. Schön nachtragend."
+    ],
+    "raRacheMe": [
+      "{name} vergisst nichts. Du jetzt auch nicht mehr.",
+      "Das war die Quittung. Mit Grüßen von {name}.",
+      "Du hast angefangen. Sagt jedenfalls {name}."
+    ],
+    "raRacheOther": [
+      "Rache! {name} hätte es ahnen können.",
+      "Auge um Auge, {name} vor die Tür.",
+      "{name} bekommt es zurück. Mit Zinsen."
+    ],
+    "raDoppelSelf": [
+      "Zwei in einem Zug! Du räumst ja richtig auf.",
+      "Noch jemand? Du hast gerade Schwung.",
+      "Doppelt rausgeworfen. Freunde machst du dir morgen wieder."
+    ],
+    "raDoppelOther": [
+      "{name} wirft gleich zwei raus. Bitte Abstand halten.",
+      "Zwei auf einmal! {name} hat heute Hausrecht.",
+      "{name} kehrt einmal durch. Gründlich."
+    ],
+    "raHeimSelf": ["Drin! Da kriegt dich niemand mehr weg.", "Tür zu, Füße hoch.", "Eine Figur hat Feierabend."],
+    "raHeimOther": [
+      "{name} bringt eine heim. Jetzt wird es ernst.",
+      "Bei {name} brennt schon Licht.",
+      "Eine von {name} ist in Sicherheit. Schade eigentlich."
+    ],
+    "raLoserSelf": [
+      "Du bist der Stubenhocker. Wenigstens hattest du es warm.",
+      "Kaum vor der Tür gewesen. Frische Luft wird überschätzt.",
+      "Letzter Platz! Deine Figuren kennen jetzt jede Ecke daheim.",
+      "Andere laufen, du wohnst.",
+      "Stubenhocker! Die Sechs war wohl verreist.",
+      "Deine Figuren lassen grüßen. Von ganz hinten.",
+      "Du hast das Spiel gemütlich angehen lassen. Sehr gemütlich.",
+      "Zuhause ist es doch am schönsten. Oder?"
+    ],
+    "raLoserOther": [
+      "{name} ist der Stubenhocker. Bitte leise, da wird gewohnt.",
+      "{name} kam kaum vor die Tür.",
+      "Letzter Platz für {name}. Pantoffeln stehen bereit.",
+      "{name} hat das Haus gehütet. Es ist noch da.",
+      "Stubenhocker! {name} bestellt schon mal Pizza.",
+      "{name} wollte los. Der Würfel wollte nicht.",
+      "Alle unterwegs, nur {name} nicht.",
+      "Bei {name} standen die Figuren Schlange. Drinnen."
+    ],
+    "raLoserAgain": [
+      "Wieder Stubenhocker! {name} zahlt da bald Miete.",
+      "{name} bleibt daheim. Schon wieder.",
+      "Das Sofa von {name} hat inzwischen eine Delle.",
+      "{name} und die eigenen vier Wände, eine Liebesgeschichte."
+    ],
+    "raWinSelf": [
+      "Alle daheim! Die anderen suchen noch den Weg.",
+      "Gewonnen! Und nur ein paar Freundschaften riskiert.",
+      "Tür zu, Krone auf 👑",
+      "Du bist da. Die anderen dürfen jetzt auch aufhören.",
+      "Erster Platz! Wer hat, der hat. Wer fliegt, der fliegt.",
+      "Sauber gelaufen. Und sauber geworfen.",
+      "Alle Figuren im Ziel. Alle Ausreden bei den anderen.",
+      "Das Haus ist voll und die Krone sitzt."
+    ],
+    "raWinOther": [
+      "{name} ist komplett daheim. Und ihr so?",
+      "{name} gewinnt. Tut überrascht.",
+      "{name} macht die Tür zu. Von innen.",
+      "Die Krone geht an {name}. Beschwerden bitte an den Würfel.",
+      "{name} hat alle heimgebracht und euch alle geärgert.",
+      "Gewonnen! {name} winkt aus dem Fenster 👋",
+      "{name} ist fertig. Mit den Nerven sind es die anderen.",
+      "Alle Figuren im Ziel. {name} war wohl nie zu Fuß unterwegs."
+    ]
+  },
+  "bot": {
+    "raWurf": [
+      "Hoppla. War da jemand?",
+      "Ich brauchte das Feld. Beruflich.",
+      "Raus mit dir! Ich meine es nur statistisch."
+    ],
+    "raGeworfen": ["Ich stand da zuerst!", "Das merke ich mir. Bis zum Neustart.", "Na gut. Ich laufe ja gern."],
+    "raTuer": ["Kurz vor der Tür. Das tut sogar mir leid. Kurz.", "Fast geschafft! Also ich."],
+    "raRache": ["Quitt. Fürs Erste.", "Ich vergesse nichts. Ich habe Speicher."],
+    "raHeim": ["Eine ist daheim. Licht ist an.", "Drin! Bitte nicht klingeln."],
+    "raWin": [
+      "Alle daheim. Ich schließe dann ab 👑",
+      "Gewonnen. Und nur ausgerechnet, nicht gemein.",
+      "Wer zuletzt läuft, war ich nicht."
+    ],
+    "raLose": [
+      "Stubenhocker? Ich nenne es Heimarbeit.",
+      "Meine Figuren hatten Hausarrest.",
+      "Der Würfel und ich reden später."
+    ],
+    "mockRaWurf": [
+      "Gute Reise!",
+      "Der Weg ist das Ziel. Für dich heute öfter 😂",
+      "Und noch mal von vorn. Du kennst dich ja aus."
+    ],
+    "mockRaLose": [
+      "Na, schön warm da drin?",
+      "Ich bringe dir was mit. Von draußen.",
+      "Pantoffeln in deiner Größe sind bestellt."
+    ]
+  }
+}
