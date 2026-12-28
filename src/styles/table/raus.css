@@ -184,7 +184,7 @@
     width: var(--platz);
     height: var(--platz);
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px var(--tb-line);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
     & .rafig {
       width: calc(100% - 2px);
       height: calc(100% - 2px);
@@ -226,7 +226,7 @@
     padding: 0;
     border: 0;
     border-radius: 22px;
-    background: var(--tb-board-bg);
+    background: var(--tb-figs-bg);
   }
   & .rabrett {
     position: absolute;
@@ -240,7 +240,7 @@
       content: '';
       position: absolute;
       inset: 4px;
-      border: 1.5px dashed var(--tb-board-line);
+      border: 1.5px dashed var(--tb-figs-line);
       border-radius: 18px;
       pointer-events: none;
     }
@@ -255,7 +255,7 @@
     width: var(--feld);
     height: var(--feld);
     border-radius: 50%;
-    background: var(--tb-board-field);
+    background: var(--tb-figs-field);
   }
   & .rafeld.tor {
     width: calc(var(--feld) + 2px);
@@ -267,7 +267,7 @@
     box-shadow: 0 0 0 1.5px var(--fe);
   }
   & .rafeld.ziel {
-    background: var(--tb-board-goal);
+    background: var(--tb-figs-goal);
     box-shadow: inset 0 0 0 3px var(--fc);
   }
   & .rafeld.ziel[data-f='7'] {

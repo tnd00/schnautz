@@ -42,7 +42,7 @@ describe('Zeichnen', () => {
       const figs = [...html.matchAll(/data-fig="([^"]+)"/g)].map((x) => x[1]);
       expect(new Set(figs).size).toBe(n * 3);
       expect(figs).toHaveLength(n * 3);
-      expect(zaehl(mitte(v), / tor"/g)).toBe(n);
+      expect(zaehl(mitte(v), / tor /g)).toBe(n);
     });
 
   it('leuchtet genau dort, wohin ich ziehen kann, und nur solange ich muss', () => {

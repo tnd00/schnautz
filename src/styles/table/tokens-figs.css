@@ -4,11 +4,10 @@
  * Figur trägt dazu ihr Zeichen. `ink` ist das Zeichen darauf, `edge` der Rand um die Figur, an der dunklen der helle.
  */
 :root {
-  --tb-board-bg: #0c0a2b;
-  --tb-board-line: rgb(255 255 255 / 0.34);
-  --tb-board-field: #625dab;
-  --tb-board-goal: rgb(255 255 255 / 0.06);
-  --tb-board-free: rgb(255 255 255 / 0.45); /* freier Warteplatz, gestrichelt */
+  --tb-figs-bg: #0c0a2b;
+  --tb-figs-line: rgb(255 255 255 / 0.34);
+  --tb-figs-field: #625dab;
+  --tb-figs-goal: rgb(255 255 255 / 0.06);
   --tb-fig-edge: #1a1830;
   --tb-fig-edge-light: #fff;
   --tb-fig-ink: #1a1830;
@@ -24,11 +23,10 @@
 }
 
 :root[data-look='legacy'] {
-  --tb-board-bg: #1c120b;
-  --tb-board-line: rgb(255 243 220 / 0.3);
-  --tb-board-field: #6d5138;
-  --tb-board-goal: rgb(255 243 220 / 0.06);
-  --tb-board-free: rgb(255 243 220 / 0.45);
+  --tb-figs-bg: #1c120b;
+  --tb-figs-line: rgb(255 243 220 / 0.3);
+  --tb-figs-field: #6d5138;
+  --tb-figs-goal: rgb(255 243 220 / 0.06);
   --tb-fig-edge: #1a1830;
   --tb-fig-edge-light: #fff;
   --tb-fig-ink: #1a1830;
@@ -44,11 +42,10 @@
 }
 
 :root[data-look='sticker'][data-theme='dark'] {
-  --tb-board-bg: #0c0a2b;
-  --tb-board-line: rgb(255 255 255 / 0.34);
-  --tb-board-field: #625dab;
-  --tb-board-goal: rgb(255 255 255 / 0.06);
-  --tb-board-free: rgb(255 255 255 / 0.45);
+  --tb-figs-bg: #0c0a2b;
+  --tb-figs-line: rgb(255 255 255 / 0.34);
+  --tb-figs-field: #625dab;
+  --tb-figs-goal: rgb(255 255 255 / 0.06);
   --tb-fig-edge: #1a1830;
   --tb-fig-edge-light: #fff;
   --tb-fig-ink: #1a1830;
