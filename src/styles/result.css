@@ -1,4 +1,4 @@
-/* Ergebnisblatt in #overlay für alle Spiele (src/ui/render/result.ts). Lädt nach fit.css und cabo.css. */
+/* Ergebnisblatt in #overlay für alle Spiele (src/ui/render/result.ts). Lädt nach fit.css. */
 
 /*
  * Nur das gemeinsame Blatt (Klasse .rs). Kopf in einer Zeile, Schlüsselzeile mit Minikarten, dann Einzeiler.

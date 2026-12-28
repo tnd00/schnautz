@@ -1,6 +1,6 @@
 /*
- * Eigenheiten von Cabo im Sticker-Look (Plan 2.8 Runde 4c). Steht am Ende des Haupt-CSS, das Gemeinsame aller
- * Tische steht in table/look-sticker.css. Nur Farbe, Material, Schrift, Schatten und rotate, keine Maße.
+ * Eigenheiten von Cabo im Sticker-Look (Plan 2.8 Runde 4c). Lädt mit dem Spicker-Tisch (src/ui/cabo/index.ts), das
+ * Gemeinsame aller Tische steht in table/look-sticker.css und table/sticker-shared.css. Nur Farbe, Material, Schrift, Schatten und rotate, keine Maße.
  *
  * Bedeutung der Ringe, ohne Glühen: Limette (die Spielfarbe) heißt „das kannst du jetzt nehmen“ (Stapel, Ablage,
  * deine gezogene Karte, Schnappen), Blau heißt „nur du siehst sie gerade“ (Ansehen, Spionieren), Tinte heißt wählbar
@@ -16,9 +16,7 @@
  * Ringe an Karten: Jeder Zustand setzt nur --cb-ring, zwei Regeln zeichnen ihn, bei Rückseiten samt weißem Rand der
  * Vinyl-Rückseite (sonst ginge er unter dem Ring verloren).
  */
-:root[data-look='sticker']
-  body.ingame
-  :is(.deck:where(:not(.dkdeck)).can > .card:last-of-type, .cbpile.can > .card:not(.under)),
+:root[data-look='sticker'] body.ingame .cbpile.can > .card:not(.under),
 :root[data-look='sticker'] body.ingame .cbhold.on .card {
   --cb-ring: 0 0 0 3px var(--tb-accent), var(--tb-shadow-lift-sm);
 }
@@ -43,7 +41,6 @@
 :root[data-look='sticker']
   body.ingame
   :is(
-    .deck:where(:not(.dkdeck)).can > .card:last-of-type,
     .cbpile.can > .card:not(.under),
     .cbhold.on .card,
     .cbslot:is(.pick, .sel, .seen) > .card,
@@ -55,7 +52,6 @@
 :root[data-look='sticker']
   body.ingame
   :is(
-    .deck:where(:not(.dkdeck)).can > .card:last-of-type,
     .cbpile.can > .card:not(.under),
     .cbhold.on .card,
     .cbslot:is(.pick, .sel, .seen) > .card,
@@ -110,29 +106,4 @@
 :root[data-look='sticker'] body.ingame .tag.cabo {
   color: var(--tb-tag-knock-text);
   background: var(--tb-tag-knock-bg);
-}
-/* König am Partieende: Spielfarbe mit Tinte wie die Siegesmeldung */
-:root[data-look='sticker'] body.ingame .tag.king {
-  color: var(--tb-tag-turn-text);
-  background: var(--tb-tag-turn-bg);
-}
-
-/* Ergebnisblatt: „Cabo-König!“ im Titel bleibt in der Schrift des Titels wie bei Shithead */
-:root[data-look='sticker'] body.ingame #overlay .paper.sheet h2 .g {
-  color: inherit;
-}
-
-/* Krönung: Ring in Limette mit Tintenkante, pulsiert als Umriss statt als Leuchten. zerPulse (feedback.css) liest
- * --tb-zer-*, hier zeigen sie auf die Krönungs-Tokens */
-:root[data-look='sticker'] #zer.crown {
-  --tb-zer-dim: var(--tb-crown-dim);
-  --tb-zer-glow: var(--tb-crown-glow);
-  --tb-zer-glow-hi: var(--tb-crown-glow-hi);
-}
-:root[data-look='sticker'] #zer.crown .zer-ring {
-  border-color: var(--tb-crown);
-  box-shadow:
-    0 0 0 200vmax var(--tb-zer-dim),
-    var(--tb-zer-glow);
-  animation-name: zerIn, zerPulse;
 }

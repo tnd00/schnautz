@@ -2,8 +2,11 @@
  * Stück Spicker-Tisch (Platz im Einstiegsstück, Dezember 2026): lädt nach wie Pasch (src/ui/game-ui.ts) und trägt
  * Oberfläche und KI (src/bots/cabo.ts, seit 2.30) ein. Spiellogik (src/game/cabo.ts) und Ansicht bleiben im Einstieg. Der
  * Tisch steht in ../render/cabo.ts, Eingabe in ./input.ts, Flüge in ./flights.ts, Effekte in ./effects.ts, das Kino in
- * ./kino.ts (lädt wie bisher erst am ersten Spicker-Tisch). Das Tisch-CSS steht weiter im Haupt-CSS.
+ * ./kino.ts (lädt wie bisher erst am ersten Spicker-Tisch). Das Tisch-CSS kommt seit 2.41 mit diesem Stück, was auch
+ * andere Spiele brauchen, steht in src/styles/shared.css.
  */
+import '../../styles/cabo.css';
+import '../../styles/table/sticker-cabo.css';
 import { botCabo } from '../../bots/cabo';
 import { registerBot } from '../../bots/lazy';
 import { CAR } from '../carousel';

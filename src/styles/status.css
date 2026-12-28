@@ -1,4 +1,4 @@
-/* Knöpfe außer der Reihe in der Knopfleiste (Status.quick, src/ui/status.ts). Lädt nach fit.css und cabo.css. */
+/* Knöpfe außer der Reihe in der Knopfleiste (Status.quick, src/ui/status.ts). Lädt nach fit.css. */
 /* „Für Tahna-Kristoffer spielen“: lange Namen kürzen statt umbrechen */
 .actions .btn:has(.qlbl) {
   max-width: 100%;

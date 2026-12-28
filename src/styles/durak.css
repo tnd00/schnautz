@@ -183,39 +183,9 @@
 .opp.dk.att {
   border-color: color-mix(in srgb, var(--tb-accent) 45%, transparent);
 }
-.tag.def {
-  background: color-mix(in srgb, var(--tb-lose) 20%, transparent);
-  color: var(--tb-tag-def-text);
-}
 .tag.att {
   background: color-mix(in srgb, var(--tb-accent) 16%, transparent);
   color: var(--tb-accent);
-}
-.tag.take {
-  background: var(--tb-tag-knock-bg);
-  color: var(--tb-tag-knock-text);
-}
-.tag.done {
-  background: color-mix(in srgb, var(--tb-sea) 14%, transparent);
-  color: var(--tb-sea);
-}
-.dkshow {
-  display: flex;
-  justify-content: center;
-  padding: 4px 2px 2px;
-  min-height: calc(var(--tw, 44px) * 1.4 + 6px);
-}
-.dkshow .card {
-  --cw: var(--tw, 44px);
-}
-.dkshow .card + .card {
-  margin-left: calc(var(--tw, 44px) * -0.6);
-}
-.dkshow .more {
-  align-self: center;
-  margin-left: 4px;
-  font-size: 12px;
-  color: var(--tb-muted);
 }
 
 @media (max-width: 520px) {
@@ -229,15 +199,6 @@
 }
 
 @media (max-width: 960px) {
-  /* Am Ende liegen die Karten des Durak offen in seiner Kachel, so schmal wie der Fächer */
-  .opp .dkshow {
-    --tw: calc(var(--u) * 7.4);
-    max-width: 100%;
-    overflow: hidden;
-  }
-  .opp .dkshow .card + .card {
-    margin-left: calc(var(--tw) * -0.72);
-  }
   #table[data-game='durak'] .center {
     /* Die Mitte wächst hier nicht mit (fit.css), drei Spalten brauchen schon die ganze Breite. Auf hohen Handys
      * stehen die Paare dafür weiter auseinander */

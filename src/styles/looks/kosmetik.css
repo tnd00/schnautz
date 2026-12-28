@@ -225,7 +225,7 @@
     0 0 0 3px var(--tb-accent),
     0 0 0 4.5px var(--tb-turn-line);
 }
-/* dito, wenn mehrere zugleich dran sind (Ring nach innen, sticker-durak.css), und an Stapel und Ablage bei Spicker */
+/* dito, wenn mehrere zugleich dran sind (Ring nach innen, sticker-shared.css), und an Stapel und Ablage bei Spicker */
 :root[data-look='sticker'][data-kd='strand'] body.ingame #opps:has(.opp.turn ~ .opp.turn) .opp.turn:is(.dk, .cb) {
   box-shadow:
     var(--tb-edge),

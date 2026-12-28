@@ -54,21 +54,14 @@
   translate: -4px 2px;
   filter: brightness(0.85);
 }
-.deck.can,
 .cbpile.can {
   cursor: pointer;
 }
-.deck:where(:not(.dkdeck)).can > .card:last-of-type,
 .cbpile.can > .card:not(.under) {
   box-shadow:
     0 0 0 3px var(--tb-accent),
     0 0 18px color-mix(in srgb, var(--tb-accent) 60%, transparent);
   animation: cbCan 1.2s ease-in-out infinite;
-}
-@keyframes cbCan {
-  50% {
-    translate: 0 -4px;
-  }
 }
 
 /* Wertmarke unter offenen Karten: Hier zählt der rote König 0 und der schwarze 13 */
@@ -276,10 +269,6 @@
   background: var(--tb-alert);
   color: var(--tb-tag-knock-text);
 }
-.tag.king {
-  background: color-mix(in srgb, var(--tb-accent) 22%, transparent);
-  color: var(--tb-accent);
-}
 .opp.cb .tag.king {
   white-space: nowrap;
 }
@@ -316,9 +305,6 @@
   visibility: hidden;
 }
 /* Ergebnisblatt: Raster der Schlüsselzeile mit Punktzahl steht in result.css */
-.paper h2 .g {
-  color: var(--tb-accent-strong);
-}
 /*
  * Die Wertzeile bricht neben dem Kartenfächer ausgewogen um, statt unter die Minikarten zu laufen (vorher nowrap).
  * Zwei Zeilen sind etwa so hoch wie die Karten, ab rund acht Strafkarten wird sie dreizeilig (10 Karten: 23 px mehr,
@@ -355,28 +341,6 @@
   margin-left: -13px;
 }
 
-/* Krönung statt Schande (src/ui/ceremony.ts): goldener Ring */
-#zer.crown .zer-ring {
-  border-color: var(--tb-crown);
-  box-shadow:
-    0 0 0 200vmax var(--tb-crown-dim),
-    0 0 40px 8px color-mix(in srgb, var(--tb-accent) 90%, transparent),
-    inset 0 0 28px color-mix(in srgb, var(--tb-accent) 60%, transparent);
-  animation:
-    zerIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
-    cbCrown 1.4s ease-in-out 0.6s infinite;
-}
-@keyframes cbCrown {
-  50% {
-    box-shadow:
-      0 0 0 200vmax var(--tb-crown-dim),
-      0 0 60px 14px var(--tb-crown-hi),
-      inset 0 0 36px color-mix(in srgb, var(--tb-accent) 80%, transparent);
-  }
-}
-#zer.crown.reveal.nohole {
-  background: var(--tb-crown-dim);
-}
 
 @media (max-width: 520px) {
   .cbme .actions .blong {
@@ -434,13 +398,11 @@
   }
 }
 
-:where(html.calm) .deck:where(:not(.dkdeck)).can > .card,
 :where(html.calm) .cbpile.can > .card,
 :where(html.calm) .cbslot.seen > .card,
 :where(html.calm) .cbslot.lift > .card,
 :where(html.calm) .cbme.looking .cbslot > .card,
-:where(html.calm) .opp.cb.aimable .cbslot > .card,
-:where(html.calm) #zer.crown .zer-ring {
+:where(html.calm) .opp.cb.aimable .cbslot > .card {
   animation: none;
 }
 
