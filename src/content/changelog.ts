@@ -10,6 +10,43 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.39.0',
+    date: '2026-12-28',
+    title: 'Immer mit der Ruhe',
+    groups: [
+      {
+        h: 'Spielshow',
+        items: [
+          'Nach dem Rad startet nichts mehr von allein. Ihr seht das Spiel, lest die Regeln, stellt sie um und meldet euch bereit. Los geht es erst, wenn der Gastgeber startet.',
+          'Abstimmen geht jetzt schon vor dem ersten Spiel.',
+          'Der Gastgeber kann Spiele vom Rad nehmen, zwei müssen bleiben. Wie viele Spiele die Show hat, lässt sich auch mittendrin noch ändern.',
+        ],
+      },
+      {
+        h: 'Gierschlund',
+        items: [
+          'Bist du dran, ziehst du jetzt am Stück, Karte um Karte, bis du satt oder futsch bist. Erst dann kommt die nächste Person.',
+          'Lieber wie bisher jeder nur eine Karte? Dafür gibt es die Sonderregel „Reihum“.',
+        ],
+      },
+      {
+        h: 'Klingelstreich',
+        items: [
+          'In der App ging dein Schlag auf die Klingel bisher ins Leere. Jetzt zählt er.',
+          'Auf jeden Schlag kommt eine Antwort. Warst du zu langsam, steht da, wer wie viel schneller war. Hast du falsch geklingelt, steht da, was wirklich dalag.',
+          'Die KI hat nicht mehr ganz so flinke Finger, vor allem wenn mehrere davon am Tisch sitzen.',
+          'Ist gerade abgeräumt, kostet ein zu später Schlag auf den leeren Tisch keine Karten, auch wenn in dem Moment schon die nächste landet.',
+        ],
+      },
+      {
+        h: 'Aufgeräumt',
+        items: [
+          'Bei Spicker kommt das Ergebnis der Runde in der App erst, wenn du „Kamikaze“ und den Sprung von 100 auf 50 zu Ende lesen konntest.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.38.0',
     date: '2026-12-27',
     title: 'Klingelstreich',
@@ -35,7 +72,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Aufgeräumt',
         items: [
-          'Am Rundenende von Rommé, Mau-Mau und Gierschlund kommt das Ergebnis in der App erst, wenn du die letzte Meldung zu Ende lesen konntest.',
+          'Am Rundenende von Rommé, Mau-Mau, Gierschlund und Schocken kommt das Ergebnis in der App erst, wenn du die letzte Meldung zu Ende lesen konntest.',
           'Gierschlund ist jetzt grün und hat ein kleines Monster als Zeichen. Auf der Karte „Schwein gehabt“ sitzt ein eigenes Glücksschwein.',
         ],
       },

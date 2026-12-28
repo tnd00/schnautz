@@ -8,6 +8,43 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.39.0',
+    date: '2026-12-28',
+    title: 'No rush',
+    groups: [
+      {
+        h: 'Game show',
+        items: [
+          'Nothing starts by itself after the wheel anymore. You see the game, read the rules, change what you do not like and get ready. It only begins when the host starts it.',
+          'You can now vote before the very first game.',
+          'The host can take games off the wheel, two have to stay. You can also change how many games the show has while it is running.',
+        ],
+      },
+      {
+        h: 'Greedy Guts',
+        items: [
+          'On your turn you now take card after card until you are full or toast. Only then is the next person up.',
+          'Prefer one card at a time, like before? Turn on the special rule “One card each”.',
+        ],
+      },
+      {
+        h: 'Ding Dong Ditch',
+        items: [
+          'In the app, hitting the bell did nothing so far. Now it counts.',
+          'Every ring gets an answer. Too slow? You see who was faster and by how much. Rang at the wrong time? You see what was really on the table.',
+          'The AI is not quite as quick on the bell anymore, especially when several of them are at the table.',
+          'When the table has just been cleared, ringing too late costs you no cards, even if the next one lands at that very moment.',
+        ],
+      },
+      {
+        h: 'Tidied up',
+        items: [
+          'In Sneak Peek, the app now waits with the result of the round until you have had time to read “Kamikaze” and the drop from 100 to 50.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.38.0',
     date: '2026-12-27',
     title: 'Ding Dong Ditch',
@@ -33,7 +70,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Tidied up',
         items: [
-          'At the end of a round of Rummy, Last Card or Greedy Guts, the app now waits with the result until you have had time to read the last message.',
+          'At the end of a round of Rummy, Last Card, Greedy Guts or Shock, the app now waits with the result until you have had time to read the last message.',
           'Greedy Guts is green now and has a little monster as its sign. The lucky pig card has a proper lucky pig on it.',
         ],
       },
