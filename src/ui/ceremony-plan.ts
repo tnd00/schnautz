@@ -203,6 +203,8 @@ export function planOf(game: GameKind): CeremonyPlan {
 /** Was der Gastgeber zusätzlich weiß: Vorspulen (`ffwdInLog`) und das Ergebnis für die Cabo-Zählshow */
 export interface RevealCtx {
   ffwd?: boolean;
+  /** Der Ablauf des Spiels (GameUI.show, Lüften und Zwischenbilder) lief an diesem Gerät schon, er zählt nicht noch einmal */
+  shown?: boolean;
   result?: Result | null;
 }
 
@@ -236,13 +238,13 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
       return seqMs + Math.max(late, show) + szSinkMs(entries) + ANN_IN_MS;
     }
     case 'scend':
-      return seqMs + late + scShowMs(entries, ffwd) + plan.leadMs;
+      return seqMs + late + (o.shown ? 0 : scShowMs(entries, ffwd)) + plan.leadMs;
     case 'roend':
     case 'mmend':
     case 'glend':
       return seqMs + late + plan.leadMs;
     case 'giend':
-      return seqMs + late + giShowMs(entries) + plan.leadMs;
+      return seqMs + late + (o.shown ? 0 : giShowMs(entries)) + plan.leadMs;
     case 'paend':
       // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht
       return seqMs + late + (ffwd ? 0 : paStichMs(entries)) + plan.leadMs;

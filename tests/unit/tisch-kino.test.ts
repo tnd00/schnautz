@@ -9,8 +9,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
-import type { Card, LogEntry, State, View } from '../../src/game/types';
+import type { Card, GameKind, LogEntry, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { giShowMs, scShowMs } from '../../src/game/clock';
 import { TABLE } from '../../src/content/texts/table';
 import type { J, Kino } from '../../src/native/tisch/base';
 import { command, flush, start } from '../../src/native/tisch/index';
@@ -25,7 +26,7 @@ import { emit } from '../../src/ui/feedback';
 import { setPref } from '../../src/ui/prefs';
 import { boardDoc } from '../../src/ui/render/board-doc';
 import { CBK } from '../../src/ui/render/cabo';
-import { endFindings, rngF } from './helpers';
+import { endFindings, playOut, rngF } from './helpers';
 
 // Das DOM fehlt hier, gezeichnet wird nur so weit, wie das Tischstück davon erfährt
 vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
@@ -361,6 +362,57 @@ describe('Kino am Partieende', () => {
     expect(ZER.logN).toBe(0);
     CBK.left = left;
   });
+});
+
+describe('Enthüllung nach einem eigenen Ablauf', () => {
+  /** Ganze Partie bis zum Ende und der Stand direkt davor, mit `ffwd` spult der Gastgeber vor */
+  function schluss(game: GameKind, ffwd: boolean, seed: number): { vor: State; ende: State } {
+    const rng = rngF(seed);
+    const ende = newState('h', 'Mia');
+    act(ende, 'h', { type: 'game', game }, rng);
+    for (const id of ['a', 'b', 'c']) addPlayer(ende, id, `KI ${id}`);
+    expect(act(ende, 'h', { type: 'start' }, rng)).toBeNull();
+    let vor = ende;
+    playOut(ende, rng, (s) => ((vor = structuredClone(s)), false));
+    expect(ende.phase).toBe('over');
+    // Der Eintrag vom Anfang wäre am Ende längst aus dem gekürzten Verlauf
+    const n = vor.log.at(-1)!.n;
+    if (ffwd) for (const s of [vor, ende]) s.log = s.log.map((e) => (e.n === n ? { n, k: 'ffwd' } : e));
+    return { vor, ende };
+  }
+
+  it.each([
+    ['schocken', false],
+    ['schocken', true],
+    ['gier', false],
+    ['gier', true],
+  ] as const)(
+    '%s, Vorspulen %s: Die KI spottet nicht vor der Enthüllung und wartet nicht viel länger',
+    async (game, ffwd) => {
+      await Promise.all([import('../../src/native/tisch/schocken'), import('../../src/native/tisch/gier')]);
+      // Eine Partie, deren letzter Schub einen Ablauf hat, sonst prüfte der Fall nichts
+      let seed = 0;
+      let { vor, ende } = schluss(game, ffwd, ++seed);
+      const dauer = (): number => {
+        const neu = ende.log.filter((e) => e.n > vor.n);
+        return scShowMs(neu, ffwd) + giShowMs(neu);
+      };
+      while (!dauer()) ({ vor, ende } = schluss(game, ffwd, ++seed));
+      Object.assign(App, { view: null, lastSig: null, seenN: 0, code: `KI${++codes}`, holdUntil: 0 });
+      applyView(viewFor(vor, 'h'));
+      await wait(200);
+      const fresh = ende.log.filter((e) => e.n > vor.n);
+      // So lange wartet die KI des Gastgebers (endWait in src/net/bots.ts)
+      const ki = revealDelayOf(game, fresh, 0, { ffwd, result: ende.result });
+      expect(ki).toBeGreaterThan(0);
+      applyView(viewFor(ende, 'h'));
+      expect(App.zerHide).not.toBe('');
+      let ms = 0;
+      for (; App.zerHide && ms < 60_000; ms += 50) await wait(50);
+      expect(ms, `KI nach ${ki} ms`).toBeLessThanOrEqual(ki + 100);
+      expect(ms, `KI nach ${ki} ms`).toBeGreaterThanOrEqual(ki - 100);
+    },
+  );
 });
 
 describe('Shithead: die letzte Karte', () => {
