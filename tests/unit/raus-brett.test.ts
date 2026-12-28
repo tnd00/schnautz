@@ -34,6 +34,8 @@ describe.each(FLAECHEN)('Fläche %i x %i', (w, h) => {
             expect(d(p, q)).toBeGreaterThan(b.feld);
             // Zwei Figuren nebeneinander berühren sich höchstens am Rand
             expect(d(p, q)).toBeGreaterThan(b.figur - 2.5);
+            // Zu siebt und zu acht bleibt Luft (User 28.12.2026). Was der Ring dazu braucht, misst raus.spec
+            if (n > 6) expect(d(p, q)).toBeGreaterThan(b.figur + 0.4);
           }
         });
         // Reihen zweier Leute sehen nie aus wie eine: Mit bis zu drei Figuren passt fast noch ein Feld dazwischen

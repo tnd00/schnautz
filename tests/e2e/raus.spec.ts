@@ -141,6 +141,42 @@ const tischFunde = (page: Page): Promise<string[]> =>
     if (kreuze.length !== alle('#center .rafig.opfer').length) out.push('bedrohte Figur ohne Kreuz');
     for (const k of kreuze)
       for (const f of figuren) if (ebene(f) >= ebene(k)) out.push(`${heisst(f)} liegt über dem Kreuz`);
+    // Zu siebt und zu acht deckt keine Figur samt Ring und Schein eine andere, ihr Kreuz oder das Feld, auf das ich ziehen kann
+    if (alle('#opps > .opp').length > 5) {
+      const weit = (a: Element, b: Element): number => {
+        const [p, q] = [box(a), box(b)];
+        return Math.hypot(p.left + p.width / 2 - q.left - q.width / 2, p.top + p.height / 2 - q.top - q.height / 2);
+      };
+      /** Wie weit Ringe und Schein über den Kasten ragen, ohne Weichzeichner. Schlagschatten zählen nicht */
+      const ring = (e: Element): number =>
+        Math.max(
+          0,
+          ...getComputedStyle(e)
+            .boxShadow.split(/,(?![^(]*\))/)
+            .filter((s) => !s.includes('inset'))
+            .map((s) => [...s.replace(/[a-z-]+\([^)]*\)/g, '').matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1])))
+            .map(([x, y, , mehr]) => (x || y ? 0 : (mehr ?? 0))),
+        );
+      const kreis = (e: Element): number => box(e).width / 2 + ring(e);
+      const frei = (a: HTMLElement, b: HTMLElement): void => {
+        const d = weit(a, b);
+        const ueber = kreis(a) + box(b).width / 2 - d;
+        // Unter 2 px steht die Figur selbst auf dem Feld, etwa die, die gleich rausfliegt
+        if (d > 2 && ueber > 0.5) out.push(`${heisst(a)} deckt ${heisst(b)} um ${ueber.toFixed(1)} px`);
+      };
+      for (const a of figuren) for (const b of [...figuren, ...alle('#center .rafeld.hin')]) if (a !== b) frei(a, b);
+      // Das Kreuz gehört zu der Figur, der es am nächsten ist, alle anderen lässt es frei und sie das Kreuz
+      for (const k of kreuze) {
+        const [, ...andere] = [...figuren].sort((a, b) => weit(a, k) - weit(b, k));
+        for (const f of andere) frei(f, k);
+      }
+      // Die Fläche zum Tippen schrumpft nicht mit: ein Feldabstand und rund 8 px auf jeder Seite, höchstens 50 px
+      const schritt = weit(alle('[data-o="ring:0"]')[0], alle('[data-o="ring:1"]')[0]);
+      for (const f of alle('#center .rafig.kann')) {
+        const tipp = parseFloat(getComputedStyle(f, '::after').width);
+        if (!(tipp >= Math.min(schritt + 15.5, 50) - 1)) out.push(`${heisst(f)} nur ${tipp} px zum Tippen`);
+      }
+    }
     const cut = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
