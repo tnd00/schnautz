@@ -50,7 +50,9 @@ export type DragKey =
   | { g: 'maumau'; from: 'hand'; card: Card }
   | { g: 'maumau'; from: 'deck' }
   /** Gier: der Stapel oder die Sonderkarte, die gerade zu verteilen ist */
-  | { g: 'gier'; from: 'deck' | 'card' };
+  | { g: 'gier'; from: 'deck' | 'card' }
+  /** Rausschmiss: eine eigene Figur, Index wie in `ra.P` */
+  | { g: 'raus'; i: number };
 
 /** Wohin ein Abwurf geht. `z` steht als `data-drop` am Ziel. */
 export type DropKey =
@@ -77,7 +79,9 @@ export type DropKey =
   /** Rommé: der Joker `X<i>` in einer Figur */
   | { z: 'joker'; i: number }
   /** Gier: der Platz, der die Sonderkarte bekommt, `id` steht als `data-o`. Die eigene Reihe ist `hand` mit 0 */
-  | { z: 'seat'; id: string };
+  | { z: 'seat'; id: string }
+  /** Rausschmiss: ein Feld auf dem Brett, `id` ist sein Ort (`ring:12`, `p2:ziel:0`) und steht als `data-o` */
+  | { z: 'ort'; id: string };
 
 /** Codes fürs Etikett am Geist. Neue Codes kommen nur hier dazu, die Sätze stehen in src/content/texts/drag.ts. */
 export const DROP_SAY_CODES = [
@@ -122,6 +126,9 @@ export const DROP_SAY_CODES = [
   // Gier
   'gi.take',
   'gi.give',
+  // Rausschmiss
+  'ra.move',
+  'ra.raus',
 ] as const;
 
 export type DropSayCode = (typeof DROP_SAY_CODES)[number];
@@ -168,6 +175,7 @@ export function canDrag(v: View, me: string, src: DragKey): boolean {
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'raus':
       return lazyOf(src)?.canDrag(v, me, src) ?? false;
     default:
       return unreachable(src);
@@ -191,6 +199,7 @@ export function dropOf(v: View, me: string, src: DragKey, dst: DropKey): DropRes
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'raus':
       return lazyOf(src)?.dropOf(v, me, src, dst) ?? { ok: false, r: rj('net.loading') };
     default:
       return unreachable(src);
@@ -214,6 +223,7 @@ export function dropsFor(v: View, me: string, src: DragKey): DropKey[] {
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'raus':
       return lazyOf(src)?.dropsFor(v, me, src) ?? [];
     default:
       return unreachable(src);
@@ -261,6 +271,7 @@ export function dropKeyOf(a: DropAttrs, me: string): DropKey | null {
       return id == null || !owner ? null : { z, owner, id };
     }
     case 'seat':
+    case 'ort':
       return a.o ? { z, id: a.o } : null;
     case undefined:
       return null;

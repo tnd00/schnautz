@@ -127,6 +127,7 @@ const DROPS: readonly DropKey[] = [
   { z: 'fig', i: 1, lo: true },
   { z: 'joker', i: 1 },
   { z: 'seat', id: 'a' },
+  { z: 'ort', id: 'ring:3' },
 ];
 
 describe('Weiche nach Spiel', () => {
@@ -223,6 +224,11 @@ describe('dropKeyOf liest die Attribute eines Ziels', () => {
   it('Gier: ein Platz mit data-o', () => {
     expect(dropKeyOf({ drop: 'seat', o: 'a' }, 'h')).toEqual({ z: 'seat', id: 'a' });
     expect(dropKeyOf({ drop: 'seat' }, 'h')).toBeNull();
+  });
+
+  it('Rausschmiss: ein Feld auf dem Brett mit data-o', () => {
+    expect(dropKeyOf({ drop: 'ort', o: 'ring:12' }, 'h')).toEqual({ z: 'ort', id: 'ring:12' });
+    expect(dropKeyOf({ drop: 'ort' }, 'h')).toBeNull();
   });
 
   it('Unbekanntes oder Fehlendes ist kein Ziel', () => {
