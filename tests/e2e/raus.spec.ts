@@ -139,6 +139,18 @@ const tischFunde = (page: Page): Promise<string[]> =>
       if (r.left < rahmen.left || r.right > rahmen.right || r.top < rahmen.top || r.bottom > rahmen.bottom)
         out.push(`${heisst(e)} ragt heraus`);
     }
+    // Was zu einer Person gehört, bleibt in ihrer Kachel, sonst weiß niemand, wem ein Warteplatz gehört
+    for (const e of alle('#opps > .opp :is(.raplatz, .rakopf, .marks, .botb)')) {
+      const [r, k] = [box(e), box(e.closest('.opp')!)];
+      if (r.left < k.left - 0.5 || r.right > k.right + 0.5) out.push(`${heisst(e)} ragt aus der Kachel`);
+    }
+    // Das Schild KI tragen alle KIs oder keine, an diesem Tisch sind alle anderen welche
+    const ki = alle('#opps .botb').length;
+    if (ki && ki !== alle('#opps > .opp').length) out.push(`nur ${ki} Mal das Schild KI`);
+    // Spielname oben: Die Fläche des Stickers ragt 7 px über den Text, dazu der Stanzrand
+    const knopf = alle('.top :is(button, .chip)').map((e) => box(e).left);
+    const marke = box(document.querySelector('.top .brand')!).right + 11;
+    if (marke > Math.min(...knopf)) out.push(`Spielname stößt an den Knopf (${marke.toFixed(0)})`);
     // Namen nie abgeschnitten
     for (const n of alle('#opps .nm'))
       if (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 2)
