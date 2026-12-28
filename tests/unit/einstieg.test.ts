@@ -41,9 +41,10 @@ describe('Einstiegsstück', () => {
       (h) => !own(h.split(':')[0]!),
     );
     expect(hits).toEqual([]);
-    // Schocken teilt sich mit Pasch nur Becher, Schütteln, Bahnen und Würfel-Kosmetik. Alles andere zöge Pasch mit
+    // Schocken und Rausschmiss teilen sich mit Pasch nur Becher, Schütteln, Bahnen und Würfel-Kosmetik. Alles andere
+    // zöge Pasch mit
     const mixed = staticImports(/(?:^|\/)pasch(?:[./-]|$)/).filter((h) =>
-      /(?:^|\/)schocken(?:[./-]|$)/.test(h.split(':')[0]!),
+      /(?:^|\/)(?:schocken|raus)(?:[./-]|$)/.test(h.split(':')[0]!),
     );
     expect(mixed.filter((h) => !/pasch\/(?:cup|shake|dice3d|skin)'/.test(h))).toEqual([]);
     expect(

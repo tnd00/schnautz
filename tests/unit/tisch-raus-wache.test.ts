@@ -159,6 +159,7 @@ describe('Ganze Partien über die Szene', () => {
           if (x.art !== 'laufen') continue;
           expect(x.proFeldMs).toBe(RA_SHOW.step);
           expect((x.weg as string[]).at(-1)).toBe(fig(nach.s, x.teil as string).ort);
+          expect(x.von).toBe(figuren(fremd.s).find((f) => f.id === x.teil)!.ort);
         }
         const flug = film.schritte.find((x) => x.art === 'rauswurf');
         if (flug) expect(fig(nach.s, flug.teil as string).ort).toBe(flug.nach);
@@ -171,6 +172,43 @@ describe('Ganze Partien über die Szene', () => {
 });
 
 describe('Einzelne Lagen', () => {
+  // Wurf und Zug in einem Kino, wie nach einer kurzen Lücke im Netz. Zugleich die Beispiele für die App
+  it.each([
+    ['laufen', [3, -1, -1], [9, -1, -1], 4, {}, ['wuerfeln', 'laufen']],
+    ['rauswurf', [17, -1, -1], [4, -1, -1], 3, {}, ['wuerfeln', 'laufen', 'rauswurf']],
+    ['rauswurf-tor-gross', [12, -1, -1], [30, -1, -1], 2, { tor: true }, ['wuerfeln', 'laufen', 'rauswurf']],
+    ['start', [-1, -1, -1], [9, -1, -1], 6, {}, ['wuerfeln', 'laufen']],
+    ['ins-ziel', [30, -1, -1], [9, -1, -1], 3, {}, ['wuerfeln', 'laufen']],
+  ] as [string, number[], number[], number, Partial<RaRules>, string[]][])(
+    'Kino %s: jeder Schritt beginnt, wo der vorige aufhört',
+    (name, h, p1, wurf, regeln, arten) => {
+      const st = tisch(2, regeln);
+      stell(st, { h, p1 });
+      const vor = bild(st, 'h');
+      wirf(st, wurf);
+      zieh(st, 0);
+      const nach = bild(st, 'h');
+      const film = raus.kino!(
+        vor.v,
+        nach.v,
+        nach.v.log.filter((e) => e.n > vor.v.n),
+      )!;
+      expect(film.schritte.map((x) => x.art)).toEqual(arten);
+      expect(film.schritte[1]).toMatchObject({ teil: 'h:f0', von: fig(vor.s, 'h:f0').ort });
+      const flug = film.schritte[2];
+      if (flug) {
+        expect(flug).toMatchObject({ teil: 'p1:f0', von: fig(vor.s, 'p1:f0').ort, nach: fig(nach.s, 'p1:f0').ort });
+        expect(!!flug.gross).toBe(name.endsWith('gross'));
+        expect(/^ring:/.test(flug.nach as string)).toBe(!!regeln.tor);
+      }
+      if (OUT)
+        writeFileSync(
+          join(OUT, `raus-kino-${name}.json`),
+          JSON.stringify({ e: 'szene', szene: { ...nach.s, kino: film } }),
+        );
+    },
+  );
+
   it('Rauswurf: Die Figur nennt ihren Weg und wen sie trifft, das Kino läuft erst und wirft dann', () => {
     const st = tisch(2);
     stell(st, { h: [17, 10, -1], p1: [4, -1, -1] });
