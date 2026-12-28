@@ -9,7 +9,7 @@ import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
 import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { abortable } from '../game/abort';
-import { act, soundOk } from '../game/actions';
+import { act, soundOk, unready } from '../game/actions';
 import { DK_LOOK_MS, EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, shWinMs, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, lateReturn, quitPlayer } from '../game/flow';
 import {
@@ -285,6 +285,12 @@ export function hostResume(saved: SavedHost, keep = false): void {
   if (keep) resetBots();
   else resetTableUI();
   migrate(st);
+  // Klingelstreich um mehr als 100 (Tische bis 2.40) nimmt das Verzeichnis nicht mehr an, der Tisch hinge sonst fest.
+  // Nur in der Lobby: In der Partie und danach gilt der Einsatz, den alle zugesagt haben, sonst zahlt die App nicht aus
+  if (!keep && st.phase === 'lobby' && st.game === 'glocke' && (st.rules.stake ?? 100) !== 100) {
+    st.rules.stake = 100;
+    unready(st);
+  }
   // Alte Stände kennen keinen Abend: er beginnt jetzt
   st.evening ??= newEvening(now);
   // Offener Tisch: Wächter laden, bevor die Gäste zurückkommen (hostMsg wartet sonst auf ihn)

@@ -846,6 +846,22 @@ describe('Das Gerät des Gastgebers stand still (gesperrt, Anruf)', () => {
 });
 
 describe('Nach dem Neuladen', () => {
+  it.each([
+    ['lobby', false, 100],
+    ['play', false, 400],
+    ['over', false, 400],
+    ['lobby', true, 400],
+  ] as const)('Klingelstreich um 400 aus 2.40, %s, Übergabe %s: danach geht es um %i', (phase, keep, stake) => {
+    st.players.forEach((p) => (p.ready = true));
+    Object.assign(st, { game: 'glocke', phase });
+    hostResume({ code: 'ABCDE', me: 'h', name: 'Host', st, keys: H.keys, ts: Date.now() }, keep);
+    // Das Stück des Spiels lädt noch, danach soll hier kein Tisch mehr aufgehen
+    App.code = '';
+    expect(st.rules.stake).toBe(stake);
+    // Bereit war man für den alten Einsatz
+    expect(bereit()).toHaveLength(stake === 100 ? 0 : 3);
+  });
+
   it.each(['lobby', 'over'] as const)(
     'zählt die Suchfrist erst, wenn der Tischcode wieder frei ist (%s)',
     async (phase) => {
