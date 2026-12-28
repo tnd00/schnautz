@@ -45,6 +45,9 @@ export const RA_SAY = {
   out: 'Rausschmiss!',
   kicks: (from: string | null, to: string | null): string =>
     `${from === null ? 'Du wirfst' : `${from} wirft`} ${to ?? 'dich'} raus.`,
+  /** Beim ersten Mal, je eigenem Zug einer. `across` nur, wenn das Ziel nicht am eigenen Tor liegt */
+  tips: ['Wirf alle raus, die dir im Weg stehen.', 'Mit einer Sechs kommt die nächste Figur dazu.'],
+  across: 'Dein Ziel liegt gegenüber von deinem Tor.',
   brake: 'Das dauert zu lange. Jetzt zählt, wer am weitesten gekommen ist.',
 };
 
