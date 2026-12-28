@@ -3,6 +3,23 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.42.0",
+      "date": "2026-12-28",
+      "title": "Platz da!",
+      "groups": [
+        {
+          "h": "Rausschmiss",
+          "items": [
+            "Zu siebt und zu acht sind die Figuren etwas kleiner und liegen nicht mehr aufeinander. So siehst du besser, wen du rauswerfen kannst."
+          ]
+        },
+        {
+          "h": "Ton",
+          "items": ["Wechselt ihr ganz schnell das Spiel, läuft trotzdem gleich die richtige Musik."]
+        }
+      ]
+    },
+    {
       "v": "2.41.0",
       "date": "2026-12-28",
       "title": "Rausschmiss",

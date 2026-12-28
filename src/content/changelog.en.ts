@@ -8,6 +8,23 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.42.0',
+    date: '2026-12-28',
+    title: 'Make some room!',
+    groups: [
+      {
+        h: 'Ludo',
+        items: [
+          'With seven or eight people, the pieces are a bit smaller and no longer sit on top of each other. That makes it easier to see who you can kick out.',
+        ],
+      },
+      {
+        h: 'Sound',
+        items: ['Even if you switch games really quickly, the right music now plays straight away.'],
+      },
+    ],
+  },
+  {
     v: '2.41.0',
     date: '2026-12-28',
     title: 'Ludo',
