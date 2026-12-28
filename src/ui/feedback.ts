@@ -484,10 +484,9 @@ function positionMessage(el: HTMLElement, mode: Mode, fresh = false): void {
     .map(restBox);
   taken.sort((p, q) => p.top - q.top);
   for (const o of taken) if (top < o.bottom + 4 && top + h > o.top - 4) top = o.bottom + 4;
-  // Nie auf den eigenen Platz oder das offene Reaktionsfenster: Reicht der Platz unter den anderen nicht, steht sie über
-  // ihnen. Ein Spruch, der auch dort nicht passt, wartet (showMessage)
-  const limit = area.top + area.height;
-  if (top + h > limit) top = Math.max(opps, Math.min(limit, ...taken.map((o) => o.top - 4)) - h);
+  // Ist das Reaktionsfenster offen, rückt die Meldung darüber
+  const limit = emotesTop() - 6;
+  if (top + h > limit) top = Math.max(opps, limit - h);
   el.style.top = `${Math.round(top)}px`;
   // Der Ring des 4er-Fensters rechts oben am Stapel bleibt frei: Reicht die Meldung auf seine Höhe, rückt sie links
   // daneben. Auch ohne Ring, sonst springt sie, wenn das Fenster aufgeht oder schließt

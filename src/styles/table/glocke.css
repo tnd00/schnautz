@@ -299,9 +299,11 @@
 body:has(#table[data-game='glocke']) #announce .ann {
   pointer-events: none;
 }
-/* Auf flachen Tischen liegen sie auch auf der Pille in der Mitte, sie schaute sonst an der Seite hervor */
-body:has(#table[data-game='glocke']):has(#announce.band .ann:not(.out)) .center .cap {
-  visibility: hidden;
+/* Auf kurzen Handys liegen sie auch auf der Pille in der Mitte, sie schaute sonst an der Seite hervor */
+@media (max-height: 640px) {
+  body:has(#table[data-game='glocke']):has(#announce.band .ann:not(.out)) .center .cap {
+    visibility: hidden;
+  }
 }
 
 .glc {
