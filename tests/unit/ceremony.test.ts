@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cbShowPlan } from '../../src/game/cabo-show';
 import { PLAYABLE } from './helpers';
+import { raShowMs } from '../../src/game/clock';
 import { SZ_SHOW, szShowPlan } from '../../src/game/schnautz-show';
 import type { CaboResult, Card, GameKind, LogEntry, SchnautzResult } from '../../src/game/types';
 import { TAUNTS } from '../../src/content/taunts';
@@ -104,6 +105,21 @@ describe('Drehbuch je Spiel (planOf)', () => {
     if (p.kind !== 'none')
       for (const k of [p.taunts.self, p.taunts.other, p.taunts.stays ?? ''])
         expect(pots[k]?.length, k).toBeGreaterThan(3);
+  });
+
+  it('Rausschmiss krönt erst, wenn die letzte Figur steht und die rausgeworfene zu Hause ist', () => {
+    const fresh = (x: object): LogEntry[] =>
+      [
+        { k: 'ramove', p: 'a', i: 0, v: 30, z: 36, ...x },
+        { k: 'raend', p: 'a' },
+      ].map((y, i) => ({ ...y, n: i + 1 })) as LogEntry[];
+    // Sechs Felder dauern 900 ms, das deckt der Anlauf
+    expect(revealDelayOf('raus', fresh({}), 0)).toBe(raPlan.leadMs);
+    // Mit einem Rauswurf im letzten Zug vor der Notbremse sind es 1800 ms, das ist mehr als der Anlauf
+    const wurf = fresh({ to: 'b', j: 0 });
+    expect(raShowMs(wurf)).toBeGreaterThan(raPlan.leadMs);
+    expect(revealDelayOf('raus', wurf, 0)).toBeGreaterThan(raShowMs(wurf));
+    expect(revealDelayOf('raus', wurf, 0, { ffwd: true })).toBe(raPlan.leadMs);
   });
 
   it('nimmt ab dem zweiten Titel den Wiederholungsspruch, die Töpfe gibt es mit {name} und {n}', () => {

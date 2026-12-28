@@ -7,7 +7,7 @@
  * Wartezeit der KI in `revealDelayOf`.
  */
 import { cbShowMs } from '../game/cabo-show';
-import { giShowMs, scShowMs } from '../game/clock';
+import { giShowMs, raShowMs, scShowMs } from '../game/clock';
 import { SZ_SHOW, szShowMs } from '../game/schnautz-show';
 import { LOSER_NAME, unreachable } from '../game/games';
 import { ZER_UI } from '../content/texts/ui-core';
@@ -244,8 +244,10 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
     case 'roend':
     case 'mmend':
     case 'glend':
-    case 'raend':
       return seqMs + late + plan.leadMs;
+    case 'raend':
+      // Nach der Notbremse kann im letzten Zug noch jemand rausfliegen, das dauert länger als der Anlauf
+      return seqMs + late + Math.max(plan.leadMs, ffwd ? 0 : raShowMs(entries) + ANN_IN_MS);
     case 'giend':
       return seqMs + late + (o.shown ? 0 : giShowMs(entries)) + plan.leadMs;
     case 'paend':

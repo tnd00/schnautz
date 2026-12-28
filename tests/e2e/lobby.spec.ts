@@ -5,7 +5,8 @@
  * Spielwahl Reiter „Karten | Würfel“, beim Umschalten springt nichts.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { GAMES } from '../../src/game/games';
+import { APP_VERSION, cmpVersion } from '../../src/content/version';
+import { GAME_SINCE, GAMES } from '../../src/game/games';
 import {
   chooseGame,
   closeAll,
@@ -164,7 +165,9 @@ test('Spielwahl mit Reitern Karten und Würfel: springt nicht, folgt dem gewähl
   await host.click('[data-act=game][data-g=durak]');
   await expect.poll(async () => (await view(guest))?.game).toBe('durak');
   await expect(tab(guest, 'karten')).toHaveAttribute('aria-selected', 'true');
-  await expect(guest.locator('#rules-form .lgc')).toHaveCount(GAMES.length);
+  // Ohne Dev-Schalter nur, was es in dieser Version schon gibt
+  const da = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0);
+  await expect(guest.locator('#rules-form .lgc')).toHaveCount(da.length);
   expect(errors.list).toEqual([]);
 });
 
