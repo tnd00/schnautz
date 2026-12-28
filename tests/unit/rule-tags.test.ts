@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cloneRules, DEFAULT_RULES, turnDefault } from '../../src/game/constants';
-import { GAMES, ruleTags, RULE_TAGS_MAX } from '../../src/game/games';
-import { ruleDefs } from '../../src/ui/render/gamesettings';
+import { GAMES, resetRulesFor, ruleTags, RULE_TAGS_MAX } from '../../src/game/games';
+import { sanitizeRules } from '../../src/game/state';
+import { deviations, ruleDefs } from '../../src/ui/render/gamesettings';
 
 describe('W57 ruleTags', () => {
   it('Standard ergibt nichts', () => {
@@ -34,6 +35,26 @@ describe('W57 ruleTags', () => {
         box[d.key] = !box[d.key];
         expect(ruleTags(r, g), `${g} ${d.key}`).toEqual([expect.stringMatching(new RegExp(`(^|\\.)${d.key}(=0)?$`))]);
       }
+  });
+
+  // screens.ts fragt so nach dem Punkt am Regel-Knopf, der Text dazu lädt erst mit der Lobby
+  it('ist genau dann leer, wenn auch die Lobby keine Abweichung nennt', () => {
+    let n = 0;
+    for (const g of GAMES)
+      for (const [k, d] of Object.entries(resetRulesFor(g)))
+        for (const sk of d && typeof d === 'object' ? Object.keys(d) : [''])
+          for (const stake of [undefined, 100]) {
+            const r = { ...cloneRules(DEFAULT_RULES), turnSecs: turnDefault(g), stake };
+            const box = (sk ? r[k as 'sh'] : r) as unknown as Record<string, unknown>;
+            const was = box[sk || k];
+            expect(ruleTags(r, g).length > 0, g).toBe(deviations(r, g).length > 0);
+            box[sk || k] = typeof was === 'number' ? was + 5 : !was;
+            // Wie am Tisch: Was an einer anderen Regel hängt (sh.slow ohne sh.four), fällt mit ihr weg
+            const s = sanitizeRules(r, undefined, g);
+            expect(ruleTags(s, g).length > 0, `${g} ${k}.${sk}`).toBe(deviations(s, g).length > 0);
+            n++;
+          }
+    expect(n).toBeGreaterThan(80);
   });
 
   it('nur erlaubte Zeichen und höchstens 16 Einträge', () => {

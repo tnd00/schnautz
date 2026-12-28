@@ -9,10 +9,10 @@ import { dlog } from './devlog';
 import { bootFor } from './loading';
 import { LS } from './storage';
 import { hostLook, lookNow, themeColorOf } from './look';
-import { GAME_NAME } from '../game/games';
-import { deviations } from './render/gamesettings';
+import { GAME_NAME, ruleTags } from '../game/games';
 import { musicSync } from './sound';
 import { inviteUrl, isApp } from './native';
+import { loadGame } from './game-ui';
 
 export type Screen = 'start' | 'wait' | 'lobby' | 'game';
 
@@ -24,6 +24,8 @@ export let screenNow: Screen = 'start';
 export function showScreen(name: Screen): void {
   screenNow = name;
   watch.fn?.();
+  // Wer verbindet, kommt als Nächstes in die Lobby: Ihr Stück lädt neben der Verbindung statt danach
+  if (name === 'wait') loadGame('lobby', true).catch(() => {});
   // Bildschirm bleibt an: beim Gastgeber ab der Lobby, sonst während der Partie (src/ui/wake.ts lädt nach)
   const awake = name === 'game' || (name === 'lobby' && App.role === 'host');
   if ('wakeLock' in navigator && (awake || wake))
@@ -62,7 +64,7 @@ export function showScreen(name: Screen): void {
   $('#btn-menu').hidden = name === 'wait';
   $('#netchip').hidden = name === 'start';
   // Sonderregeln an: Punkt in der Spielfarbe am Regel-Knopf wie an der Spielkarte (.lgc-dot), das Regelfenster zeigt sie
-  const special = inTable && !!v && deviations(v.rules, v.game).length > 0;
+  const special = inTable && !!v && ruleTags(v.rules, v.game).length > 0;
   const rb = $('#btn-rules');
   rb.className = `iconbtn rulesbtn${special ? ` special g-${v.game}` : ''}`;
   rb.setAttribute('aria-label', special ? UI_TEXT.frame.rulesSpecial : UI_TEXT.frame.rules);

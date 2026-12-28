@@ -2,12 +2,11 @@ import { loadPics, pics } from '../pics';
 import { App } from '../app';
 import { loadGuard } from '../open';
 import { $, $opt } from '../dom';
-import { labelNet, showScreen } from '../screens';
+import { labelNet, setWait, showScreen } from '../screens';
 import { rememberGame } from '../start';
 import { renderBetModal } from './bets';
 import { renderEmotes } from './emotes';
 import { renderLegend } from '../legend';
-import { renderLobby } from './lobby';
 import { renderLog } from './log';
 import { clearSwapGrid } from './shithead';
 import { renderTurnNote } from './turnnote';
@@ -21,6 +20,38 @@ import { renderTable } from '../table/index';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { specFor } from '../table/spec';
 import { peelChosen } from '../peel';
+import { loadGame, lobbyUI } from '../game-ui';
+import { CORE_TEXT } from '../../content/texts/ui-core';
+
+const LOBBY_AGAIN_MS = 3000;
+let lobbyWait = false;
+let lobbyFail = false;
+/**
+ * Das Stück der Lobby fehlt noch. Der neue Stand gilt trotzdem schon, sonst liefe am alten Tisch das Partieende weiter:
+ * Nur das Zeichnen wartet, solange zeigt der Wartebildschirm, was lädt oder dass es am Netz hängt.
+ */
+function lobbyLater(): void {
+  showScreen('wait');
+  if (lobbyFail) setWait(CORE_TEXT.loadFail, CORE_TEXT.loadFailSub);
+  else setWait(CORE_TEXT.loading(CORE_TEXT.lobby));
+  if (lobbyWait) return;
+  lobbyWait = true;
+  const again = (): void => {
+    lobbyWait = false;
+    render();
+  };
+  loadGame('lobby').then(
+    () => {
+      lobbyFail = false;
+      again();
+    },
+    () => {
+      lobbyFail = true;
+      if (App.view?.phase === 'lobby') setWait(CORE_TEXT.loadFail, CORE_TEXT.loadFailSub);
+      setTimeout(again, LOBBY_AGAIN_MS);
+    },
+  );
+}
 
 /** Zeichnet alles neu, was zur aktuellen Ansicht gehört. */
 export function render(): void {
@@ -42,8 +73,11 @@ export function render(): void {
   if (open) void loadGuard();
   const spec = specFor(v);
   if (v.phase === 'lobby') {
-    showScreen('lobby');
-    renderLobby(v);
+    const L = lobbyUI();
+    if (L) {
+      showScreen('lobby');
+      L.renderLobby(v);
+    } else lobbyLater();
   } else {
     // Von der Lobby an den Tisch: Der gewählte Spiel-Sticker zieht sich ab, solange die Lobby noch zu sehen ist
     if (!$('#scr-lobby').hidden) peelChosen();

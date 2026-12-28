@@ -1,5 +1,5 @@
 /* Bogen „Bedienung“ (src/ui/render/prefs.ts, lädt mit ihm nach). Zeilen, Schalter und Regler kommen aus .gset in
- * lobby.css, hier nur die Auswahl in drei Teilen, die unter ihrer Beschriftung über die ganze Breite steht. */
+ * sheets.css, hier nur die Auswahl in drei Teilen, die unter ihrer Beschriftung über die ganze Breite steht. */
 #modal .gset.prefs .lead {
   margin: 0 0 4px;
   font-size: 13.5px;

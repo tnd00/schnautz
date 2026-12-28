@@ -80,7 +80,11 @@ function loadParked(l: typeof loader): void {
       parked = null;
       applyView(p);
     },
-    () => setTimeout(() => loadParked(l), LOAD_AGAIN_MS),
+    () => {
+      // Wer vor dem Wartebildschirm sitzt, soll wissen, dass es am Netz hängt
+      if (mine() && !App.view) setWait(CORE_TEXT.loadFail, CORE_TEXT.loadFailSub);
+      setTimeout(() => loadParked(l), LOAD_AGAIN_MS);
+    },
   );
 }
 

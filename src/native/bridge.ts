@@ -56,7 +56,7 @@ import { boardView } from '../ui/ceremony';
 import { $ } from '../ui/dom';
 import { onCue, type CueEvent } from '../ui/feedback';
 import { setFrameOpen } from '../ui/frame-pause';
-import { gameMissing, lazyUI, loadGame } from '../ui/game-ui';
+import { gameMissing, lazyUI, loadGame, lobbyUI } from '../ui/game-ui';
 import { pById } from '../ui/helpers';
 import {
   cancelConnect,
@@ -71,7 +71,6 @@ import {
 } from '../ui/events';
 import { designOf, setCosmLook, setDeck, setLook, type Design } from '../ui/look';
 import { callSecs, nextSecs } from '../ui/nextround';
-import { deviationNotes } from '../ui/render/gamesettings';
 import { loadGuard, openCmd } from '../ui/open';
 import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
@@ -583,7 +582,8 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
     chat: chatOf(v, me),
     votes: votesOf(v),
     myVote: v.votes?.[me] ?? null,
-    sonder: deviationNotes(v.rules, v.game).map((n) => n.title),
+    // screenNow heißt erst lobby, wenn ihr Stück da ist (render/index.ts)
+    sonder: (lobbyUI()?.deviationNotes(v.rules, v.game) ?? []).map((n) => n.title),
     evening: eveningOf(v, me),
   };
 }

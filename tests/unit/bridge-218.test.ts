@@ -63,6 +63,8 @@ beforeEach(async () => {
   vi.stubGlobal('webkit', { messageHandlers: { schnautz: { postMessage: (m: never) => posted.push(m) } } });
   vi.resetModules();
   br = await import('../../src/native/bridge');
+  // Die Titel der Sonderregeln kommen aus dem Stück der Lobby
+  await (await import('../../src/ui/game-ui')).loadGame('lobby');
   vi.stubGlobal('document', { querySelectorAll: () => [] });
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   br.initBridge();

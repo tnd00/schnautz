@@ -3,6 +3,7 @@
  * Am Handy zwei Reiter, am PC zwei Spalten. Regeln und Zeit stehen im Bogen „Einstellungen“ (render/gamesettings.ts).
  * Nichts scrollt: fitLobby rückt die Inhalte stufenweise zusammen, bis sie in die verfügbare Höhe passen.
  */
+import '../../styles/lobby.css';
 import { LOBBY_CHAT_MAX, MIN_SEATS } from '../../game/constants';
 import { maxSeats, seatLimit, tableMax } from '../../game/state';
 import { startPlan } from '../../game/seats';
@@ -35,7 +36,7 @@ import {
   syncGameSettings,
 } from './gamesettings';
 
-export { turnLabel, turnText } from './gamesettings';
+export { deviationNotes, openGameSettings, turnLabel, turnText } from './gamesettings';
 
 const ICON_X = svg('<path d="M7 7l10 10M17 7 7 17"/>', 3);
 const ICON_BOT = svg(

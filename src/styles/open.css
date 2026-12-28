@@ -1,5 +1,5 @@
 /* Bögen offener Tische (2.16, src/open): Liste, Melden oder blockieren, Kurzsprüche. Zeilen kommen aus .gset in
- * lobby.css, hier nur die kleinen Knöpfe, der Spiel-Sticker und die zwei Spalten der Kurzsprüche. Lädt mit dem Stück. */
+ * sheets.css, hier nur die kleinen Knöpfe, der Spiel-Sticker und die zwei Spalten der Kurzsprüche. Lädt mit dem Stück. */
 #modal .open .ob {
   display: inline-flex;
   align-items: center;
