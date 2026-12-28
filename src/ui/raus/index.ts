@@ -23,7 +23,7 @@ import { cupShake, initCup, resetCup } from '../pasch/cup';
 import { raPlan } from './ceremony';
 import { initWeg, raFlights, raReset, raSync } from './fx';
 import { raTap } from './input';
-import { raKlang, raSays } from './say';
+import { raKlang, raSays, raTipp, raTippReset } from './say';
 import { raSheet } from './sheet';
 import { raSpecBase, raStatus } from './table';
 
@@ -47,9 +47,13 @@ registerUI('raus', {
   plan: raPlan,
   tap: raTap,
   sync: raSync,
-  flights: (_prev, v) => raFlights(v),
+  flights: (_prev, v, _snap, fresh) => {
+    raFlights(v);
+    raTipp(v, fresh);
+  },
   reset: () => {
     raReset();
+    raTippReset();
     resetCup();
   },
   shake: cupShake,

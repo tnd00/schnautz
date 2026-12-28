@@ -6,16 +6,19 @@
 import { raShowMs } from '../../game/clock';
 import { RA_SHOW } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
+import { raOf } from '../../game/raus';
 import { RA_SAY } from '../../content/texts/raus-say';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc } from '../dom';
-import { emit, type Msg } from '../feedback';
-import { nameOf } from '../helpers';
+import { annLeft, emit, type Msg } from '../feedback';
+import { frameOpen } from '../frame-pause';
+import { nameOf, turnId } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { raWackeln } from './fx';
+import { KLANG, raAnkunft } from './klang';
 import { RA_MAX_MS } from './logic';
 
 const ich = (id: string): boolean => id === App.me;
@@ -27,11 +30,14 @@ const start = (c: LevelCtx, e: LogEntry): number => (sofort(c) ? 0 : raShowMs(c.
 /** So lange läuft die Figur, bis sie jemanden rauswirft oder im Ziel steht */
 const lauf = (e: Extract<LogEntry, { k: 'ramove' }>): number => raShowMs([e]) - (e.to ? RA_SHOW.kick : 0);
 
+/** Ein Takt (gewürfelt, weitergezogen, der letzte Zug vor der Krone) ist zu sehen und wird nicht gemeldet */
+const meldet = (c: LevelCtx, e: LogEntry): boolean => !!cueOf(e, c) && !cueOf(e, c)!.beat;
+
 /** Klein und mittel warten über `delay`. Groß kennt das nicht, also kommt die ganze Meldung später */
 function melde(c: LevelCtx, e: LogEntry, ms: number, m: Msg): void {
   const cue = cueOf(e, c);
-  if (!cue) return;
-  if (cue.level !== 'big') return emit(cue, { ...m, delay: 60 + ms });
+  if (!cue || !meldet(c, e)) return;
+  if (cue.level !== 'big') return emit(cue, { ...m, delay: 60 + ms, ...(m.sfx ? { sfxIn: ms } : {}) });
   spaeter(c, ms, () => emit(cue, m));
 }
 /** Nur, wenn dann noch dieselbe Partie läuft */
@@ -61,13 +67,16 @@ export function raSays(c: LevelCtx, e: LogEntry): void {
       return melde(c, e, sofort(c) ? 0 : ab + RA_SHOW.roll, { pid: e.p, ...RA_SAY.nothing });
     case 'ramove': {
       const ms = sofort(c) ? 0 : ab + lauf(e);
-      if (!e.to) return melde(c, e, ms, { pid: e.p, ...RA_SAY.home, taunt: heim(v, e.p, e.n) });
+      // Der Klang geht mit der Meldung, sonst spielte sie ihren eigenen Ton dazu
+      const klang = sofort(c) ? {} : { sfx: raAnkunft(e) };
+      if (!e.to) return melde(c, e, ms, { pid: e.p, ...RA_SAY.home, taunt: heim(v, e.p, e.n), ...klang });
       const text = RA_SAY.kicks(ich(e.p) ? null : nameOf(v, e.p), ich(e.to) ? null : nameOf(v, e.to));
       return melde(c, e, ms, {
         ...{ text, to: e.to, title: RA_SAY.out, sub: esc(text), icon: '🥾', ms: 1500 },
         tone: ich(e.to) ? ('red' as const) : ('gold' as const),
         ...(ich(e.to) ? { me: true as const } : {}),
         taunt: wurfspruch(v, e),
+        ...klang,
       });
     }
     case 'rastop':
@@ -77,19 +86,52 @@ export function raSays(c: LevelCtx, e: LogEntry): void {
 const heim = (v: View, id: string, n: number): string =>
   ich(id) ? taunt('raHeimSelf', null, n) : taunt('raHeimOther', { name: nameOf(v, id) }, n);
 
-/**
- * Klänge, am Web-Tisch und in der App dieselben. shortcut: geliehen von Pasch, bis der User eigene gewählt hat
- * (Schritte, Rauswurf, Tor)
- */
+/** Klänge, am Web-Tisch und in der App dieselben. Rauswurf und Ankunft im Ziel klingen mit ihrer Meldung (raSays) */
 export function raKlang(c: LevelCtx, e: LogEntry): void {
   if (sofort(c)) return;
   if (e.k === 'rashake' && !ich(e.p)) {
     raWackeln();
-    sfx('dicecup');
-  } else if (e.k === 'raroll') spaeter(c, start(c, e), () => sfx('dice'));
+    sfx(KLANG.becher);
+  } else if (e.k === 'raroll') spaeter(c, start(c, e), () => sfx(KLANG.wuerfel));
   else if (e.k === 'ramove') {
     const ab = start(c, e);
     const felder = lauf(e) / RA_SHOW.step;
-    for (let i = 1; i <= felder; i++) spaeter(c, ab + i * RA_SHOW.step, () => sfx('diceplace', 0.7));
+    const ankunft = raAnkunft(e);
+    for (let i = 1; i <= felder; i++) {
+      const da = i === felder && ankunft;
+      if (!da) spaeter(c, ab + i * RA_SHOW.step, () => sfx(KLANG.schritt, KLANG.leise));
+      else if (!meldet(c, e)) spaeter(c, ab + i * RA_SHOW.step, () => sfx(da));
+    }
   }
 }
+
+const TIPP = { key: '', text: '', da: new Set<string>() };
+
+/** Nach dem Zeichnen: Je Seitenaufruf ein Satz am Anfang der ersten eigenen Züge, einzeln, denn er steht nur kurz */
+export function raTipp(v: View, fresh: readonly LogEntry[]): void {
+  const S = raOf(v);
+  const key = S && !S.s && v.phase === 'play' && turnId(v) === App.me ? `${v.games}:${S.z}` : '';
+  // Wer würfelt, braucht ihn nicht mehr, er läge auf dem Würfel
+  if (TIPP.text && (key !== TIPP.key || S?.mid)) {
+    for (const el of document.querySelectorAll('#fly .fieldlbl:not(.out)'))
+      if (el.textContent === TIPP.text) el.classList.add('out');
+    TIPP.text = '';
+  }
+  if (key === TIPP.key) return;
+  TIPP.key = key;
+  if (!S || !key) return;
+  const text = [...RA_SAY.tips, ...(S.ids.length > 4 ? [RA_SAY.across] : [])].find((t) => !TIPP.da.has(t));
+  if (!text) return;
+  const ms = raShowMs(fresh);
+  setTimeout(
+    () => {
+      // Schon gewürfelt oder ein Rahmen der App offen: Er kommt beim nächsten Zug
+      if (TIPP.key !== key || !App.view || raOf(App.view)?.mid || frameOpen()) return;
+      TIPP.da.add(text);
+      TIPP.text = text;
+      emit({ level: 'mid' }, { text, now: true });
+    },
+    1200 + annLeft() + (ms > RA_MAX_MS ? 0 : ms),
+  );
+}
+export const raTippReset = (): void => void Object.assign(TIPP, { key: '', text: '' });

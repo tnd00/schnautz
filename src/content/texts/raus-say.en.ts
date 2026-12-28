@@ -38,6 +38,8 @@ export const RA_SAY = {
   out: 'Kicked out!',
   kicks: (from: string | null, to: string | null): string =>
     `${from === null ? 'You kick' : `${from} kicks`} ${to ?? 'you'} out.`,
+  tips: ["Kick out anyone who's in your way.", 'A six brings out your next piece.'],
+  across: 'Your home is across from your gate.',
   brake: 'This is taking too long. Now it counts who got the furthest.',
 };
 
