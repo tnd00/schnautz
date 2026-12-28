@@ -9,9 +9,10 @@ import type { PaFling, View } from '../../game/types';
 import { doAct } from '../../net/dispatch';
 import { App } from '../app';
 import { noteTap, showReject } from '../feedback';
-import type { GameUI } from '../game-ui';
-import { prefs } from '../prefs';
+import { cupAte, registerCup, throwCup } from '../pasch/cup';
+import { TAP_FLING } from '../pasch/dice3d';
 import { unlockAudio } from '../sound';
+import { laeuft } from './logic';
 
 export interface Move {
   a: RaAction;
@@ -41,28 +42,24 @@ export function raGo(m: Move, sels: string[] = []): void {
 export function raTap(act: string, el: HTMLElement): boolean {
   const v = App.view;
   if (!v || !raOf(v) || (act !== 'raroll' && act !== 'ramove')) return false;
-  if (App.busy) return true;
+  // Solange der Würfel rollt oder Figuren laufen, wartet der nächste Zug
+  if (App.busy || laeuft()) return true;
   const i = Number(el.dataset.i);
-  if (act === 'raroll') raGo(wurf(v), [`#table [data-act="raroll"]`]);
-  else raGo(zug(v, i), [`#table [data-act="ramove"][data-i="${i}"]`]);
+  if (act === 'raroll') {
+    // Ein Klick direkt nach einer Geste am Becher hat schon geworfen
+    if (!cupAte()) throwCup(v, TAP_FLING);
+  } else raGo(zug(v, i), [`#table [data-act="ramove"][data-i="${i}"]`]);
   return true;
 }
 
-/** Die Hand am Becher: Nur wer ihn aufgenommen hat, wirft am Ende */
-let haelt = false;
-/** Schütteln (GameUI.shake): Alle hören den Becher einmal je Wurf, geworfen wird erst am Ende */
-export const raShake: NonNullable<GameUI['shake']> = (phase, finger) => {
-  const hielt = haelt;
-  haelt = false;
-  if (phase === 'stop') return true;
-  const v = App.view;
-  if (!v || App.busy || (phase === 'start' ? !finger && !prefs().shake : !hielt)) return false;
-  const m = phase === 'start' ? mit(v, { type: 'rashake' }) : wurf(v);
-  if (m.no) return false;
-  if (phase === 'end') raSend(m.a);
-  else {
-    haelt = true;
-    if (!raOf(v)?.shk) doAct(m.a);
-  }
-  return true;
-};
+/** Becher auf dem Brett: halten, wischen und schütteln wie bei Pasch (../pasch/cup.ts) */
+registerCup('raus', {
+  act: (v, fl) => wurf(v, fl).a,
+  why: (v, a) => raWhyNot(v, App.me, a as RaAction),
+  lock: () => '',
+  rattle: (v) => (!raOf(v)?.shk && !raWhyNot(v, App.me, { type: 'rashake' }) ? { type: 'rashake' } : null),
+  flying: laeuft,
+  landing: laeuft,
+  key: (v) => String(raOf(v)?.t),
+  launch: () => undefined,
+});

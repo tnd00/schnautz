@@ -1,5 +1,5 @@
 /* Rausschmiss: Ergebnisblatt für renderSheet (src/ui/render/result.ts), nur am Ende der Partie, Runden gibt es keine */
-import { raDaheim, raStand } from '../../game/raus';
+import { raDaheim, raOf, raStand } from '../../game/raus';
 import type { View } from '../../game/types';
 import { RA_SHEET, RA_UI } from '../../content/texts/raus-say';
 import { App } from '../app';
@@ -8,10 +8,9 @@ import { nameOf, pById } from '../helpers';
 import { type Sheet, type SheetRow, winHead } from '../render/result';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
-import { raOfView } from './table';
 
 export function raSheet(v: View): Sheet | null {
-  const S = raOfView(v);
+  const S = raOf(v);
   if (!S || v.phase !== 'over') return null;
   const stand = Object.fromEntries(S.ids.map((id) => [id, raStand(S, id)]));
   const place = (id: string): number => 1 + S.ids.filter((x) => stand[x] > stand[id]).length;

@@ -1,9 +1,9 @@
 /*
- * Würfel mit Augen, Becher im Knopf und an fremden Kacheln: was Pasch und Schocken gemeinsam haben. Lädt mit beiden
+ * Würfel mit Augen, Becher im Knopf und an fremden Kacheln: was Pasch, Schocken und Rausschmiss gemeinsam haben. Lädt mit allen
  * Stücken vor ihrem eigenen CSS (table/pasch.css, table/schocken.css), das Größe und Lage bestimmt. Farben nur aus
  * table/tokens-dice.css und dem Grundwortschatz.
  */
-#table:is([data-game='pasch'], [data-game='schocken']) {
+#table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus']) {
   & .pdie {
     --s: calc(var(--u) * 14);
     flex: none;
@@ -124,7 +124,7 @@
 }
 
 /* Augen, am Tisch, an fliegenden und gezogenen Würfeln */
-:is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost) {
+:is(#table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus']), #pafly, #fly .tb-ghost) {
   & .pdie i {
     width: 72%;
     aspect-ratio: 1;
@@ -156,10 +156,10 @@
 
 /* Becher halten oder Handy schütteln (auch aus der App, W26): Der Becher wird größer, wackelt kräftig und geht ein Stück
    mit dem Finger, der Knopf ruckelt mit, damit man es auch beim Schütteln sieht */
-body.pashaking #table:is([data-game='pasch'], [data-game='schocken']) .pacup {
+body.pashaking #table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus']) .pacup {
   animation: pa-rattle 0.09s linear infinite alternate;
 }
-body.pashaking #table:is([data-game='pasch'], [data-game='schocken']) .pacup .pcupi {
+body.pashaking #table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus']) .pacup .pcupi {
   translate: var(--pacup-x, 0) var(--pacup-y, 0);
   scale: 1.25;
   animation: pa-wig 0.12s ease-in-out infinite alternate;
@@ -223,12 +223,15 @@ body.pashaking #table:is([data-game='pasch'], [data-game='schocken']) .pacup .pc
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.pashaking #table:is([data-game='pasch'], [data-game='schocken']) .pacup,
-  body.pashaking #table:is([data-game='pasch'], [data-game='schocken']) .pacup .pcupi,
-  #table:is([data-game='pasch'], [data-game='schocken']) .pacup.wig .pcupi {
+  body.pashaking #table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus']) .pacup,
+  body.pashaking #table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus']) .pacup .pcupi,
+  #table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus']) .pacup.wig .pcupi {
     animation: none;
   }
 }
-:where(html.calm) body.pashaking #table:is([data-game='pasch'], [data-game='schocken']) :is(.pacup, .pacup .pcupi) {
+:where(html.calm)
+  body.pashaking
+  #table:is([data-game='pasch'], [data-game='schocken'], [data-game='raus'])
+  :is(.pacup, .pacup .pcupi) {
   animation: none;
 }

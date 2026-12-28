@@ -78,6 +78,8 @@ export const cupSvg = (w = ''): string =>
 
 const cupOfSeat = (pid: string): string => cupSvg(App.view ? skinOf(App.view, pid) : '');
 
+/** Mein Becher: am eigenen Platz, bei Rausschmiss auf dem Brett */
+const CUP = ':is(#me, #center) .pacup';
 /** Halten ab hier (ms) klappert der Becher */
 const HOLD_MS = 160;
 /** Schütteln aus der App klappert höchstens so lange ohne end */
@@ -86,7 +88,7 @@ const APP_SHAKE_MAX_MS = 6000;
 export const mid = (r: DOMRect): Pt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 /** Wo der Becher steht (Bildmitte des Bechers im Knopf) */
 export function cupPt(): Pt {
-  const c = document.querySelector('#me .pacup .pcupi') ?? document.querySelector('#me .pacup');
+  const c = document.querySelector(`${CUP} .pcupi`) ?? document.querySelector(CUP);
   return c ? mid(c.getBoundingClientRect()) : { x: innerWidth / 2, y: innerHeight - 60 };
 }
 
@@ -267,7 +269,7 @@ export function throwCup(v: View, fl: PaFling): void {
   // Ein start aus der App gehört zu diesem Wurf, sein end wirft nicht noch einmal
   APP_SHAKE.armed = -1;
   if (no) {
-    noteTap(a.type, [`#me [data-act="${a.type}"]`]);
+    noteTap(a.type, [`:is(#me, #center) [data-act="${a.type}"]`]);
     showReject(no, a.type);
     shakeFree();
     return;
@@ -288,7 +290,7 @@ const cupReady = (v: View | null): v is View => {
 
 function onDown(e: PointerEvent): void {
   if (!e.isPrimary || e.button !== 0 || frameOpen()) return;
-  const cup = e.target instanceof Element ? e.target.closest<HTMLElement>('#me .pacup') : null;
+  const cup = e.target instanceof Element ? e.target.closest<HTMLElement>(CUP) : null;
   const v = App.view;
   if (!cup || cup.getAttribute('aria-disabled') === 'true' || !cupReady(v)) return;
   HOLD.id = e.pointerId;

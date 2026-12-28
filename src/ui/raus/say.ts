@@ -15,6 +15,7 @@ import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
+import { raWackeln } from './fx';
 import { RA_MAX_MS } from './logic';
 
 const ich = (id: string): boolean => id === App.me;
@@ -82,8 +83,10 @@ const heim = (v: View, id: string, n: number): string =>
  */
 export function raKlang(c: LevelCtx, e: LogEntry): void {
   if (sofort(c)) return;
-  if (e.k === 'rashake' && !ich(e.p)) sfx('dicecup');
-  else if (e.k === 'raroll') spaeter(c, start(c, e), () => sfx('dice'));
+  if (e.k === 'rashake' && !ich(e.p)) {
+    raWackeln();
+    sfx('dicecup');
+  } else if (e.k === 'raroll') spaeter(c, start(c, e), () => sfx('dice'));
   else if (e.k === 'ramove') {
     const ab = start(c, e);
     const felder = lauf(e) / RA_SHOW.step;
