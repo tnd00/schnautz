@@ -15,12 +15,14 @@ import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
+import { RA_MAX_MS } from './logic';
 
 const ich = (id: string): boolean => id === App.me;
 
+/** Vorgespult oder nach einem Funkloch zu viel auf einmal: Nichts wartet und nichts klingt, der Stand ist schon da */
+const sofort = (c: LevelCtx): boolean => ffwdInLog(c.v.log) || raShowMs(c.fresh) > RA_MAX_MS;
 /** Wann im Schub dieser Eintrag beginnt: Davor rollen noch Würfel und laufen Figuren */
-const start = (c: LevelCtx, e: LogEntry): number =>
-  ffwdInLog(c.v.log) ? 0 : raShowMs(c.fresh.filter((x) => x.n < e.n));
+const start = (c: LevelCtx, e: LogEntry): number => (sofort(c) ? 0 : raShowMs(c.fresh.filter((x) => x.n < e.n)));
 /** So lange läuft die Figur, bis sie jemanden rauswirft oder im Ziel steht */
 const lauf = (e: Extract<LogEntry, { k: 'ramove' }>): number => raShowMs([e]) - (e.to ? RA_SHOW.kick : 0);
 
@@ -28,10 +30,14 @@ const lauf = (e: Extract<LogEntry, { k: 'ramove' }>): number => raShowMs([e]) - 
 function melde(c: LevelCtx, e: LogEntry, ms: number, m: Msg): void {
   const cue = cueOf(e, c);
   if (!cue) return;
+  if (cue.level !== 'big') return emit(cue, { ...m, delay: 60 + ms });
+  spaeter(c, ms, () => emit(cue, m));
+}
+/** Nur, wenn dann noch dieselbe Partie läuft */
+function spaeter(c: LevelCtx, ms: number, los: () => void): void {
+  if (!ms) return los();
   const { code } = App;
-  const { games } = c.v;
-  if (cue.level !== 'big' || !ms) return emit(cue, { ...m, delay: 60 + ms });
-  setTimeout(() => App.code === code && App.view?.games === games && emit(cue, m), ms);
+  setTimeout(() => App.code === code && App.view?.games === c.v.games && los(), ms);
 }
 
 function wurfspruch(v: View, e: Extract<LogEntry, { k: 'ramove' }>): string {
@@ -51,9 +57,9 @@ export function raSays(c: LevelCtx, e: LogEntry): void {
     case 'raopen':
       return melde(c, e, ab, e.first ? { pid: e.first, ...RA_SAY.begins } : { text: RA_SAY.tied });
     case 'raroll':
-      return melde(c, e, ab + RA_SHOW.roll, { pid: e.p, ...RA_SAY.nothing });
+      return melde(c, e, sofort(c) ? 0 : ab + RA_SHOW.roll, { pid: e.p, ...RA_SAY.nothing });
     case 'ramove': {
-      const ms = ab + (ffwdInLog(v.log) ? 0 : lauf(e));
+      const ms = sofort(c) ? 0 : ab + lauf(e);
       if (!e.to) return melde(c, e, ms, { pid: e.p, ...RA_SAY.home, taunt: heim(v, e.p, e.n) });
       const text = RA_SAY.kicks(ich(e.p) ? null : nameOf(v, e.p), ich(e.to) ? null : nameOf(v, e.to));
       return melde(c, e, ms, {
@@ -75,13 +81,12 @@ const heim = (v: View, id: string, n: number): string =>
  * (Schritte, Rauswurf, Tor)
  */
 export function raKlang(c: LevelCtx, e: LogEntry): void {
-  if (ffwdInLog(c.v.log)) return;
-  const spaeter = (ms: number, los: () => void): void => void (ms ? setTimeout(los, ms) : los());
+  if (sofort(c)) return;
   if (e.k === 'rashake' && !ich(e.p)) sfx('dicecup');
-  else if (e.k === 'raroll') spaeter(start(c, e), () => sfx('dice'));
+  else if (e.k === 'raroll') spaeter(c, start(c, e), () => sfx('dice'));
   else if (e.k === 'ramove') {
     const ab = start(c, e);
     const felder = lauf(e) / RA_SHOW.step;
-    for (let i = 1; i <= felder; i++) spaeter(ab + i * RA_SHOW.step, () => sfx('diceplace', 0.7));
+    for (let i = 1; i <= felder; i++) spaeter(c, ab + i * RA_SHOW.step, () => sfx('diceplace', 0.7));
   }
 }

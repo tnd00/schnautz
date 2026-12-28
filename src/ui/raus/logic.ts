@@ -13,6 +13,9 @@ import { turnId } from '../helpers';
 export const RA_ZEICHEN = ['stern', 'herz', 'blitz', 'mond', 'tropfen', 'dreieck', 'quadrat', 'plus'] as const;
 export const zeichenOf = (S: RaState, id: string): (typeof RA_ZEICHEN)[number] => RA_ZEICHEN[S.ids.indexOf(id)];
 
+/** Länger zeigt niemand etwas nach (Grenze eines Kinos, v1.md). Kommt mehr auf einmal, etwa nach einem Funkloch, steht der Stand gleich da */
+export const RA_MAX_MS = 12_000;
+
 export const ringOf = (S: RaState): number => S.ids.length * S.L;
 /** Feld im Ring, von meinem Tor aus gezählt */
 export const gedreht = (S: RaState, feld: number): number => raGedreht(S, App.me, feld);
