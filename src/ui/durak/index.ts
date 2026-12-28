@@ -1,8 +1,11 @@
 /*
  * Stück Durak-Tisch (Platz im Einstiegsstück, 2.35): lädt nach wie der von Spicker (../cabo/index.ts) und trägt
  * Oberfläche und KI ein. Spiellogik (src/game/durak.ts) und Ansicht bleiben im Einstieg. Der Tisch steht in
- * ../render/durak.ts, das Tisch-CSS weiter im Haupt-CSS.
+ * ../render/durak.ts. Das Tisch-CSS kommt seit 2.41 mit diesem Stück, was auch andere Spiele brauchen, steht in
+ * src/styles/shared.css.
  */
+import '../../styles/durak.css';
+import '../../styles/table/sticker-durak.css';
 import { botDurak } from '../../bots/durak';
 import { registerBot } from '../../bots/lazy';
 import { planOf } from '../ceremony-plan';

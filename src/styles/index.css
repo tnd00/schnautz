@@ -14,8 +14,7 @@
 @import './table/fit-shithead.css';
 @import './table/fit-schnautz.css';
 @import './lobby.css';
-@import './durak.css';
-@import './cabo.css';
+@import './shared.css';
 @import './status.css';
 @import './result.css';
 @import './a11y.css';
@@ -25,6 +24,5 @@
 @import './table/cards-vinyl.css';
 @import './table/look-sticker.css';
 @import './table/sticker-shithead.css';
-@import './table/sticker-durak.css';
-@import './table/sticker-cabo.css';
+@import './table/sticker-shared.css';
 @import './table/sticker-schnautz.css';

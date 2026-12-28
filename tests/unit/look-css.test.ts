@@ -232,9 +232,15 @@ describe('Token-Blöcke', () => {
   it('Sticker und Vinyl stehen am Ende des Haupt-CSS, Legacy und Dunkel werden nachgeladen', () => {
     const imports = [...read('index.css').matchAll(/@import\s+'([^']+)'/g)].map((m) => m[1]);
     const tail = ['./table/tokens-sticker.css', './table/cards-vinyl.css', './table/look-sticker.css'];
-    expect(imports.slice(-7, -4)).toEqual(tail);
-    // Reihenfolge wie im früheren Stück looks/sticker.css
-    expect(imports.slice(-4)).toEqual(['shithead', 'durak', 'cabo', 'schnautz'].map((g) => `./table/sticker-${g}.css`));
+    expect(imports.slice(-6, -3)).toEqual(tail);
+    // Reihenfolge wie im früheren Stück looks/sticker.css, Durak und Spicker laden seit 2.41 mit ihrem Tisch
+    expect(imports.slice(-3)).toEqual(['shithead', 'shared', 'schnautz'].map((g) => `./table/sticker-${g}.css`));
+    for (const g of ['durak', 'cabo']) {
+      const own = [`${g}.css`, `table/sticker-${g}.css`];
+      expect(imports.filter((i) => own.includes(i.slice(2)))).toEqual([]);
+      const chunk = fs.readFileSync(new URL(`../../src/ui/${g}/index.ts`, import.meta.url), 'utf8');
+      for (const f of own) expect(chunk).toContain(`import '../../styles/${f}';`);
+    }
     expect(imports.some((i) => /tokens(?:-dark)?\.css|looks\//.test(i))).toBe(false);
     expect(read('looks/legacy.css')).toContain("@import '../table/tokens.css';");
     expect(read('looks/dark.css')).toContain("@import '../table/tokens-dark.css';");
