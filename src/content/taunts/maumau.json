@@ -44,16 +44,6 @@
       "Bube raus und Wunsch dabei, {what} für {name}, eins, zwei, drei.",
       "{name} wünscht sich {what}. Du dir vermutlich etwas anderes."
     ],
-    "mmPullSelf": [
-      "Ziehen, ziehen, ziehen. Der Stapel kennt dich inzwischen beim Namen.",
-      "Drei Karten später und immer noch nichts. Bleib dran!",
-      "Du sammelst. Schade, dass es dafür nichts gibt."
-    ],
-    "mmPullOther": [
-      "{name} zieht und zieht. Irgendwann muss doch was passen.",
-      "Wieder eine Karte für {name}. Das wird ein schöner Fächer.",
-      "{name} und der Stapel, eine Liebesgeschichte."
-    ],
     "mmMauSelf": [
       "Mau! Jetzt gucken alle auf deine Karte.",
       "Noch eine. Ganz ruhig bleiben, die riechen das 👀",

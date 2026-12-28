@@ -58,11 +58,13 @@ it('kein Platzhalter bleibt leer', () => {
     ['p1', 1, 'h'],
     ['p1', 1, null],
     ['p1', 3, null],
+    // Hinten liegen mehrere gleichauf
+    [null, 1, 'p1'],
   ] as const) {
     st.players[1].stats = { ...st.players[1].stats, romme: { lost } } as (typeof st.players)[1]['stats'];
     ro(st).sum = { h: reign === 'h' ? 90 : 10, p1: reign === 'p1' ? 90 : 10 };
     st.winner = w;
-    st.log.push({ n: ++st.n, k: 'roend', p: reign, ...(w ? { w } : {}) } as LogEntry);
+    st.log.push({ n: ++st.n, k: 'roend', ...(reign ? { p: reign } : {}), ...(w ? { w } : {}) } as LogEntry);
     roSheet(seh());
   }
   // Die Zeremonie (ceremony.ts) gibt Namen und Zahl der Male mit
@@ -83,8 +85,8 @@ it('kein Platzhalter bleibt leer', () => {
           if (((d ?? {}) as TauntData as Record<string, unknown>)[was] == null) leer.push(`${topf}: ${s}`);
     }
   expect(leer).toEqual([]);
-  // Alle anderen Töpfe kamen vor, sonst prüfte der Test sie nicht. roWinOther holt bisher niemand
-  expect(Object.keys(de.screen).filter((t) => !holt.has(t))).toEqual(['roWinOther']);
+  // Alle Töpfe kamen vor, sonst prüfte der Test sie nicht
+  expect(Object.keys(de.screen).filter((t) => !holt.has(t))).toEqual([]);
 });
 
 it('der Joker im letzten Zug der Runde kommt ohne Spruch, sonst läge er auf dem Blatt', () => {

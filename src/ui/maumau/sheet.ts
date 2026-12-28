@@ -78,7 +78,9 @@ export function mmSheet(v: View): Sheet | null {
         ? { text: taunt('mmWinSelf', null, seed), good: true }
         : lose
           ? { text: taunt(pot, { name, n: times }, seed), good: false }
-          : null,
+          : win
+            ? { text: taunt('mmWinOther', { name: nameOf(v, win) }, seed), good: false }
+            : null,
     next: 'game',
   };
 }

@@ -67,16 +67,6 @@
       "Luck? Skill? Nobody saw what happened under the cup.",
       "You win. Please don't blind anyone with that grin 😎",
       "Not a single lid left. Suspicious, but it counts."
-    ],
-    "scWinOther": [
-      "{name} wins. Lids are for the rest of us, apparently.",
-      "Crown for {name}. The lids stay here.",
-      "{name} has no lids left. Just the widest grin.",
-      "Victory for {name}. Did anyone check that cup? 🧐",
-      "{name} wins and barely helped tidy up. Typical.",
-      "Today {name} rolls better. Tomorrow we'll talk again.",
-      "{name} takes the win. Rematch, right now.",
-      "The ones like {name}. They barely know the rest of us 🎲"
     ]
   },
   "bot": {

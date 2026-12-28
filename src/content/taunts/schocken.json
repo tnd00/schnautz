@@ -67,16 +67,6 @@
       "Glück? Können? Unter dem Becher hat es keiner gesehen.",
       "Du gewinnst. Bitte beim Grinsen niemanden blenden 😎",
       "Kein Deckel mehr da. Verdächtig, aber gültig."
-    ],
-    "scWinOther": [
-      "{name} gewinnt. Deckel sind wohl nur was für uns andere.",
-      "Krone für {name}. Die Deckel bleiben hier.",
-      "{name} hat keinen Deckel mehr. Dafür das breiteste Grinsen.",
-      "Sieg für {name}. Wer hat eigentlich den Becher geprüft? 🧐",
-      "{name} gewinnt und hat dabei kaum aufgeräumt. Typisch.",
-      "Heute wirft {name} besser. Morgen reden wir weiter.",
-      "{name} holt den Sieg. Revanche, sofort.",
-      "Die Einsen mögen {name}. Uns kennen sie nur flüchtig 🎲"
     ]
   },
   "bot": {

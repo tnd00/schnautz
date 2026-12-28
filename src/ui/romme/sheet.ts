@@ -77,7 +77,9 @@ export function roSheet(v: View): Sheet | null {
         ? { text: taunt('roWinSelf', null, seed), good: true }
         : lose
           ? { text: taunt(pot, { name, n: times }, seed), good: false }
-          : null,
+          : win
+            ? { text: taunt('roWinOther', { name: nameOf(v, win) }, seed), good: false }
+            : null,
     bets: '',
     rows,
     next: 'game',

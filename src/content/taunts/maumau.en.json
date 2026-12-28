@@ -44,16 +44,6 @@
       "Jack jumps in and who's to blame? {name} says {what}, that's the game.",
       "{name} calls {what}. You were probably hoping for something else."
     ],
-    "mmPullSelf": [
-      "Drawing again. The deck knows you by name now.",
-      "Three cards later and still nothing. Hang in there!",
-      "You're collecting. Shame there's no prize for it."
-    ],
-    "mmPullOther": [
-      "{name} draws and draws. Something has to fit eventually.",
-      "Another card for {name}. That fan is coming along nicely.",
-      "{name} and the deck, a love story."
-    ],
     "mmMauSelf": [
       "Last card! Now everyone's staring at it.",
       "One to go. Stay calm, they can smell it 👀",
