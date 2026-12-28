@@ -53,7 +53,8 @@ import { gzipSync } from 'node:zlib';
 // Freigabe des Users vom 23.12.2026 ausgeschöpft
 // 27.12.2026: Seit Tisch und KI von Durak nachladen, sind 183,1 kB belegt, mit der nachgeladenen Legende 179 kB
 // 28.12.2026: CSS von Durak und Spicker lädt mit ihrem Tisch, Haupt-CSS 41,1 kB belegt. Grenze gesenkt, knapp darüber
-const LIMITS = { js: 190, css: 42, legacy: 4 };
+// 28.12.2026: Die Lobby lädt nach, 177,6 kB und Haupt-CSS 36,2 kB belegt. Grenzen gesenkt, knapp darüber
+const LIMITS = { js: 179, css: 37, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');
