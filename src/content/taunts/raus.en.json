@@ -1,0 +1,134 @@
+{
+  "screen": {
+    "raWurfSelf": [
+      "Bye! {name} gets to start all over.",
+      "That spot was taken. Was.",
+      "{name} is out. You look so innocent.",
+      "A quick knock and {name} is out the door.",
+      "Nothing personal. Okay, a little.",
+      "Clear road! {name} was happy to move."
+    ],
+    "raWurfMe": [
+      "{name} kicks you out. Remember that face.",
+      "Back to the start. You know the view.",
+      "Kicked out! And {name} is grinning.",
+      "You looked so good there. Too good for {name}.",
+      "All that walking for nothing. At least you got some air.",
+      "{name} needed exactly your spot. Of course."
+    ],
+    "raWurfOther": [
+      "{name} is out. Everyone looks sad for a second.",
+      "And another free spot. Thanks, {name}!",
+      "{name} heads home again. Must have forgotten something.",
+      "Kicked out! {name} takes it well. Almost.",
+      "{name} was in the way. Not anymore."
+    ],
+    "raTuerSelf": [
+      "So close! {name} won't talk to you today.",
+      "{name} already had the key out.",
+      "Caught right at the door. Ice cold."
+    ],
+    "raTuerMe": [
+      "Just a few more spaces. {name} said no.",
+      "You could see the couch. So could {name}.",
+      "Almost home is not home."
+    ],
+    "raTuerOther": [
+      "{name} was almost home. Almost.",
+      "Right at the door! {name} needs a moment.",
+      "{name} already had the shoes off."
+    ],
+    "raRacheSelf": [
+      "Revenge! {name} saw it coming. Hopefully.",
+      "Now you're even. Or just getting started.",
+      "That took less than a round. Nicely petty."
+    ],
+    "raRacheMe": [
+      "{name} never forgets. Now neither do you.",
+      "Payback, with love from {name}.",
+      "You started it. At least {name} says so."
+    ],
+    "raRacheOther": [
+      "Revenge! {name} could have known.",
+      "An eye for an eye, {name} out the door.",
+      "{name} gets it back. With interest."
+    ],
+    "raDoppelSelf": [
+      "Two in one turn! You're really cleaning up.",
+      "Anyone else? You're on a roll.",
+      "Double kick. You can make new friends tomorrow."
+    ],
+    "raDoppelOther": [
+      "{name} kicks out two at once. Please keep your distance.",
+      "Two at once! {name} owns the place today.",
+      "{name} sweeps the whole street. Thoroughly."
+    ],
+    "raHeimSelf": ["Home! Nobody can touch you there.", "Door shut, feet up.", "One piece is done for the day."],
+    "raHeimOther": [
+      "{name} brings one home. This is getting serious.",
+      "The lights are on at {name}'s place.",
+      "One of {name}'s is safe now. What a pity."
+    ],
+    "raLoserSelf": [
+      "You're the Homebody. At least it was warm.",
+      "Barely left the house. Fresh air is overrated.",
+      "Last place! Your pieces know every corner at home.",
+      "Others run, you live here.",
+      "Homebody! The six must have been on vacation.",
+      "Your pieces say hi. From way back.",
+      "You took it easy. Very easy.",
+      "There's no place like home. Right?"
+    ],
+    "raLoserOther": [
+      "{name} is the Homebody. Quiet please, people live here.",
+      "{name} barely made it out the door.",
+      "Last place for {name}. The slippers are ready.",
+      "{name} watched the house. It's still there.",
+      "Homebody! {name} is ordering pizza.",
+      "{name} wanted to go. The die didn't.",
+      "Everyone's out, except {name}.",
+      "{name}'s pieces stood in line. Indoors."
+    ],
+    "raLoserAgain": [
+      "Homebody again! {name} should start paying rent.",
+      "{name} stays in. Again.",
+      "{name} again. That couch has a dent.",
+      "{name} and those four walls, a love story."
+    ],
+    "raWinSelf": [
+      "Everyone's home! The others are still looking for the way.",
+      "You win! And only risked a few friendships.",
+      "Door shut, crown on 👑",
+      "You're there. The others can stop now.",
+      "First place! Some walk, some fly.",
+      "Clean run. Clean kicks.",
+      "All your pieces are home. All the excuses are theirs.",
+      "The house is full and the crown fits."
+    ],
+    "raWinOther": [
+      "{name} is all home. And you?",
+      "{name} wins. Act surprised.",
+      "{name} shuts the door. From the inside.",
+      "The crown goes to {name}. Complaints go to the die.",
+      "{name} got everyone home and annoyed all of you.",
+      "It's over! {name} waves from the window 👋",
+      "{name} is done. So are everyone's nerves.",
+      "All pieces home. {name} must have taken a cab."
+    ]
+  },
+  "bot": {
+    "raWurf": ["Oops. Was someone there?", "I needed that spot. For work.", "Out you go! It's just statistics."],
+    "raGeworfen": ["I was there first!", "I'll remember that. Until I restart.", "Fine. I like walking."],
+    "raTuer": ["Right at the door. Even I feel bad. Briefly.", "Almost made it! Me, I mean."],
+    "raRache": ["Even. For now.", "I never forget. I have storage."],
+    "raHeim": ["One is home. Lights are on.", "I'm in! Please don't ring."],
+    "raWin": ["Everyone's home. I'll lock up 👑", "I win. That was math, not meanness.", "Last one home? Not me."],
+    "raLose": ["Homebody? I call it remote work.", "My pieces were grounded.", "The die and I will talk later."],
+    "mockRaWurf": ["Have a nice trip!", "Enjoy the journey. Again 😂", "Back to the start. You know the way."],
+    "mockRaLose": [
+      "Nice and warm in there?",
+      "I'll bring you something. From outside.",
+      "Slippers in your size are on the way."
+    ]
+  }
+}
