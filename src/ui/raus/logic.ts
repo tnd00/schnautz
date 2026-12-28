@@ -98,6 +98,15 @@ export const RF = {
   luft: new Set<string>(),
   /** Augen, die der Würfel zeigt, solange er noch nicht liegt */
   augen: 0,
+  /** Wer würfelt oder zieht und wo alle vorher standen: Bis zum Ende verrät niemand den Ausgang */
+  wer: null as string | null,
+  vor: {} as RaState['P'],
   plan: null as Ablauf | null,
 };
 export const laeuft = (): boolean => RF.bis > Date.now();
+/** Was der Tisch zeigt, solange etwas läuft: Dran bleibt, wer gewürfelt hat, und keine Uhr */
+export const gezeigt = (v: View): View =>
+  laeuft() ? { ...v, turn: v.players.findIndex((p) => p.id === RF.wer), clock: null } : v;
+/** Schritte einer Figur, solange etwas läuft noch die von vorher */
+export const steht = (S: RaState, id: string, i: number): number =>
+  (laeuft() ? RF.vor[id]?.[i] : undefined) ?? S.P[id][i];

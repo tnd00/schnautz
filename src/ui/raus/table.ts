@@ -24,7 +24,7 @@ import { endMain, turnMain, type Status } from '../status';
 import type { NewTable } from '../table/spec';
 import { raLegen } from './legen';
 import { wurf, zug } from './input';
-import { figId, gedreht, laeuft, ortOf, RF, ringOf, waehlt, wegOf, zeichenOf, zuege } from './logic';
+import { figId, gedreht, gezeigt, laeuft, ortOf, RF, ringOf, steht, waehlt, wegOf, zeichenOf, zuege } from './logic';
 import type { CenterModel, MeModel, MeOut, SeatModel, TagModel } from '../table/types';
 
 export const plays = (v: View, id: string): boolean => !!raOf(v)?.P[id];
@@ -37,7 +37,7 @@ export const where = (S: RaState, x: number): string =>
 /** Was für mich gerade ansteht */
 export function note(v: View): string {
   const S = raOf(v);
-  if (!S || v.phase !== 'play' || turnId(v) !== App.me) return '';
+  if (!S || v.phase !== 'play' || laeuft() || turnId(v) !== App.me) return '';
   if (S.s) return RA_LINE.open;
   if (S.pick) return raMoves(S, raRules(v), App.me, S.d).length === 1 ? RA_LINE.only : RA_LINE.pick;
   return S.left > 1 || S.mid ? RA_LINE.tries(S.left) : RA_LINE.roll;
@@ -71,7 +71,7 @@ export function seatSay(v: View, p: Player): string {
   return [
     p.bot && p.id !== App.me ? RA_UI.ai : '',
     !late(v) && reignOf(v)?.win === p.id ? TABLE.crown : '',
-    ...S.P[p.id].map((x, i) => RA_UI.fig(i + 1, where(S, x))),
+    ...S.P[p.id].map((_, i) => RA_UI.fig(i + 1, where(S, steht(S, p.id, i)))),
     t?.title || t?.text || '',
   ]
     .filter(Boolean)
@@ -113,7 +113,8 @@ function figur(v: View, S: RaState, id: string, i: number): string {
   const opfer = !laeuft() && zuege(v).some((m) => m.to === id && m.j === i);
   const cls = ['rafig', RF.luft.has(fid) ? 'luft' : '', opfer ? 'opfer' : '', x < 0 ? '' : lage(S, ortOf(S, id, i, x))];
   const ich = id === App.me;
-  const was = ich ? RA_UI.mine(i + 1, where(S, x)) : RA_UI.other(nameOf(v, id), i + 1, where(S, x));
+  const wo = where(S, steht(S, id, i));
+  const was = ich ? RA_UI.mine(i + 1, wo) : RA_UI.other(nameOf(v, id), i + 1, wo);
   const kopf = (extra: string): string =>
     `class="${[...cls, extra].filter(Boolean).join(' ')}" data-fig="${esc(fid)}"${farbe(S, id)}`;
   if (!ich || !waehlt(v) || laeuft())
@@ -181,7 +182,7 @@ function felder(v: View, S: RaState): string {
 function becher(v: View, S: RaState): string {
   const { no } = wurf(v);
   const d = laeuft() ? RF.augen : S.d;
-  const meins = v.phase === 'play' && turnId(v) === App.me && plays(v, App.me);
+  const meins = v.phase === 'play' && turnId(gezeigt(v)) === App.me && plays(v, App.me);
   const say = `${RA_UI.roll}. ${RA_UI.die(d)}`;
   const inhalt = `${cupSvg()}<span class="pdie rawurf${d ? '' : ' blank'}" data-n="${d}">${pipsHTML(d)}</span>`;
   if (!meins) return `<div class="rabecher" role="img" aria-label="${esc(RA_UI.die(d))}">${inhalt}</div>`;
@@ -218,9 +219,9 @@ function me(v: View): MeModel | MeOut | null {
     rows: warte(v, S, App.me, ' meine'),
     // Kein Knopf „Würfeln“: Der Becher auf dem Brett ist der Tipp-Weg
     bar: null,
-    st: v.phase === 'play' && turnId(v) === App.me ? ['turn'] : [],
+    st: v.phase === 'play' && turnId(gezeigt(v)) === App.me ? ['turn'] : [],
     cls: ['shme', 'rame'],
-    say: seatSay(v, p),
+    say: seatSay(gezeigt(v), p),
   };
 }
 
@@ -238,7 +239,8 @@ export function raStatus(v: View): Status {
     tone: own ? 'turn' : 'calm',
   };
   let quick = !plays(v, App.me) && onlyBotsPlaying(v) ? botsOnlyHTML(v, true) : '';
-  const off = v.players.find((p) => p.id === cur && !p.online && !p.bot && !own);
+  // Läuft noch etwas, träfe „Für … spielen“ schon die nächste Person
+  const off = !laeuft() && v.players.find((p) => p.id === cur && !p.online && !p.bot && !own);
   if (off) {
     const nm = esc(off.name);
     if (App.role === 'host' && !quick) {
@@ -252,6 +254,7 @@ export function raStatus(v: View): Status {
 export const raSpecBase: Omit<NewTable, 'status' | 'sheet'> = {
   badge: false,
   actor: (v) => (v.phase === 'play' ? turnId(v) : null),
+  held: (v) => (laeuft() ? gezeigt(v) : null),
   seat,
   center,
   me,

@@ -6,11 +6,12 @@ import { raShowMs } from '../../src/game/clock';
 import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import '../../src/ui/raus/index';
-import { App } from '../../src/ui/app';
+import { App, watch } from '../../src/ui/app';
 import { raReset, raSync } from '../../src/ui/raus/fx';
 import { ablauf, RF } from '../../src/ui/raus/logic';
-import { raSpecBase } from '../../src/ui/raus/table';
-import { ra, stell, tisch, wirf, zieh } from './raus-tisch';
+import type { MeModel } from '../../src/ui/table/types';
+import { note, raSpecBase, raStatus } from '../../src/ui/raus/table';
+import { dran, ra, stell, tisch, wirf, zieh } from './raus-tisch';
 
 const sicht = (st: State, me = 'h'): View => {
   const v = viewFor(st, me);
@@ -117,6 +118,58 @@ describe('Ablauf', () => {
     expect(mitte(v2)).not.toMatch(/ (hin|kann)"/);
     vi.advanceTimersByTime(RA_SHOW.roll + 1);
     expect(mitte(v2)).toMatch(/ hin"/);
+  });
+
+  const ich = (v: View) => raSpecBase.me(v) as MeModel;
+  const platz = (v: View, id: string) =>
+    raSpecBase.seat(
+      v,
+      v.players.find((p) => p.id === id)!,
+    )!;
+
+  it('Wurf ohne Zug: Bis der Würfel liegt, nennt nichts die nächste Person', () => {
+    const st = tisch(2);
+    ra(st).left = 1;
+    const prev = sicht(st, 'p1');
+    const vorher = raStatus(prev).main;
+    wirf(st, 3);
+    expect(dran(st)).toBe('p1');
+    const v = sicht(st, 'p1');
+    raSync(prev, v, neu(prev, v));
+    const zu = raSpecBase.held!(v)!;
+    expect(zu.clock).toBeNull();
+    expect(raStatus(zu)).toMatchObject({ main: vorher, sub: '' });
+    expect(platz(zu, 'h')).toMatchObject({ st: ['turn'], tag: { kind: 'turn' } });
+    expect(note(v)).toBe('');
+    expect(ich(v).st).toEqual([]);
+    expect(mitte(v)).not.toContain('<button');
+    vi.advanceTimersByTime(RF.bis - Date.now() + 1);
+    expect(raSpecBase.held!(v)).toBeNull();
+    expect(raStatus(v).main).not.toBe(vorher);
+    expect(note(v)).not.toBe('');
+    expect(platz(v, 'h').st).toEqual([]);
+    expect(ich(v).st).toEqual(['turn']);
+  });
+
+  it('Vorleser hören das neue Feld erst, wenn die Figur dort steht', () => {
+    const { prev, v } = rauswurf();
+    const sagt = (x: View): string[] => [ich(x).say, platz(x, 'p1').say];
+    const vorher = sagt(prev);
+    raSync(prev, v, neu(prev, v));
+    expect([ich(v).say, platz(raSpecBase.held!(v)!, 'p1').say]).toEqual(vorher);
+    vi.advanceTimersByTime(RF.bis - Date.now() + 1);
+    const nachher = sagt(v);
+    expect(nachher[0]).not.toBe(vorher[0]);
+    expect(nachher[1]).not.toBe(vorher[1]);
+  });
+
+  it('zeichnet die App, hält das Web nichts zurück', () => {
+    const { prev, v } = rauswurf();
+    watch.scene = () => true;
+    raSync(prev, v, neu(prev, v));
+    delete watch.scene;
+    expect(RF.bis).toBe(0);
+    expect(raSpecBase.held!(v)).toBeNull();
   });
 
   it('eine Ansicht ohne Zug, etwa ein Chat, hält den laufenden Ablauf nicht an', () => {

@@ -8,6 +8,7 @@ import { raOf } from '../../game/raus';
 import { ffwdInLog } from '../../net/pace';
 import { App, watch } from '../app';
 import { reduceMotion } from '../dom';
+import { turnId } from '../helpers';
 import { layer } from '../pasch/cup';
 import { pipsHTML } from '../pasch/dice3d';
 import { render } from '../render/index';
@@ -46,6 +47,8 @@ export function raSync(prev: View | null, v: View, fresh: LogEntry[]): void {
   RF.plan = plan;
   RF.bis = Date.now() + plan.ms;
   RF.augen = alt.d;
+  RF.wer = turnId(prev);
+  RF.vor = alt.P;
   for (const f of plan.wege.keys()) RF.luft.add(f);
 }
 
