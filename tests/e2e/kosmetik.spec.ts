@@ -117,7 +117,7 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
   const calm = await guest(browser, errors, 'ruhig', { theme: 'dark', reduce: true });
   const app = await guest(browser, errors, 'app', { app: true });
   const guests = [sticker, legacy, calm, app];
-  const code = await hostTable(host, 'Tahna-Dötsch-Lan');
+  const code = await hostTable(host, 'Jörg-Kristoffers');
   const names = ['Bartholomäus-Kim', 'Wilhelmine-Luise', 'Maximiliane-Ann', 'Konstantinos-Pa'];
   await host.evaluate(() => {
     const s = window.__schnautz!;
@@ -301,7 +301,7 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
   const host = errors.watch(await hctx.newPage(), 'host');
   const sticker = await guest(browser, errors, 'sticker');
   const legacy = await guest(browser, errors, 'legacy', { w: 360, h: 640, look: 'legacy' });
-  const code = await hostTable(host, 'Tahna-Dötsch-Lan');
+  const code = await hostTable(host, 'Jörg-Kristoffers');
   await host.evaluate(() => {
     const s = window.__schnautz!;
     s.act(s.H.st!, s.App.me, { type: 'game', game: 'shithead' });
