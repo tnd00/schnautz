@@ -99,8 +99,8 @@ export function raKlang(c: LevelCtx, e: LogEntry): void {
     const ankunft = raAnkunft(e);
     for (let i = 1; i <= felder; i++) {
       const da = i === felder && ankunft;
-      if (!da) spaeter(c, ab + i * RA_SHOW.step, () => sfx(KLANG.schritt, KLANG.leise));
-      else if (!meldet(c, e)) spaeter(c, ab + i * RA_SHOW.step, () => sfx(da));
+      spaeter(c, ab + i * RA_SHOW.step, () => sfx(KLANG.schritt, KLANG.leise));
+      if (da && !meldet(c, e)) spaeter(c, ab + i * RA_SHOW.step, () => sfx(da));
     }
   }
 }
