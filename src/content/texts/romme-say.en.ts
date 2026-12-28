@@ -22,8 +22,8 @@ export const RO_UI = {
   out: "You're not playing this game.",
   notIn: 'not playing',
   ai: 'AI',
-  tag: { knock: 'knocks', out: 'went out', one: '1 card' },
-  meTag: { knock: 'knocked', out: 'went out', one: '1 card' },
+  tag: { knock: 'knocks', out: 'went out', one: 'last card' },
+  meTag: { knock: 'knocked', out: 'went out', one: 'last card' },
   opened: 'has laid down',
   points: pts,
   cards,
@@ -55,7 +55,7 @@ export const RO_LINE = {
   knocked: (name: string): string => `You knocked. If ${name} draws from the deck, it's yours.`,
   knocks: (name: string): string => `${name} knocks and wants that card.`,
   mayKnock: 'Want the discard? Then knock.',
-  over: "We're about to find out who's the Pack Mule.",
+  over: "We're about to find out who wins.",
   roundOver: (r: number): string => `Round ${r} is over.`,
 };
 
@@ -86,9 +86,6 @@ export const RO_SHEET = {
   next: (left: number): string => (left === 1 ? 'One more round.' : `${left} more rounds.`),
   loser: (name: string, me: boolean): string =>
     me ? `You're the ${LOSER_NAME.romme}!` : `${name} is the ${LOSER_NAME.romme}!`,
-  tied: "It's a tie for last place",
-  wins: (name: string, me: boolean, n: number): string => `${me ? 'You win' : `${name} wins`} with ${pts(n)}.`,
-  tie: "It's a tie for first, so the crown stays put.",
   core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
   short: (sum: number): string => `${sum} P`,
   count: (n: number): string => `${LOSER_NAME.romme} ${n === 1 ? 'once' : `${n} times`}`,

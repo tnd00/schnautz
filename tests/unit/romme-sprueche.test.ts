@@ -67,12 +67,11 @@ it('kein Platzhalter bleibt leer', () => {
     st.log.push({ n: ++st.n, k: 'roend', ...(reign ? { p: reign } : {}), ...(w ? { w } : {}) } as LogEntry);
     roSheet(seh());
   }
-  // Die Zeremonie (ceremony.ts) gibt Namen und Zahl der Male mit
-  const { self, other, again } = roPlan.taunts as Record<string, string>;
+  // Die Zeremonie (ceremony.ts) gibt den Namen mit
+  const { self, other } = roPlan.taunts;
   for (const [t, d] of [
     [self, null],
     [other, { name: 'P1' }],
-    [again, { name: 'P1', n: 3 }],
   ] as const)
     if (!holt.has(t)) holt.set(t, d);
 

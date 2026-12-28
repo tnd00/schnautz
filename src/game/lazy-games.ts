@@ -7,10 +7,16 @@
 import type { AbortSeat, ActResult, Action, Evening, GameKind, Player, Rng, State, Table, View } from './types';
 
 /** Spiele, die nachladen */
-export type LazyKind = Extract<GameKind, 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier' | 'glocke'>;
+export type LazyKind = Extract<GameKind, 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier' | 'glocke' | 'raus'>;
 
 export const isLazy = (g: GameKind): g is LazyKind =>
-  g === 'pasch' || g === 'schocken' || g === 'romme' || g === 'maumau' || g === 'gier' || g === 'glocke';
+  g === 'pasch' ||
+  g === 'schocken' ||
+  g === 'romme' ||
+  g === 'maumau' ||
+  g === 'gier' ||
+  g === 'glocke' ||
+  g === 'raus';
 
 /** Was ein nachgeladenes Spiel der Spiellogik liefert */
 export interface GameLogic {

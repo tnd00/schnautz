@@ -238,7 +238,7 @@ function build(v0: View): Built {
       leiste: bar(v, b),
       hinweis: note ? { text: note } : undefined,
       ergebnis: sheetOf(v0, b, sheet, {
-        kopf: v0.phase === 'end' ? (sheet?.key ? 'pokal' : 'karten') : sheet?.key === App.me ? 'kruemel' : 'pokal',
+        kopf: v0.phase === 'end' ? (sheet?.key ? 'pokal' : 'karten') : sheet?.key ? 'krone' : 'handschlag',
         zeile: (r) => (r.tone === 'lose' ? 'kruemel' : v0.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),
       }),
     },

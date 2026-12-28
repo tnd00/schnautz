@@ -34,6 +34,9 @@ jobs:
         if: ${{ !cancelled() }}
       - run: npm run format:check
         if: ${{ !cancelled() }}
+      # Dieselben Sätze im englischen Bau, die Sprache steht je Lauf fest
+      - run: npm run test:en
+        if: ${{ !cancelled() }}
 
   unit:
     name: Unit-Tests ${{ matrix.teil }}

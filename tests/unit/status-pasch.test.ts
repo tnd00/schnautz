@@ -174,14 +174,16 @@ describe('Statuszeile Pasch', () => {
     expect(statusFor(st, other).text).toBe(`${nameAt(st)} wirft an. | Wer die meisten Augen wirft, fängt an.`);
   });
 
-  it('Anwürfeln: nach dem ersten Wurf stehen die Summen bisher', () => {
+  it('Anwürfeln: nach dem ersten Wurf steht der höchste bisher', () => {
     const st = table(4, true);
     const first = st.players[st.turn];
     expect(act(st, first.id, { type: 'paroll' }, rngF(3))).toBeNull();
     const sum = st.pa!.s!.d[first.id].reduce((a, b) => a + b, 0);
     const watcher = ['h', 'a'].find((id) => id !== cur(st))!;
     const name = watcher === first.id ? 'Du' : `${first.bot ? 'KI ' : ''}${first.name}`;
-    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Beim Anwürfeln bisher ${name} mit ${sum}.`);
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(
+      `${name} ${name === 'Du' ? 'führst' : 'führt'} beim Anwürfeln mit ${sum}.`,
+    );
   });
 
   it('Anwürfeln gleichauf: nur die Besten werfen nochmal', () => {
@@ -209,9 +211,7 @@ describe('Statuszeile Pasch', () => {
       'Wurf 1 von 3 | Sag erst ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
     );
     expect(act(st, me, { type: 'pacall', f: 'chance' })).toBeNull();
-    expect(statusFor(st, me).text).toBe(
-      'Wurf 1 von 3 | Angesagt ist Chance. Halte, was dir gefällt. Dann wirf nochmal oder trag gleich ein Feld ein.',
-    );
+    expect(statusFor(st, me).text).toBe('Wurf 1 von 3 | Angesagt ist Chance. Halte, wirf nochmal oder trag ein.');
     const other = st.players.find((p) => p.id !== me && !p.bot)!.id;
     const who = st.players[st.turn];
     expect(statusFor(st, other).text).toBe(
@@ -255,7 +255,7 @@ describe('Statuszeile Pasch', () => {
     );
   });
 
-  it('Stechen: nach dem ersten Wurf stehen die Summen bisher', () => {
+  it('Stechen: nach dem ersten Wurf steht der höchste bisher', () => {
     const st = table();
     tieEnd(st);
     const first = st.players[st.turn];
@@ -263,8 +263,10 @@ describe('Statuszeile Pasch', () => {
     const sum = st.pa!.s!.d[first.id].reduce((a, b) => a + b, 0);
     const watcher = ['h', 'a'].find((id) => id !== cur(st))!;
     const name = watcher === first.id ? 'Du' : `${first.bot ? 'KI ' : ''}${first.name}`;
-    expect(statusFor(st, watcher).s.sub).toContain(`${name}</b> mit ${sum}`);
-    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Im Stechen bisher ${name} mit ${sum}.`);
+    expect(statusFor(st, watcher).s.sub).toContain(`${name}</b> ${name === 'Du' ? 'führst' : 'führt'} im Stechen`);
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(
+      `${name} ${name === 'Du' ? 'führst' : 'führt'} im Stechen mit ${sum}.`,
+    );
   });
 
   it('Stechen vorbei: während der Enthüllung alle Gleichen, danach der Sieger', () => {
@@ -276,7 +278,7 @@ describe('Statuszeile Pasch', () => {
     App.zerHide = st.winner!;
     const during = statusFor(st, 'h');
     expect(strip(during.s.main)).toBe('Stechen!');
-    expect(strip(during.s.sub)).toBe('Du, Anna und KI Bodo liegt gleichauf, die Würfel entscheiden.');
+    expect(strip(during.s.sub)).toBe('Gleichstand! Du, Anna und KI Bodo stecht.');
     App.zerHide = '';
     const after = statusFor(st, st.winner!);
     expect(after.text).toBe('Partie vorbei. | Du gewinnst das Stechen.');

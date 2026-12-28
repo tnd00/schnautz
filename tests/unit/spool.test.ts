@@ -76,6 +76,12 @@ describe('Zeitraffer im Dev-Menü', () => {
       expect(g.st.phase).toBe('over');
       expect(want === 'win' ? g.st.winner : g.st.reigns?.glocke?.lose).toBe('h');
     }
+    for (const want of ['win', 'lose'] as const) {
+      const r = ok(spool(table('raus', 3), 'h', 'end', want, 9));
+      expect(act(r.st, r.last!.pid, r.last!.a)).toBeNull();
+      expect(r.st.phase).toBe('over');
+      expect(want === 'win' ? r.st.winner : r.st.reigns?.raus?.lose).toBe('h');
+    }
     const end = ok(spool(table('schnautz', 2), 'h', 'end', 'win', 9));
     act(end.st, end.last!.pid, end.last!.a);
     expect(end.st.phase).toBe('over');

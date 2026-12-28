@@ -43,10 +43,11 @@ export type MmReject = Extract<RejectCode, `mm.${string}`>;
 /** Gründe von Gier, ebenso (gier.en.ts) */
 export type GiReject = Extract<RejectCode, `gi.${string}`>;
 export type GlReject = Extract<RejectCode, `gl.${string}`>;
+export type RaReject = Extract<RejectCode, `ra.${string}`>;
 /** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
 export type ShowReject = Extract<RejectCode, `show.${string}`>;
 export const REJECT_TEXT: Readonly<
-  Record<Exclude<RejectCode, RoReject | MmReject | GiReject | GlReject | ShowReject>, Tpl>
+  Record<Exclude<RejectCode, RoReject | MmReject | GiReject | GlReject | RaReject | ShowReject>, Tpl>
 > = {
   'any.unknown': 'Unknown action.',
   'any.notSeated': "You're not at this table.",
@@ -239,7 +240,7 @@ export const REJECT_TEXT: Readonly<
     return p && `First ${p} decides whether the cards stay.`;
   },
   'sz.knocked': 'Someone already knocked.',
-  'sz.knockEarly': "You can't knock until everyone's had a turn.",
+  'sz.knockEarly': "Knock once everyone's had a turn.",
   'sz.noPass': 'Passing is off at this table. Swap or knock.',
   'bet.closed': 'Betting only works during the game.',
   'bet.notDone': "You can bet once you're done.",

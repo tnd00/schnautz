@@ -12,6 +12,7 @@ import { paRollsOf } from '../game/clock';
 import { DK_MAX_ATTACK, PA_BONUS_AT, PA_ROLLS, PA_UPPER } from '../game/constants';
 import { unreachable } from '../game/games';
 import type { LogEntry, Table, View } from '../game/types';
+import { heroOf } from './ceremony-plan';
 
 export type Level = 'small' | 'mid' | 'big';
 
@@ -108,6 +109,7 @@ function ownTimeout(e: LogEntry, c: LevelCtx): Cue {
     case 'maumau':
     case 'gier':
     case 'glocke':
+    case 'raus':
       return BEAT;
     default:
       return unreachable(c.v.game);
@@ -131,6 +133,7 @@ function betCue(e: Extract<LogEntry, { k: 'shbet' }>, c: LevelCtx): Cue | null {
     case 'maumau':
     case 'gier':
     case 'glocke':
+    case 'raus':
       return null;
     default:
       return unreachable(c.v.game);
@@ -278,11 +281,14 @@ function paBonusBy(e: Extract<LogEntry, { k: 'pascore' }>, c: LevelCtx): boolean
 
 /** Partieende mit Zeremonie oder Unentschieden, nur beim Wechsel nach „over“. */
 function endCue(
-  e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' }>,
+  e: Extract<
+    LogEntry,
+    { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' }
+  >,
   c: LevelCtx,
 ): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
-  if (e.p) return BIG;
+  if (heroOf(e)) return BIG;
   // Shithead ohne Shithead zeigt heute nichts, Durak und Cabo melden das Unentschieden
   return e.k === 'shend' ? null : BEAT;
 }
@@ -296,7 +302,7 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
 function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
-  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend') =>
+  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend') =>
     c.fresh.some((x) => x.k === k);
   const rhyme = e.n % SAY.mmRhyme === 0;
   switch (e.k) {
@@ -501,6 +507,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'mmend':
     case 'giend':
     case 'glend':
+    case 'raend':
       return endCue(e, c);
     // Rommé: Bis zum Ablegen ist alles vorläufig und nur zu sehen. Ausmachen und Zählen kommen im selben Schub
     case 'rodeal':
@@ -598,6 +605,18 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return SMALL;
     case 'gllast':
       return BEAT;
+    // Rausschmiss: Würfel und Figuren sieht man. Gemeldet wird, wer rausfliegt, wer heimkommt und wer beginnt
+    case 'raroll':
+      return e.no && !e.left ? SMALL : BEAT;
+    case 'rashake':
+      return null;
+    case 'raopen':
+      return withTaunt(e.first ? MID : SMALL, !!e.first);
+    case 'ramove':
+      if (e.to) return withTaunt(e.to === c.me || (mine && e.rest! <= 6) ? BIG : MID, true);
+      return e.home && !ending('raend') ? withTaunt(SMALL, mine) : BEAT;
+    case 'rastop':
+      return MID;
     default: {
       // Der Compiler meldet jede fehlende Art. Eine unbekannte Art von einem neueren Gastgeber bleibt still
       const unknown: never = e;

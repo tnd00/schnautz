@@ -301,7 +301,7 @@ function build(v: View): Built {
     }),
     hinweis: note ? { text: note } : undefined,
     ergebnis: sheetOf(v, b, sheet, {
-      kopf: v.phase === 'end' ? 'karten' : sheet?.key === App.me ? 'esel' : sheet?.key ? 'pokal' : 'handschlag',
+      kopf: v.phase === 'end' ? 'karten' : sheet?.key ? 'krone' : 'handschlag',
       zeile: (r) => (r.tone === 'lose' ? 'esel' : v.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),
     }),
   });

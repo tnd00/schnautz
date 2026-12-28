@@ -40,7 +40,7 @@ registerUI('gier', {
   spec,
   effect: (c, e) => {
     giSays(c, e);
-    if (e.k === 'giend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e);
+    if (e.k === 'giend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.w) shitheadCeremony(c.v, e, c.seqd);
   },
   plan: giPlan,
   tap: giTap,

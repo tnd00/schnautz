@@ -118,7 +118,7 @@ export type RaLog =
       auto?: true;
       /** Im Ziel angekommen, so viele eigene sind jetzt dort */
       home?: number;
-    } & (RaHit | { to?: undefined }))
+    } & Partial<RaHit>)
   /** Notbremse: nach so vielen Runden wird gezählt */
   | { k: 'rastop'; r: number }
   /** Partieende wie `paend`: `p` gewinnt, `last` ist allein Letzter, `again`: Krone verteidigt. Bei geteiltem Platz fehlen sie */

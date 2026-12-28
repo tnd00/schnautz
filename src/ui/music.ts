@@ -25,7 +25,19 @@ import { $ } from './dom';
 import { prefs } from './prefs';
 import { type GameUI, lazyUI } from './game-ui';
 import { nextSwitch, where as at } from './playlist';
-import { audio, master, MUSIC_FAV, MUSIC_HALL, MUSIC_PAUSE, sfx, sfxCount, unlockAudio } from './sound';
+import {
+  audio,
+  master,
+  MUSIC_FAV,
+  MUSIC_HALL,
+  MUSIC_PAUSE,
+  onceRan,
+  revive,
+  sfx,
+  sfxCount,
+  unlockAudio,
+} from './sound';
+import { dlog } from './devlog';
 import { isApp } from './native';
 import { screenNow } from './screens';
 
@@ -46,6 +58,8 @@ const URL: Record<Piece, string> = {
   gier: tableGi,
   // shortcut: Schnautz leiht seine Musik, für Klingelstreich gab es noch keine Auswahl (dann auch in FAV)
   glocke: tableSz,
+  // shortcut: ebenso, bis der User ein Stück gewählt hat
+  raus: tableSz,
   trommel,
 };
 /** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
@@ -91,6 +105,7 @@ const LEN: Record<Piece, number> = {
   maumau: 56.47161,
   gier: 34.287891,
   glocke: 76.809206,
+  raus: 76.809206,
   trommel: 34.287891 / 4,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
@@ -280,6 +295,33 @@ const level = (t: Track): number =>
     ? 0
     : VOL[t] * (t === 'table' ? prefs().tableVol : prefs().musicVol) * (Date.now() < dimUntil ? DIM : 1);
 
+/** So oft wird nachgesehen, ob die Uhr noch läuft. Hilft ein Versuch nicht, verdoppelt sich der Abstand */
+const WATCH_MS = 4000;
+const WATCH_MAX = 60_000;
+let watching: ReturnType<typeof setTimeout> | undefined;
+/** Musik soll laufen, egal ob der Kontext gerade mitmacht. `want` ist dagegen leer, solange er nicht läuft */
+let due = false;
+
+/**
+ * App (N1): Den Stummschalter meldet iOS nicht, und nach ihm oder einem Anruf stand die Musik, bis jemand tippte.
+ * Solange sie laufen soll, wirft das hier den Kontext von selbst wieder an, je Prüfung höchstens einmal: wenn er
+ * unterbrochen ist und wenn er angeblich läuft, seine Uhr aber steht
+ */
+function watch(gap = WATCH_MS, last = -1): void {
+  if (watching || !due || !isApp()) return;
+  watching = setTimeout(() => {
+    watching = undefined;
+    const ac = onceRan();
+    if (!due || !ac) return;
+    const steht = ac.state !== 'running' || ac.currentTime === last;
+    // Erst die nächste Prüfung stellen, sonst setzt ein sync aus dem Versuch heraus den Abstand zurück
+    watch(steht ? Math.min(gap * 2, WATCH_MAX) : WATCH_MS, ac.currentTime);
+    if (!steht) return;
+    dlog('audio', `Musik steht (${ac.state}), neuer Versuch`);
+    revive();
+  }, gap);
+}
+
 /**
  * Lobby-Musik erst ab Lobby (Tisch eröffnet oder beigetreten), am Tisch die leise, auf der Startseite keine. Dazu Ton
  * an, das jeweilige Stück an und Tab sichtbar. Ausgang ist der Hauptregler, also gilt die Lautstärke mit.
@@ -306,7 +348,9 @@ export function sync(): void {
     READY.delete(k);
   }
   // W77: Pause der App blendet aus, fadeOut merkt die Stelle (POS)
-  want = ac && !App.muted && !document.hidden && !MUSIC_PAUSE.on ? track : '';
+  due = !!track && !App.muted && !document.hidden && !MUSIC_PAUSE.on;
+  want = ac && due ? track : '';
+  watch();
   // Tisch verlassen: Tischmusik sofort aus
   const leave = cur?.track === 'table' && want !== 'table';
   if (!want || !ac) return fadeOut(leave);

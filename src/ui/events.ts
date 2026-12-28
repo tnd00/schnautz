@@ -68,7 +68,7 @@ import { copyLink, setNet, setWait, shareLink, showScreen, updateTitle } from '.
 import { fitHand, grabRects } from './shithead/hand';
 import { shWhyTap } from './shithead/input';
 import { setSbBlock } from './soundboard';
-import { musicSync, renderSoundBtn, setSbVolume, sfx, unlockAudio } from './sound';
+import { musicSync, renderSoundBtn, restartAudio, setSbVolume, sfx, unlockAudio } from './sound';
 import {
   askJoin,
   initStart,
@@ -221,7 +221,7 @@ export function toggleSound(): void {
   renderEmotes();
   if (App.muted) ZER.stop?.();
   if (!App.muted) {
-    unlockAudio();
+    restartAudio();
     sfx('card');
   }
 }
@@ -381,6 +381,9 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'glhauls':
       doAct({ type: 'rules', rules: { gl: { hauls: Number(t.dataset.v) } } });
+      break;
+    case 'rafigs':
+      doAct({ type: 'rules', rules: { ra: { figs: Number(t.dataset.v) } } });
       break;
     case 'shu':
       shTap('u', i);
@@ -1249,6 +1252,10 @@ export function initEvents(): void {
     }
     if (t.dataset?.girule) {
       doAct({ type: 'rules', rules: { gi: { [t.dataset.girule]: t.checked } } });
+      return;
+    }
+    if (t.dataset?.rarule) {
+      doAct({ type: 'rules', rules: { ra: { [t.dataset.rarule]: t.checked } } });
       return;
     }
     if (t.dataset?.rule) doAct({ type: 'rules', rules: { [t.dataset.rule]: t.checked } });

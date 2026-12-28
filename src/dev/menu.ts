@@ -104,6 +104,10 @@ const JUMPS: Record<State['game'], Jump[]> = {
     { id: 'gl-win', label: 'Partie beenden, ich gewinne', goal: 'end', want: 'win' },
     { id: 'gl-lose', label: 'Partie beenden, ich werde Fußabtreter', goal: 'end', want: 'lose' },
   ],
+  raus: [
+    { id: 'ra-win', label: 'Partie beenden, ich gewinne', goal: 'end', want: 'win' },
+    { id: 'ra-lose', label: 'Partie beenden, ich werde Stubenhocker', goal: 'end', want: 'lose' },
+  ],
 };
 
 /** Effekt, Beschriftung und bei der Ansage die Stufe (`s`) */

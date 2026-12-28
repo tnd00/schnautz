@@ -13,6 +13,7 @@ import {
   DK_DECKS,
   GI_GOALS,
   GL_HAULS,
+  RA_FIGS,
   openTurnSecs,
   MM_ROUNDS,
   RO_ROUNDS,
@@ -85,6 +86,8 @@ export function turnSub(s: number, game: GameKind): string {
       return `Danach bist du satt, ${AFK3}`;
     case 'glocke':
       return `Danach drehst du von selbst um, ${AFK3}`;
+    case 'raus':
+      return `Danach würfelst und ziehst du von selbst, ${AFK3}`;
     default:
       return unreachable(game);
   }
@@ -100,7 +103,7 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal' | 'gl.hauls';
+      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal' | 'gl.hauls' | 'ra.figs';
       title: string;
       sub: string;
       value: number;
@@ -186,6 +189,15 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         def: DEFAULT_RULES.gl.hauls,
         options: GL_HAULS,
       };
+    case 'raus':
+      return {
+        key: 'ra.figs',
+        title: 'Figuren je Person',
+        sub: 'Mit mehr Figuren dauert es deutlich länger. Um Coins mindestens 3',
+        value: (r.ra ?? DEFAULT_RULES.ra).figs,
+        def: DEFAULT_RULES.ra.figs,
+        options: RA_FIGS,
+      };
     case 'shithead':
     case 'pasch':
       return null;
@@ -204,6 +216,7 @@ const PREFIX: Record<RuleDef['attr'], string> = {
   rorule: 'ro.',
   mmrule: 'mm.',
   girule: 'gi.',
+  rarule: 'ra.',
 };
 
 /** Die Zeilen des Bogens in seiner Reihenfolge: Zahl oder Auswahl des Spiels, Schalter, Zeit pro Zug */
@@ -243,6 +256,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
       text: d.sub,
       kind: 'toggle',
       value: d.on,
+      ...(d.lock ? { locked: d.lock } : {}),
     })),
     {
       key: 'turnSecs',
@@ -264,7 +278,8 @@ function resetOf(r: Rules, g: GameKind): Record<string, Value> {
     if (d && typeof d === 'object') {
       const now = (cur[k] ?? DEFAULT_RULES[k as keyof Rules]) as Record<string, unknown>;
       for (const [sk, sd] of Object.entries(d as unknown as Record<string, Value>))
-        if (now[sk] !== sd) out[`${k}.${sk}`] = sd;
+        // Um Coins fest, da gibt es nichts zurückzusetzen
+        if (now[sk] !== sd && !(r.stake && k === 'ra' && sk === 'zwang')) out[`${k}.${sk}`] = sd;
     } else if (cur[k] !== d) out[k] = d as Value;
   }
   return out;

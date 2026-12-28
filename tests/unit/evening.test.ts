@@ -268,6 +268,7 @@ describe('W33 Letzte je Spiel', () => {
           break;
         case 'maumau':
         case 'glocke':
+        case 'raus':
         case 'gier': {
           // Ein Gleichstand hinten hat keinen Hamster, keinen Krümel und keinen Fußabtreter
           const lose = st.reigns![game]!.lose;

@@ -3,6 +3,35 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.40.0",
+      "date": "2026-12-28",
+      "title": "Ehre, wem Ehre gebührt",
+      "groups": [
+        {
+          "h": "Am Ende der Partie",
+          "items": [
+            "Bei Gierschlund, Klingelstreich, Rommé und Mau-Mau steht jetzt groß da, wer gewonnen hat. Der letzte Platz behält seinen Titel und den Spott, nur kleiner.",
+            "Bei Durak und Shithead bleibt der Verlierer die Hauptperson. Hast du gewonnen, steht das jetzt trotzdem da.",
+            "Geht ihr bei Schnautz in derselben Runde unter, teilt ihr euch auch im Ergebnis den Platz."
+          ]
+        },
+        {
+          "h": "Spielshow",
+          "items": ["Nimmt der Gastgeber ein Spiel vom Rad, ist deine Stimme dafür wieder frei."]
+        },
+        {
+          "h": "Ton",
+          "items": [
+            "Bleibt die Musik in der App nach einem Anruf oder dem Stummschalter weg, versucht sie von selbst wieder anzulaufen. Schaltest du den Ton aus und wieder ein, fängt er ganz neu an."
+          ]
+        },
+        {
+          "h": "Aufgeräumt",
+          "items": ["Die Sätze über deiner Hand sind kürzer, auch zu acht und mit langen Namen."]
+        }
+      ]
+    },
+    {
       "v": "2.39.0",
       "date": "2026-12-28",
       "title": "Immer mit der Ruhe",

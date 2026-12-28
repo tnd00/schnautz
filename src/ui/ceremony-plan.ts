@@ -37,7 +37,15 @@ export const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 export const PA_STICH_MS = 1800;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend';
+export type EndKind =
+  'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend';
+
+/**
+ * Wen die Zeremonie zeigt. Bei Rommé, Mau-Mau, Gier und Klingelstreich geht es ums Gewinnen (User, 28.12.2026): `w` hat
+ * gewonnen, `p` ist der Letzte und steht nur im Blatt. Überall sonst steht die Hauptperson in `p`
+ */
+export const heroOf = (e: LogEntry): string | undefined =>
+  e.k === 'roend' || e.k === 'mmend' || e.k === 'giend' || e.k === 'glend' ? e.w : e.p;
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -187,6 +195,7 @@ export function planOf(game: GameKind): CeremonyPlan {
     case 'maumau':
     case 'gier':
     case 'glocke':
+    case 'raus':
       return needUI(game).plan;
     default:
       return unreachable(game);
@@ -196,6 +205,8 @@ export function planOf(game: GameKind): CeremonyPlan {
 /** Was der Gastgeber zusätzlich weiß: Vorspulen (`ffwdInLog`) und das Ergebnis für die Cabo-Zählshow */
 export interface RevealCtx {
   ffwd?: boolean;
+  /** Der Ablauf des Spiels (GameUI.show, Lüften und Zwischenbilder) lief an diesem Gerät schon, er zählt nicht noch einmal */
+  shown?: boolean;
   result?: Result | null;
 }
 
@@ -229,13 +240,14 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
       return seqMs + Math.max(late, show) + szSinkMs(entries) + ANN_IN_MS;
     }
     case 'scend':
-      return seqMs + late + scShowMs(entries, ffwd) + plan.leadMs;
+      return seqMs + late + (o.shown ? 0 : scShowMs(entries, ffwd)) + plan.leadMs;
     case 'roend':
     case 'mmend':
     case 'glend':
+    case 'raend':
       return seqMs + late + plan.leadMs;
     case 'giend':
-      return seqMs + late + giShowMs(entries) + plan.leadMs;
+      return seqMs + late + (o.shown ? 0 : giShowMs(entries)) + plan.leadMs;
     case 'paend':
       // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht
       return seqMs + late + (ffwd ? 0 : paStichMs(entries)) + plan.leadMs;

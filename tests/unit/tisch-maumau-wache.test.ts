@@ -292,7 +292,7 @@ describe('Mau-Mau am nativen Tisch', () => {
       const rot = <T>(m: Record<string, T>): Record<string, T> =>
         Object.fromEntries(ids.map((id) => [id, m[next(id)]]));
       const end = st.log.find((e) => e.k === 'mmend');
-      if (end?.k !== 'mmend' || !end.p) continue;
+      if (end?.k !== 'mmend' || !end.p || !end.w) continue;
       ende++;
       const lose = wer(end.p);
       /** Dieselbe Partie, nur dass alle das Ergebnis der nächsten Person haben */

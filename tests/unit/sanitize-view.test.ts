@@ -30,6 +30,7 @@ import { loadSignPics } from '../../src/ui/sign';
 import { mmSheet } from '../../src/ui/maumau/sheet';
 import { giSheet } from '../../src/ui/gier/sheet';
 import { glSheet } from '../../src/ui/glocke/sheet';
+import { raSheet } from '../../src/ui/raus/sheet';
 import { roSheet } from '../../src/ui/romme/sheet';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
@@ -50,6 +51,7 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   maumau: mmSheet,
   gier: giSheet,
   glocke: glSheet,
+  raus: raSheet,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);
@@ -102,18 +104,25 @@ function table(game: GameKind): State {
   return st;
 }
 
+/** Rausschmiss verwirft eine Ansicht mit falschen Feldern ganz (raus-einhaengen.test.ts), hier bleibt der Rest falsch */
+function poisonAll<T extends View | State>(x: T, name?: string): T {
+  const ra = structuredClone(x.ra);
+  const out = poison(structuredClone(x), '', name) as T;
+  return ra ? Object.assign(out, { ra }) : out;
+}
+
 function check(st: State): void {
-  const v = poison(structuredClone(viewFor(st, 'a'))) as View;
+  const v = poisonAll(viewFor(st, 'a'));
   expect(plain(v)).toContain('<img');
   expect(sanitizeView(v)).toBe(true);
   expect(plain(v)).not.toMatch(/[<>]/);
   for (const h of html(v)) expect(h).not.toMatch(/<img src=x|onerror/);
   // Anführungszeichen bleiben im Namen, landen aber nur maskiert im HTML
-  const q = poison(structuredClone(viewFor(st, 'a')), '', QUOTE) as View;
+  const q = poisonAll(viewFor(st, 'a'), QUOTE);
   expect(sanitizeView(q)).toBe(true);
   for (const h of html(q)) expect(h).not.toContain('" onclick');
   // Der ganze Stand bei einer Übergabe genauso
-  const s = poison(structuredClone(st)) as State;
+  const s = poisonAll(st);
   s.host = 'a';
   expect(sanitizeState(s)).toBe(true);
   migrate(s);

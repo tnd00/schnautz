@@ -11,7 +11,7 @@
 import { SC_DICE } from '../../game/constants';
 import { scDropsFor, type ScDragKey } from '../../game/drop/schocken';
 import type { LogEntry, Player, View } from '../../game/types';
-import { scCaps } from '../../content/texts/common';
+import { SC_NAME, scCaps } from '../../content/texts/common';
 import { dragLabel } from '../../content/texts/drag';
 import { SC_SHEET, SC_UI } from '../../content/texts/schocken-say';
 import { TISCH_SC } from '../../content/texts/tisch-sc';
@@ -210,7 +210,9 @@ function seat(v: View, p: Player, b0: View): J {
   const cup = cupAt(v, p.id);
   // Name des Wurfs als Etikett, beim Lüften erst mit der zweiten Szene (die erste nennt ihn im Kino)
   const name = cup && SC.show?.step !== 1 ? cupName(v, cup) || TISCH_SC.hidden : '';
-  if (m && !m.tag && name && v.phase !== 'over') m.tag = { text: name, kind: 'plain' };
+  const hi = cup ? Math.max(...cup.d) : 0;
+  if (m && !m.tag && name && v.phase !== 'over')
+    m.tag = { text: name === SC_NAME.generalOf(hi) ? TISCH_SC.general(hi) : name, kind: 'plain' };
   const mein = me ? spec.me(b0) : null;
   const lost = v.phase === 'over' ? 0 : lostHalves(v, p.id);
   const mark = liftMark(v, p.id);

@@ -24,6 +24,7 @@ import '../../src/ui/romme/index';
 import '../../src/ui/maumau/index';
 import '../../src/ui/gier/index';
 import '../../src/ui/glocke/index';
+import '../../src/ui/raus/index';
 import { glIn } from '../../src/game/glocke';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
@@ -61,6 +62,8 @@ export function begin(st: State, rng?: Rng): ActResult {
 
 /** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
 export const PLAYABLE: readonly GameKind[] = GAMES;
+// shortcut: Rausschmiss hat noch keine Szene. Mit src/native/tisch/raus.ts fällt die Ausnahme weg
+export const MIT_SZENE = PLAYABLE.filter((g): g is Exclude<GameKind, 'raus'> => g !== 'raus');
 
 /** Was es in dieser Version schon gibt, ohne Spiele im Bau */
 export const LIVE: readonly GameKind[] = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0);
@@ -330,6 +333,19 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'gl.late': { p: 'b', n: 240 },
   'gl.none': undefined,
   'gl.again': undefined,
+  'ra.open': undefined,
+  'ra.roll': undefined,
+  'ra.pick': undefined,
+  'ra.six': undefined,
+  'ra.gate': undefined,
+  'ra.enter': undefined,
+  'ra.clear': undefined,
+  'ra.own': undefined,
+  'ra.far': undefined,
+  'ra.jump': undefined,
+  'ra.zwang': { p: 'b' },
+  'ra.fig': undefined,
+  'ra.stale': undefined,
   'ro.drawFirst': undefined,
   'ro.drawn': undefined,
   'ro.pileEmpty': undefined,

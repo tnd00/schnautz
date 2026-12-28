@@ -8,6 +8,35 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.40.0',
+    date: '2026-12-28',
+    title: "Credit where it's due",
+    groups: [
+      {
+        h: 'At the end of the game',
+        items: [
+          'Greedy Guts, Ding Dong Ditch, Rummy and Last Card now put the winner up in big letters. Last place keeps its title and the teasing, just smaller.',
+          'In Durak and Shithead the loser is still the star of the show. If you won, it now says so anyway.',
+          'If you go under in the same round in Thirty-One, you now share the place in the results too.',
+        ],
+      },
+      {
+        h: 'Game show',
+        items: ['When the host takes a game off the wheel, your vote for it is free again.'],
+      },
+      {
+        h: 'Sound',
+        items: [
+          'If the music in the app goes missing after a call or the silent switch, it now tries to start again by itself. Turning the sound off and on again gives it a completely fresh start.',
+        ],
+      },
+      {
+        h: 'Tidied up',
+        items: ['The lines above your hand are shorter, even with eight people and long names.'],
+      },
+    ],
+  },
+  {
     v: '2.39.0',
     date: '2026-12-28',
     title: 'No rush',

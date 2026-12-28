@@ -45,7 +45,7 @@ registerUI('maumau', {
   spec,
   effect: (c, e) => {
     mmSays(c, e);
-    if (e.k === 'mmend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e);
+    if (e.k === 'mmend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.w) shitheadCeremony(c.v, e);
   },
   plan: mmPlan,
   tap: mmTap,

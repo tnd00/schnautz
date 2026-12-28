@@ -8,6 +8,7 @@ import {
   DK_DECKS,
   GI_GOALS,
   GL_HAULS,
+  RA_FIGS,
   LOG_LIMIT,
   MAX_SEATS,
   MIN_SEATS,
@@ -319,6 +320,7 @@ const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'dr
 const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
 const RO_BOOL_RULES = ['first40', 'klopfen', 'late', 'around', 'pure'] as const;
 const GI_BOOL_RULES = ['plain', 'reihum'] as const;
+const RA_BOOL_RULES = ['zwang', 'haus', 'tor', 'sechs'] as const;
 const MM_BOOL_RULES = ['stack', 'jack', 'ace', 'nine', 'eight', 'noplay', 'noend'] as const;
 
 /**
@@ -346,6 +348,8 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
     else delete o.stake;
   }
   if (!o.open || (isGame(game) && !forCoins(game))) delete o.stake;
+  // Klingelstreich geht nur um 100 (User, 28.12.2026). Mit einem anderen Einsatz setzt beim Server dort niemand
+  if (o.stake && game === 'glocke') o.stake = 100;
   // W70: `locked` steht nur in der Ansicht (abgeleitet von strangerSits), nie in Regeln eines Stands
   delete o.locked;
   if (src.turnSecs != null) {
@@ -413,6 +417,11 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
     const { hauls } = src.gl as Record<string, unknown>;
     if (GL_HAULS.includes(hauls as number)) o.gl.hauls = hauls as number;
   }
+  if (src.ra && typeof src.ra === 'object') {
+    const ra = src.ra as Record<string, unknown>;
+    for (const k of RA_BOOL_RULES) if (k in ra) o.ra[k] = !!ra[k];
+    if (RA_FIGS.includes(ra.figs as number)) o.ra.figs = ra.figs as number;
+  }
   // Was an einer anderen Regel hängt, fällt mit ihr weg. Sonst zählte es unsichtbar als Sonderregel
   if (!o.sh.four) o.sh.slow = false;
   if (!o.cb.snap) o.cb.slow = false;
@@ -424,6 +433,13 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   // Die kurze Partie bei Gierschlund und Klingelstreich gibt es nie um Coins (a0, 27.12.2026)
   if (o.stake && o.gi.goal === 100) o.gi.goal = DEFAULT_RULES.gi.goal;
   if (o.stake && o.gl.hauls === 5) o.gl.hauls = DEFAULT_RULES.gl.hauls;
+  // Um Coins ist Rauswerfen immer Pflicht, sonst machen zwei Freunde Gewinn. raRules (raus.ts) sichert es
+  // noch einmal. Geht der Einsatz weg, geht auch die Pflicht
+  if (o.stake) o.ra.zwang = true;
+  else if (old?.stake) o.ra.zwang = DEFAULT_RULES.ra.zwang;
+  // Diese drei gibt es nur am privaten Tisch
+  if (o.open) o.ra.haus = o.ra.tor = o.ra.sechs = false;
+  if (o.stake && o.ra.figs === 2) o.ra.figs = DEFAULT_RULES.ra.figs;
   // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)
   if (o.stake && o.mm.rounds === 5) o.mm.rounds = DEFAULT_RULES.mm.rounds;
   return o;
@@ -505,6 +521,11 @@ export function migrate(st: State): void {
   });
   if (!GI_GOALS.includes(st.rules.gi.goal)) st.rules.gi.goal = DEFAULT_RULES.gi.goal;
   if (!GL_HAULS.includes(st.rules.gl?.hauls)) st.rules.gl = { ...DEFAULT_RULES.gl };
+  if (!st.rules.ra || typeof st.rules.ra !== 'object') st.rules.ra = { ...DEFAULT_RULES.ra };
+  RA_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.ra[k] !== 'boolean') st.rules.ra[k] = DEFAULT_RULES.ra[k];
+  });
+  if (!RA_FIGS.includes(st.rules.ra.figs)) st.rules.ra.figs = DEFAULT_RULES.ra.figs;
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

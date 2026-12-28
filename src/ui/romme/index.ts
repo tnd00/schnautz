@@ -44,7 +44,7 @@ registerUI('romme', {
   spec,
   effect: (c, e) => {
     roSays(c, e);
-    if (e.k === 'roend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e);
+    if (e.k === 'roend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.w) shitheadCeremony(c.v, e);
   },
   plan: roPlan,
   tap: roTap,

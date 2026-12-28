@@ -8,7 +8,7 @@ import { roAway, roTap } from '../../src/ui/romme/input';
 import { RO, roReset } from '../../src/ui/romme/logic';
 import { roSheet } from '../../src/ui/romme/sheet';
 import { roStatus } from '../../src/ui/romme/status';
-import { roCenter, roMe, roSpecBase } from '../../src/ui/romme/table';
+import { roCenter, roMe, roSeatSay, roSpecBase } from '../../src/ui/romme/table';
 import { BAR } from '../../src/ui/table/bar';
 import { meHTML } from '../../src/ui/table/me';
 import { opponentsHTML } from '../../src/ui/table/opponents';
@@ -142,7 +142,7 @@ describe('Web-Tisch', () => {
     };
     const verraten = (s: string): string[] =>
       ['roshow', 'Herz 4', 'Herz 5', 'Kreuz K', 'Punkt', 'Packesel', '👑', ' · '].filter((x) => s.includes(x));
-    App.zerHide = 'p1';
+    App.zerHide = 'h';
     expect(verraten(html())).toEqual([]);
     // Gegenprobe: Danach liegen die Karten offen da
     App.zerHide = '';
@@ -164,6 +164,15 @@ describe('Web-Tisch', () => {
       [7, 0],
       [6, 1],
     ]);
+  });
+
+  it('letzte Karte: Der Vorleser sagt es am fremden und am eigenen Platz gleich', () => {
+    const st = lage({ h: 'H5 H6', p1: 'C2', p2: 'S9', open: ['p1'] });
+    const v = sicht(st, 'p2');
+    App.me = 'p2';
+    const [, p1, p2] = v.players;
+    expect(roSeatSay(v, p1)).toBe('1 Karte, hat ausgelegt, letzte Karte');
+    expect(roSeatSay(v, p2)).toBe('1 Karte, letzte Karte');
   });
 
   it('Kopf am Feld: bei einer Runde nichts, sonst die Runde', () => {

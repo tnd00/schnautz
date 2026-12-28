@@ -34,7 +34,7 @@ import { renderLog } from './render/log';
 import { resetSeq, SEQ } from './shithead/sequence';
 import { resetToss } from './toss';
 import { resetGameUIs } from './game-ui';
-import { planOf, revealDelayOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
+import { heroOf, planOf, revealDelayOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { lookNow, paletteOf, sparkOf } from './look';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
@@ -42,7 +42,7 @@ import { sign } from './sign';
 
 type EndEntry = Extract<
   LogEntry,
-  { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' }
+  { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' }
 >;
 
 const isEnd = (e: LogEntry): e is EndEntry =>
@@ -55,7 +55,8 @@ const isEnd = (e: LogEntry): e is EndEntry =>
   e.k === 'roend' ||
   e.k === 'mmend' ||
   e.k === 'giend' ||
-  e.k === 'glend';
+  e.k === 'glend' ||
+  e.k === 'raend';
 
 export const ZER = {
   /** Enthüllung läuft */
@@ -125,8 +126,9 @@ export function hideShithead(v: View, fresh: readonly LogEntry[]): void {
   // Stand dieser Browser schon am Partieende (eine ganze Partie verpasst), läuft keine Zeremonie, also auch nichts verbergen
   if (v.phase !== 'over' || App.view?.phase === 'over') return;
   const e = fresh.filter(isEnd).pop();
-  if (!e?.p) return;
-  App.zerHide = e.p;
+  const who = e && heroOf(e);
+  if (!who) return;
+  App.zerHide = who;
   ZER.before = App.view;
   ZER.games = v.games;
   ZER.game = v.game;
@@ -368,7 +370,7 @@ function guard(v: View): void {
 
 /** Meldung für den Verlierer, mit Spruch, Zähler und Ergebnis des eigenen Tipps, dazu derselbe Text für den Vorleser. */
 export function message(v: View, e: EndEntry, look: Stage): { title: string; sub: string; say: string } {
-  const pid = e.p ?? '';
+  const pid = heroOf(e) ?? '';
   const mine = pid === App.me;
   const name = nameOf(v, pid, e.name);
   // Durak mit Krawatte oder Schulterklappen (Punkt 14), der Zähler bleibt beim Durak
@@ -392,15 +394,18 @@ export function message(v: View, e: EndEntry, look: Stage): { title: string; sub
   sub += `<span class="zer-hint">${skipHint()}</span>`;
   const cls = crown ? 'g' : 'r';
   const title =
-    e.k === 'szend' || e.k === 'paend'
+    crown && e.k !== 'cbend'
       ? ZER_TEXT.won(mine ? '' : esc(name))
       : `${ZER_UI.lead(mine, esc(name), crown)}<span class="${cls}">${what}!</span>`;
   return { title, sub, say: sentences(plain(title), ...said) };
 }
 
-/** Startet die Zeremonie zum Eintrag shend, dkend, cbend, szend oder paend. Die Enthüllung beginnt, wenn die Meldung dran ist. */
-export function shitheadCeremony(v: View, e: EndEntry): void {
-  const pid = e.p;
+/**
+ * Startet die Zeremonie zum Eintrag shend, dkend, cbend, szend oder paend. Die Enthüllung beginnt, wenn die Meldung dran
+ * ist. `shown`: Der Ablauf des Spiels ist gerade zu Ende gegangen (LevelCtx.seqd)
+ */
+export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
+  const pid = heroOf(e);
   // Hat dieser Browser mehrere Partien verpasst, zählt nur das letzte Ende, wie in hideShithead
   if (!pid || v.log.some((x) => isEnd(x) && x.n > e.n)) return;
   const look = planOf(v.game);
@@ -416,9 +421,9 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
     const gen = ++ZER.gen;
     const fresh = v.log.filter((x) => x.n > App.seenN || x === e);
     loadKino();
-    const lead = revealDelayOf(v.game, fresh, 0, { ffwd: ffwdInLog(v.log), result: v.result });
+    const lead = revealDelayOf(v.game, fresh, 0, { ffwd: ffwdInLog(v.log), result: v.result, shown });
     void KP?.then(() => {
-      if (KINO) return KINO.sceneEnd(v, fresh, gen);
+      if (KINO) return KINO.sceneEnd(v, fresh, gen, shown);
       setTimeout(() => {
         if (gen !== ZER.gen) return;
         releaseLog();

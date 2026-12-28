@@ -126,6 +126,7 @@ const OWN: Record<GameKind, RegExp> = {
   maumau: /^mm/,
   gier: /^gi/,
   glocke: /^gl/,
+  raus: /^ra/,
 };
 const GOOD: Record<string, unknown[]> = {
   from: ['hand', 'up', 'deck', 'pile', 'down'],

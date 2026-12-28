@@ -1,5 +1,5 @@
-/* Drehbuch der Mau-Mau-Zeremonie: Wer die meisten Punkte hat, ist der Hamster. Ohne DOM, damit Node-Tests es nutzen */
-import { LOSER_MARK, LOSER_NAME } from '../../game/games';
+/* Drehbuch der Mau-Mau-Zeremonie: Gekrönt wird, wer die wenigsten Punkte hat. Ohne DOM, damit Node-Tests es nutzen */
+import { ZER_UI } from '../../content/texts/ui-core';
 import { num } from '../dom';
 import type { Stage } from '../ceremony-plan';
 import mmTaunts from '../../content/taunts/maumau.json' with { type: 'json' };
@@ -12,15 +12,15 @@ Object.assign(LAZY_SCREEN, mmTaunts.screen);
 export const MM_OUT_MS = 2240;
 
 export const mmPlan: Stage = {
-  kind: 'shame',
+  kind: 'crown',
   endKind: 'mmend',
   doneKind: 'mmscore',
-  mark: LOSER_MARK.maumau,
-  what: LOSER_NAME.maumau,
-  tone: 'brown',
-  palette: 'brown',
+  mark: '👑',
+  what: ZER_UI.what.schnautz,
+  tone: 'gold',
+  palette: 'party',
   sfx: 'jwin_mm',
-  taunts: { self: 'mmLoserSelf', other: 'mmLoserOther', again: 'mmLoserAgain' },
-  count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.maumau?.lost),
+  taunts: { self: 'mmWinSelf', other: 'mmWinOther' },
+  count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.maumau?.wins),
   leadMs: MM_OUT_MS,
 };

@@ -412,6 +412,8 @@ function lead(v: View): string {
 function bonus(v: View): string {
   const P = v.pa;
   if (v.phase !== 'play' || !P?.P[App.me] || P.s || PA.open || paSaved(v, App.me)) return '';
+  // Nennt die Zeile zum Zug eines anderen schon ein Feld, ist kein Platz mehr
+  if (turnId(v) !== App.me && (P.c || v.rules.pa?.order)) return '';
   return turnId(v) === App.me && P.roll > 0 ? '' : meNote(v);
 }
 

@@ -1,5 +1,5 @@
-/* Drehbuch der Zeremonie von Gier: Wer am wenigsten hat, ist der Krümel. Ohne DOM, damit Node-Tests es nutzen */
-import { LOSER_MARK, LOSER_NAME } from '../../game/games';
+/* Drehbuch der Zeremonie von Gier: Gekrönt wird, wer am meisten hat. Ohne DOM, damit Node-Tests es nutzen */
+import { ZER_UI } from '../../content/texts/ui-core';
 import { num } from '../dom';
 import type { Stage } from '../ceremony-plan';
 import giTaunts from '../../content/taunts/gier.json' with { type: 'json' };
@@ -10,17 +10,17 @@ import { giRest, KLANG } from './klang';
 Object.assign(LAZY_SCREEN, giTaunts.screen);
 
 export const giPlan: Stage = {
-  kind: 'shame',
+  kind: 'crown',
   endKind: 'giend',
   doneKind: 'giscore',
-  mark: LOSER_MARK.gier,
-  what: LOSER_NAME.gier,
-  tone: 'brown',
-  palette: 'brown',
+  mark: '👑',
+  what: ZER_UI.what.schnautz,
+  tone: 'gold',
+  palette: 'party',
   sfx: KLANG.sieg,
   rest: giRest,
-  taunts: { self: 'giLoserSelf', other: 'giLoserOther', again: 'giLoserAgain' },
+  taunts: { self: 'giWinSelf', other: 'giWinOther' },
   // Erst liegt die letzte Karte da (giShowMs), dann kurz Luft, dann zieht die Bühne an
   leadMs: 900,
-  count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.gier?.lost),
+  count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.gier?.wins),
 };

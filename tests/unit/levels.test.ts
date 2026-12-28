@@ -201,6 +201,12 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   glout: { k: 'glout', p: 'a' },
   glre: { k: 'glre' },
   gllast: { k: 'gllast' },
+  raopen: { k: 'raopen', w: { a: 6, b: 2 }, first: 'a' },
+  raroll: { k: 'raroll', p: 'a', x: 3, no: true },
+  rashake: { k: 'rashake', p: 'a' },
+  ramove: { k: 'ramove', p: 'a', i: 0, v: 3, z: 8, to: 'b', j: 0, at: 28, rest: 4, cnt: 1 },
+  rastop: { k: 'rastop', r: 200 },
+  raend: { k: 'raend', p: 'a', last: 'b' },
   glend: { k: 'glend', p: 'a', w: 'b' },
   dev: { k: 'dev', fx: 'confetti' },
 };

@@ -29,7 +29,7 @@ export const GL_LINE = {
   turn: 'Dreh deine oberste Karte um.',
   hint: 'Fünf Gleiche? Klingeln darfst du immer!',
   bare: 'Keine Karte mehr zum Umdrehen. Klingle, sonst bist du raus.',
-  over: 'Gleich steht fest, wer der Fußabtreter ist.',
+  over: 'Gleich steht fest, wer gewinnt.',
 };
 
 /** Meldungen am Tisch, `name` null: ich */
@@ -53,9 +53,6 @@ export const GL_SAY = {
 
 export const GL_SHEET = {
   loser: (name: string, me: boolean): string => (me ? 'Du bist der Fußabtreter!' : `${name} ist der Fußabtreter!`),
-  noLoser: 'Hinten liegen mehrere gleichauf',
-  wins: (name: string, me: boolean, n: number): string => `${me ? 'Du gewinnst' : `${name} gewinnt`} mit ${n} Karten.`,
-  tie: 'Vorn liegen mehrere gleichauf, die Krone bleibt, wo sie ist.',
   core: (n: number): string => (n === 1 ? '1 Karte' : `${n} Karten`),
   out: 'raus',
   short: (n: number): string => String(n),

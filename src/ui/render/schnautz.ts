@@ -562,11 +562,12 @@ export function szSheet(v: View): Sheet | null {
             } satisfies SheetRow,
           ]
         : []),
-      ...others.map((p, i): SheetRow => {
+      ...others.map((p): SheetRow => {
         const last = lastDown.includes(p.id);
         return {
           id: p.id,
-          place: i + (win ? 2 : 1),
+          // Wer in derselben Runde rausflog, teilt sich den Platz, wie in der Wertung (placesOf in src/game/evening.ts)
+          place: (win ? 2 : 1) + others.filter((x) => num(x.outRound) > num(p.outRound)).length,
           name: nm(p.id),
           hat: last ? '🫧' : undefined,
           core: p.outRound ? SZ_SHEET.outIn(num(p.outRound)) : SZ_SHEET.outBefore,

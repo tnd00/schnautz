@@ -225,7 +225,8 @@
       "votes": [
         {
           "game": "durak",
-          "count": 1
+          "count": 1,
+          "ids": ["g"]
         }
       ],
       "myVote": null,

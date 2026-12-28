@@ -32,6 +32,7 @@ import {
   CB_RUN_MS,
   DK_FLY,
   dkSlowMs,
+  heroOf,
   planOf,
   revealDelayOf,
   SZ_SINK_MS,
@@ -150,11 +151,11 @@ export function hold(v: View, fresh: readonly LogEntry[]): void {
  * Zeitlupe weg. Die KIs des Gastgebers warten immer so lange wie nach der ganzen Enthüllung, damit Gäste am Web-Tisch
  * sie nicht mitten in ihrer Zeremonie sehen.
  */
-export function sceneEnd(v: View, fresh: readonly LogEntry[], gen: number): void {
+export function sceneEnd(v: View, fresh: readonly LogEntry[], gen: number, shown = false): void {
   const look = planOf(v.game);
   if (gen !== ZER.gen || look.kind === 'none') return;
   const ffwd = ffwdInLog(v.log);
-  const lead = revealDelayOf(v.game, fresh, 0, { ffwd, result: v.result });
+  const lead = revealDelayOf(v.game, fresh, 0, { ffwd, result: v.result, shown });
   App.holdUntil = Math.max(App.holdUntil, Date.now() + lead + ZER_REVEAL_MS + 260 + 250);
   const slow = dkSlowMs(fresh, ffwd);
   // Ab der Mitte des ersten Flugs, wie flyG
@@ -461,7 +462,7 @@ export function replay(): void {
   if (look.kind === 'none') return;
   for (let i = v.log.length - 1; i >= 0; i--) {
     const e = v.log[i];
-    if (e.k !== look.endKind || !e.p) continue;
+    if (e.k !== look.endKind || !heroOf(e)) continue;
     shitheadCeremony(v, e as Parameters<typeof shitheadCeremony>[1]);
     return;
   }

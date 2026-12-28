@@ -67,6 +67,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   mm: { rounds: 3, stack: true, jack: false, ace: false, nine: false, eight: false, noplay: false, noend: false },
   gi: { goal: 200, plain: false, reihum: false },
   gl: { hauls: 10 },
+  ra: { figs: 3, zwang: false, haus: false, tor: false, sechs: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -168,6 +169,8 @@ export const SH_WIN_MS = 2000;
 export const SH_WIN_SLOW_MS = 5000;
 /** Klingelstreich: Nach so vielen gewonnenen Haufen ist Schluss. Fünf nie um Coins und nie als Vorgabe (sanitizeRules) */
 export const GL_HAULS: readonly number[] = [5, 10, 15];
+/** Rausschmiss: Figuren je Person, zur Wahl. Mit 2 geht es nie um Coins */
+export const RA_FIGS: readonly number[] = [2, 3, 4];
 /** Gierschlund: Wahl der Punkte zum Sieg. 100 nie um Coins und nie als Vorgabe (sanitizeRules) */
 export const GI_GOALS: readonly number[] = [100, 200, 300];
 /** Gier: so viel sind sieben verschiedene Zahlen extra wert, und nach so vielen Runden ist Schluss, auch ohne Ziel */
@@ -178,6 +181,8 @@ export const GI_BRAKE = 25;
  * lange ist die Reihe leer, bevor neue Karten kommen, und so lange liegt eine Sonderkarte ohne Wahl in der Mitte
  */
 export const GI_SHOW = { hold: 1100, gone: 450, card: 800 } as const;
+/** Rausschmiss: ein Wurf, je Feld beim Laufen, ein Rauswurf, Luft zwischen zwei Würfen beim Anwürfeln (raShowMs) */
+export const RA_SHOW = { roll: 1100, step: 150, kick: 900, open: 700 } as const;
 /** Durak mit „Schummeln“: so lange liegt ein fertiger Angriff noch zum Hinsehen, immer, sonst verriete es den Betrug */
 export const DK_LOOK_MS = 2500;
 export const shWinMs = (r: Pick<Rules, 'sh'>): number => (r.sh?.slow ? SH_WIN_SLOW_MS : SH_WIN_MS);
@@ -196,6 +201,7 @@ export const MAX_SEATS: Readonly<Record<GameKind, number>> = {
   maumau: 8,
   gier: 8,
   glocke: 8,
+  raus: 8,
 };
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
@@ -338,6 +344,7 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
     mm: { ...(r.mm ?? DEFAULT_RULES.mm) },
     gi: { ...(r.gi ?? DEFAULT_RULES.gi) },
     gl: { ...(r.gl ?? DEFAULT_RULES.gl) },
+    ra: { ...(r.ra ?? DEFAULT_RULES.ra) },
   };
 }
 

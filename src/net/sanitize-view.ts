@@ -9,16 +9,19 @@
  */
 import { LOG } from '../content/texts/log';
 import {
-  COUNT_MAX,
   CHAT_MAX,
+  COUNT_MAX,
   EMOTES_ALL,
+  MAX_SEATS,
+  MIN_SEATS,
   PA_FIELDS,
+  RA_FIGS,
   RO_ROUNDS,
-  SUITS,
   SC_CAPS,
   SC_DICE,
   SC_ROLLS,
   SOUNDS_ALL,
+  SUITS,
   TOSS_ALL,
 } from '../game/constants';
 import { isGame } from '../game/games';
@@ -29,6 +32,7 @@ import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
 import type { GiLog } from '../game/gier-typen';
 import type { GlLog } from '../game/glocke-typen';
 import type { MmLog } from '../game/maumau-typen';
+import type { RaLog } from '../game/raus-typen';
 import type { RoLog } from '../game/romme-typen';
 import type { HostWhy, Player, State, View } from '../game/types';
 import { CARD_RE, JOKER_RE } from '../ui/cards';
@@ -133,7 +137,9 @@ export const GL_KINDS: readonly GlLog['k'][] = [
   'gllast',
   'glend',
 ];
-const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS, ...GI_KINDS, ...GL_KINDS];
+/** Rausschmiss: ebenso (texts/raus.ts) */
+export const RA_KINDS: readonly RaLog['k'][] = ['raopen', 'raroll', 'rashake', 'ramove', 'rastop', 'raend'];
+const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS, ...GI_KINDS, ...GL_KINDS, ...RA_KINDS];
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];
@@ -403,6 +409,22 @@ function logEntry(x: unknown): void {
       if (e.all != null) e.all = id(e.all);
       e.pts = rec(e.pts, num);
       e.sum = rec(e.sum, num);
+      break;
+    case 'raopen':
+      e.w = rec(e.w, num);
+      if (e.first != null) e.first = id(e.first);
+      break;
+    case 'raroll':
+      numsIn(e, ['left']);
+      onlyTrue(e, ['o', 'neu', 'no']);
+      break;
+    case 'ramove':
+      numsIn(e, ['i', 'v', 'z', 'home', 'j', 'at', 'rest', 'tor', 'cnt']);
+      onlyTrue(e, ['auto', 'rache']);
+      if (e.to != null) e.to = id(e.to);
+      break;
+    case 'raend':
+      if (e.last != null) e.last = id(e.last);
       break;
     case 'glcard':
       e.c = glCard(e.c);
@@ -764,6 +786,43 @@ function gl(x: unknown): void {
   if (s.over !== true) delete s.over;
 }
 
+/** Merker, die es nur als `true` gibt */
+function onlyTrue(o: O, keys: readonly string[]): void {
+  for (const k of keys) if (o[k] !== true) delete o[k];
+}
+
+/** Ganze Zahl von `lo` bis `hi`, sonst passt die Ansicht nicht: Aus diesen Zahlen zeichnet der Tisch seine Felder */
+function im(x: unknown, lo: number, hi: number): number {
+  return Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi ? (x as number) : bad();
+}
+
+/** Rausschmiss: Nichts ist geheim (src/game/raus.ts), die Grenzen stehen im Vertrag in raus-typen.ts */
+function ra(x: unknown): void {
+  const s = obj(x);
+  s.ids = ids(s.ids);
+  const wer = s.ids as string[];
+  if (wer.length < MIN_SEATS || wer.length > MAX_SEATS.raus || new Set(wer).size !== wer.length) bad();
+  s.L = im(s.L, 6, 16);
+  s.W = im(s.W, 21, 40);
+  const W = s.W as number;
+  s.P = rec(s.P, (y) => {
+    const f = arr(y);
+    if (!RA_FIGS.includes(f.length)) bad();
+    return f.map((z) => im(z, -1, W + f.length - 1));
+  });
+  const P = s.P as Record<string, number[]>;
+  if (Object.keys(P).length !== wer.length || !wer.every((k) => Object.hasOwn(P, k))) bad();
+  numsIn(s, ['t', 'z', 'hit']);
+  s.d = im(s.d, 0, 6);
+  s.left = im(s.left, 0, 3);
+  onlyTrue(s, ['pick', 'mid', 'shk']);
+  s.by = rec(s.by, id);
+  if (s.s != null) {
+    const o = obj(s.s);
+    s.s = { ids: ids(o.ids), d: rec(o.d, (y) => im(y, 1, 6)) };
+  }
+}
+
 /** Was Ansicht und Stand gemeinsam haben. Wirft BAD, wenn etwas nicht passt */
 function common(t: O, whole: boolean): void {
   if (!isGame(t.game)) bad();
@@ -800,6 +859,7 @@ function common(t: O, whole: boolean): void {
   if (t.mm != null) mm(t.mm, whole);
   if (t.gi != null) gi(t.gi);
   if (t.gl != null) gl(t.gl);
+  if (t.ra != null) ra(t.ra);
   // W97: Wertung der letzten Partie
   if (t.prev != null) {
     const p = obj(t.prev);

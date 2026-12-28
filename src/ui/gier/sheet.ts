@@ -10,7 +10,7 @@ import { GI_LINE, GI_SAY, GI_SHEET, GI_UI } from '../../content/texts/gier-say';
 import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf, pById } from '../helpers';
-import type { Sheet, SheetRow } from '../render/result';
+import { type Sheet, type SheetRow, winHead } from '../render/result';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
 import { GI } from './logic';
@@ -74,14 +74,11 @@ export function giSheet(v: View): Sheet | null {
   const times = num(stats?.gier?.lost);
   const name = lose ? nameOf(v, lose) : '';
   const pot = lose === App.me ? 'giLoserSelf' : times >= 2 ? 'giLoserAgain' : 'giLoserOther';
+  const head = winHead(v, win, lose ? GI_SHEET.loser(esc(name), lose === App.me) : '');
   return {
     ...shared,
-    icon: lose === App.me ? mark() : win ? sign('🏆') : sign('🤝'),
-    title: lose ? GI_SHEET.loser(esc(name), lose === App.me) : GI_SHEET.noLoser,
-    lead:
-      (S.r >= GI_BRAKE ? `${GI_SAY.brake} ` : '') +
-      (win ? GI_SHEET.wins(nm(win), win === App.me, num(sum[win])) : GI_SHEET.tie),
-    key: lose,
+    ...head,
+    lead: [S.r >= GI_BRAKE ? GI_SAY.brake : '', head.lead].filter(Boolean).join(' '),
     taunt:
       win === App.me
         ? { text: taunt('giWinSelf', null, seed), good: true }

@@ -129,6 +129,99 @@ describe('Kontext läuft angeblich, seine Uhr steht', () => {
   });
 });
 
+/* N1 (28.12.2026): iPhone stumm und wieder laut, der Ton blieb weg, auch „Ton“ aus und an brachte nichts */
+describe('Ton oder Musik einschalten fängt in der App neu an', () => {
+  const log: string[] = [];
+  const doc = { hidden: false, addEventListener: () => undefined };
+  const made: Ctx[] = [];
+  class Ctx extends StuckCtx {
+    override state = 'running';
+    suspend = (): Promise<void> => (log.push('suspend'), Promise.resolve());
+    override resume = (): Promise<void> => (log.push('resume'), Promise.resolve());
+    constructor() {
+      super();
+      made.push(this);
+    }
+  }
+  let type = '';
+  const session = {
+    get type() {
+      return type;
+    },
+    set type(x: string) {
+      log.push((type = x));
+    },
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    type = 'auto';
+    doc.hidden = false;
+    close.mockClear();
+    vi.stubGlobal('window', { AudioContext: Ctx });
+    vi.stubGlobal('navigator', { audioSession: session });
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('addEventListener', () => undefined);
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Ton läuft seit einer Weile, die Sitzung heißt schon playback */
+  const running = async () => {
+    const m = await import('../../src/ui/sound');
+    m.unlockAudio();
+    made.at(-1)!.currentTime = 5;
+    vi.advanceTimersByTime(2000);
+    log.length = 0;
+    return m;
+  };
+
+  it('setzt die Sitzung neu und hält den Kontext einmal an, auch wenn seine Uhr läuft', async () => {
+    const { restartAudio } = await running();
+    restartAudio();
+    expect(log).toEqual(['auto', 'suspend']);
+    vi.advanceTimersByTime(5000);
+    expect(log).toEqual(['auto', 'suspend', 'playback', 'resume']);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it('zweimal kurz hintereinander wirft ihn nur einmal wieder an', async () => {
+    const { restartAudio } = await running();
+    restartAudio();
+    vi.advanceTimersByTime(100);
+    restartAudio();
+    vi.advanceTimersByTime(5000);
+    expect(log.filter((x) => x === 'resume')).toHaveLength(1);
+  });
+
+  it('rührt nichts an, solange der Ton aus ist, auch wenn er währenddessen ausgeht (W95)', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { restartAudio } = await running();
+    App.muted = true;
+    restartAudio();
+    vi.advanceTimersByTime(5000);
+    expect(log).toEqual([]);
+    App.muted = false;
+    restartAudio();
+    App.muted = true;
+    vi.advanceTimersByTime(5000);
+    expect(log).toEqual(['auto', 'suspend']);
+    App.muted = false;
+  });
+
+  it('ändert im Browser nichts', async () => {
+    vi.stubGlobal('Capacitor', undefined);
+    const { restartAudio } = await running();
+    restartAudio();
+    vi.advanceTimersByTime(5000);
+    expect(log).toEqual([]);
+  });
+});
+
 describe('Ton aus lässt fremde Musik laufen (W95)', () => {
   const session = { type: 'auto' };
   const made = vi.fn();

@@ -45,6 +45,8 @@ export const FAST = {
   giMove: 450,
   /** Klingelstreich: eine Karte umdrehen */
   glMove: 600,
+  /** Rausschmiss: ein Wurf oder ein Zug, Figuren hüpfen hier nicht Feld für Feld */
+  raMove: 450,
 } as const;
 
 /** Nur Chat, Reaktionen, Würfe, Klänge und Einträge drumherum: daran läuft keine Spielanimation. */
@@ -81,6 +83,8 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
       return moved ? FAST.giMove + giShowMs(fresh) : 0;
     case 'glocke':
       return moved ? FAST.glMove : 0;
+    case 'raus':
+      return moved ? FAST.raMove : 0;
     default:
       return unreachable(game);
   }

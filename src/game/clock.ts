@@ -1,5 +1,5 @@
 /* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). Dazu AFK (2.9). */
-import { GI_SHOW, MM_WISH_SECS, PA_ROLLS, SC_SHOW, TURN_SECS } from './constants';
+import { GI_SHOW, RA_SHOW, MM_WISH_SECS, PA_ROLLS, SC_SHOW, TURN_SECS } from './constants';
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
 import type { LogEntry, State, Table } from './types';
@@ -114,6 +114,9 @@ function baseTurn(st: State): ClockTurn {
   // Klingelstreich: eine Karte, eine Uhr
   if (st.game === 'glocke')
     return { ids: [p.id], key: `${base}|${i}|t${st.gl?.t ?? 0}`, swap: false, away: false, extra: 0 };
+  // Rausschmiss: ein Wurf oder ein Zug, eine Uhr
+  if (st.game === 'raus')
+    return { ids: [p.id], key: `${base}|${i}|t${st.ra?.t ?? 0}`, swap: false, away: false, extra: 0 };
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }
@@ -137,12 +140,15 @@ function onlyPassed(log: readonly LogEntry[], pid: string, from: number): boolea
  * AFK: Nach dem Ersatzzug der KI (`from` ist `st.n` vor noteTimeout) zählen. Beim dritten Ablauf hintereinander wird
  * die Meldung zu „weg“ und die KI spielt für die Person, bis sie selbst zieht oder „Ich bin wieder da“ tippt. Die
  * Tauschrunde und das Ansehen bei Cabo zählen nicht, ebenso bei Durak ein Ablauf, in dem die KI nur gepasst hat (wer
- * da war, hat vielleicht nur das Passen vergessen).
+ * da war, hat vielleicht nur das Passen vergessen). Bei Rausschmiss läuft die Uhr je Wurf und je Zug, dort zählt nur der
+ * erste Wurf eines Zugs, sonst wäre nach einer Sechs schon im ersten Zug weg, wer nur lange überlegt.
  */
 export function countTimeout(st: State, pid: string, from: number, swap: boolean): void {
   const p = st.players[pIdx(st, pid)];
   if (!p || p.bot || p.away || swap) return;
   if (st.game === 'durak' && onlyPassed(st.log, pid, from)) return;
+  if (st.game === 'raus' && !st.log.some((e) => e.n > from && e.k === 'raroll' && e.p === pid && (e.neu || e.o)))
+    return;
   p.afk = (p.afk ?? 0) + 1;
   if (p.afk < AFK_LIMIT) return;
   p.away = true;
@@ -182,4 +188,12 @@ export const giShowMs = (fresh: readonly LogEntry[]): number =>
     if (e.k === 'gibust' || e.k === 'gisave' || e.k === 'giall') return ms + GI_SHOW.hold;
     if (e.k === 'giround' && e.r > 1) return ms + GI_SHOW.gone;
     return ms + (e.k === 'gilost' || (e.k === 'gigive' && e.only) ? GI_SHOW.card : 0);
+  }, 0);
+
+/** Rausschmiss: So lange rollt der Würfel, laufen Figuren und fliegt jemand raus. Uhr, KI und die drei Sekunden warten */
+export const raShowMs = (fresh: readonly LogEntry[]): number =>
+  fresh.reduce((ms, e) => {
+    if (e.k === 'raroll') return ms + RA_SHOW.roll + (e.o ? RA_SHOW.open : 0);
+    if (e.k !== 'ramove') return ms;
+    return ms + Math.max(1, e.z - Math.max(0, e.v)) * RA_SHOW.step + (e.to ? RA_SHOW.kick : 0);
   }, 0);

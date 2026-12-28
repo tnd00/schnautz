@@ -27,6 +27,7 @@ import tauntsMaumau from '../../src/content/taunts/maumau.json' with { type: 'js
 import tauntsGier from '../../src/content/taunts/gier.json' with { type: 'json' };
 import { giPlan } from '../../src/ui/gier/ceremony';
 import { glPlan } from '../../src/ui/glocke/ceremony';
+import { raPlan } from '../../src/ui/raus/ceremony';
 import { roPlan } from '../../src/ui/romme/ceremony';
 import { mmPlan } from '../../src/ui/maumau/ceremony';
 import { scPlan } from '../../src/ui/schocken/ceremony';
@@ -74,10 +75,11 @@ describe('Drehbuch je Spiel (planOf)', () => {
       cabo: 'crown',
       pasch: 'crown',
       schocken: 'shame',
-      romme: 'shame',
-      maumau: 'shame',
-      gier: 'shame',
-      glocke: 'shame',
+      romme: 'crown',
+      maumau: 'crown',
+      gier: 'crown',
+      glocke: 'crown',
+      raus: 'crown',
     });
   });
 
@@ -92,9 +94,9 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
     expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_pa', 'Sieger']);
     expect(look('schocken')).toEqual(['🎩', 'scend', null, 'jwin_sc', 'Deckelkopf']);
-    expect(look('romme')).toEqual(['🫏', 'roend', 'roscore', 'jwin_rm', 'Packesel']);
-    expect(look('maumau')).toEqual(['🐹', 'mmend', 'mmscore', 'jwin_mm', 'Hamster']);
-    expect(look('gier')).toEqual(['🍪', 'giend', 'giscore', 'jwin_gi', 'Krümel']);
+    expect(look('romme')).toEqual(['👑', 'roend', 'roscore', 'jwin_rm', 'Sieger']);
+    expect(look('maumau')).toEqual(['👑', 'mmend', 'mmscore', 'jwin_mm', 'Sieger']);
+    expect(look('gier')).toEqual(['👑', 'giend', 'giscore', 'jwin_gi', 'Sieger']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');
@@ -115,10 +117,11 @@ describe('Drehbuch je Spiel (planOf)', () => {
       cabo: 'cbKingAgain',
       pasch: undefined,
       schocken: 'scLoserAgain',
-      romme: 'roLoserAgain',
-      maumau: 'mmLoserAgain',
-      gier: 'giLoserAgain',
-      glocke: 'glLoserAgain',
+      romme: undefined,
+      maumau: undefined,
+      gier: undefined,
+      glocke: undefined,
+      raus: undefined,
     });
     const pots: Record<string, readonly string[]> = {
       ...TAUNTS.screen,
@@ -185,6 +188,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
         maumau: mmPlan.leadMs,
         gier: giPlan.leadMs,
         glocke: glPlan.leadMs,
+        raus: raPlan.leadMs,
       };
       expect(p.leadMs, g).toBe(eigen[g] ?? ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(

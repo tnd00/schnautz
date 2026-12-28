@@ -2,6 +2,7 @@
  * Texte aus Ergebnisblatt (src/ui/render/result.ts), Zeichen vor dem Namen (marks.ts), Verlauf (log.ts) und dem
  * Fenster „Tisch“ hinter dem Punkt oben (netinfo.ts). Englischer Zwilling: ui-docs.en.ts.
  */
+import { waitWho } from './status';
 
 /** Liste mit „und“ vor dem letzten Namen */
 export const listAnd = (a: string[]): string =>
@@ -28,11 +29,15 @@ export const RESULT = {
   /** Gäste, wenn nur noch KIs spielen */
   botsOnly: (fast: boolean): string =>
     `Nur noch KIs im Spiel. ${fast ? 'Die KIs spielen es gleich aus.' : 'Der Gastgeber kann vorspulen.'}`,
+  /** Blatt am Partieende: Vorne ist es niemand allein, in Durak und Shithead klein unter dem Verlierer mein Sieg */
+  tieTop: 'Vorne liegen mehrere gleichauf',
+  crownStays: 'Die Krone bleibt, wo sie ist.',
+  youWin: 'Du gewinnst!',
   /** Wer noch tippen kann, `names` schon maskiert, „Du“ steht vorn, wenn ich es bin */
   me: 'Du',
   canBet: (names: string[], meBets: boolean): string => {
     const verb = names.length === 1 ? (meBets ? 'kannst' : 'kann') : meBets ? 'könnt' : 'können';
-    return `${listAnd(names)} ${verb} noch tippen.`;
+    return `${waitWho(names)} ${verb} noch tippen.`;
   },
   /** Revanche fordern, `vs` ist der maskierte Name des Siegers oder leer */
   rematchTip: (vs: string): string =>

@@ -6,7 +6,7 @@ import type { GameKind } from '../../game/types';
 
 /** Was beim Übernehmen eines Platzes mitkommt: bei Pasch der Block, sonst die Karten */
 export const seatStuff = (g: GameKind): string =>
-  g === 'pasch' ? 'samt Block' : g === 'schocken' ? 'samt Deckeln' : 'samt Karten';
+  g === 'pasch' ? 'samt Block' : g === 'schocken' ? 'samt Deckeln' : g === 'raus' ? 'samt Figuren' : 'samt Karten';
 
 /** Zweiter Fall für „Platz von X“: Uschis Platz, Klaus' Platz, Max' Platz. */
 export function genitive(name: string): string {

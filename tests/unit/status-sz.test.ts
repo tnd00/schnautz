@@ -372,6 +372,7 @@ describe('Ergebnisblatt Schnautz', () => {
     st.players.find((p) => p.id === 'a')!.out = true;
     st.players.find((p) => p.id === 'a')!.outRound = 1;
     delete st.hands.a;
+    st.round = 2;
     st.hands.h = ['HA', 'HK', 'HD'];
     st.hands.b = ['H7', 'D8', 'C9'];
     // Ein Leben ging früher verloren, der Untergang selbst zählt nicht mit

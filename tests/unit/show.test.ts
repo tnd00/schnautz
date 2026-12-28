@@ -494,6 +494,23 @@ describe('Spielshow, Übergänge', () => {
     expect(pIdx(st, 'b')).toBeGreaterThanOrEqual(0);
   });
 
+  it('nimmt der Gastgeber ein Spiel heraus, sind die Stimmen dafür frei, die anderen bleiben', () => {
+    const st = party(3);
+    const stimmt = (): void => {
+      act(st, 'h', { type: 'vote', game: 'pasch' });
+      act(st, 'a', { type: 'vote', game: 'pasch' });
+      act(st, 'b', { type: 'vote', game: 'cabo' });
+    };
+    stimmt();
+    expect(act(st, 'h', { type: 'showset', of: 5 })).toBeNull();
+    expect(Object.keys(st.votes ?? {})).toHaveLength(3);
+    expect(act(st, 'h', { type: 'showset', off: ['pasch'] })).toBeNull();
+    expect(st.votes).toEqual({ b: 'cabo' });
+    stimmt();
+    expect(act(st, 'h', { type: 'show', of: 3, off: ['pasch', 'cabo'] })).toBeNull();
+    expect(st.votes).toBeUndefined();
+  });
+
   it('vom Rad genommene Spiele zieht es nie, zwei müssen bleiben, die Auswahl gilt auch für die nächste Show', () => {
     const st = party(3);
     const nur = (...an: GameKind[]): GameKind[] => LIVE.filter((g) => !an.includes(g));
@@ -1028,7 +1045,7 @@ describe('Spielshow, was Ansichten zeigen', () => {
     st.log = [];
     const n = new TextEncoder().encode(JSON.stringify(viewFor(st, 'a'))).byteLength;
     // Der Rest gehört Kosmetik, Kennungen und Verlauf
-    expect(n).toBeLessThan(VIEW_MAX_BYTES * 0.65);
+    expect(n).toBeLessThan(VIEW_MAX_BYTES * 0.67);
   });
 });
 

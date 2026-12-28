@@ -229,7 +229,7 @@ test('zwei Browser spielen Schnautz', async ({ browser }) => {
       const knock = p.locator('#me [data-act=knock]');
       await expect(knock).toHaveAttribute('aria-disabled', 'true');
       // force: Playwright hält aria-disabled für nicht klickbar, ein Mensch kann trotzdem tippen
-      await reasonShown(p, 'Klopfen geht erst, wenn jeder einmal dran war.', () => knock.click({ force: true }));
+      await reasonShown(p, 'Klopfen geht, wenn alle dran waren.', () => knock.click({ force: true }));
       // Abgelehnt heißt: nichts geändert, dieselbe Person ist noch dran
       expect((await mustView(host)).turn).toBe(v.turn);
       // Ein Tausch, der die Runde nicht per 31 oder Feuer beendet, sonst ist bei axe schon Rundenende

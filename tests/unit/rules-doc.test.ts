@@ -13,7 +13,8 @@ import type { GameKind, Rules, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { CABO_KING_HTML } from '../../src/ui/helpers';
-import { rulesDoc, type RulesDoc } from '../../src/ui/render/rules-doc';
+import { rulesDoc, rulesDocOf, type RulesDoc } from '../../src/ui/render/rules-doc';
+import { rulesDocOf as rulesDocEn } from '../../src/ui/render/rules-doc.en';
 import { rulesHTML } from '../../src/ui/render/rules';
 import { rngF } from './helpers';
 
@@ -29,6 +30,7 @@ const CHANGED: Record<GameKind, Partial<Rules>> = {
   maumau: { mm: { ...DEFAULT_RULES.mm, stack: false, nine: true, rounds: 1 } },
   gier: { gi: { goal: 100, plain: true, reihum: true } },
   glocke: { gl: { hauls: 5 } },
+  raus: { ra: { figs: 4, zwang: true, haus: true, tor: true, sechs: true } },
 };
 
 /** Ansicht des Gastgebers an einem Tisch mit Spiel `g` und den Regeln aus `CHANGED` */
@@ -152,6 +154,18 @@ describe('rulesDoc', () => {
 });
 
 /** Beispiele für die Brücke: Schnautz, Durak und Cabo am Tisch mit Sonderregeln, Shithead und Pasch nach Standard */
+/** Namen der Vorbilder stehen nie in der Anleitung (User, 28.12.2026), auf den Spielkarten (`aka`) schon. Eine Zeile je Marke */
+const MARKEN = ['flip 7', 'halli galli'];
+
+it.each(GAMES)('%s: Keine Anleitung nennt eine Marke', (g) => {
+  for (const doc of [rulesDocOf, rulesDocEn])
+    for (const tisch of [true, false]) {
+      const text = JSON.stringify(doc(g, DEFAULT_RULES, tisch)).toLowerCase();
+      expect(text.length).toBeGreaterThan(500);
+      expect(MARKEN.filter((m) => text.includes(m))).toEqual([]);
+    }
+});
+
 describe('JSON-Beispiele data-rules', () => {
   const AT: GameKind[] = ['schnautz', 'durak', 'cabo'];
   it.each(GAMES)('data-rules-%s.json entsteht aus rulesDoc', (g) => {

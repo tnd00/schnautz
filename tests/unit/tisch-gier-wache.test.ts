@@ -442,12 +442,12 @@ describe('Partieende', () => {
     Object.assign(gi(st).sum, { h: 97, p1: 60, p2: 10 });
     for (let i = 0; i < 3; i++) stopp(st);
     const v = { ...sicht(st), me: 'h' };
-    Object.assign(App, { me: 'h', role: 'host', view: v, zerHide: 'p2' });
+    Object.assign(App, { me: 'h', role: 'host', view: v, zerHide: 'h' });
     expect(late(v)).toBe(true);
     const s = JSON.parse(JSON.stringify(gier.build(v).szene)) as J;
     expect(plaetze(s).map((p) => p.wert!.zahl)).toEqual([97, 60, 10]);
     expect(s.ergebnis).toBeUndefined();
-    expect(JSON.stringify(s)).not.toContain('kruemel');
+    expect(JSON.stringify(s)).not.toMatch(/kruemel|krone/);
     const e = bild(st, 'h', 'partieende').s.ergebnis as J & { zeilen: J[] };
     expect(e.zeilen.map((z) => [z.platz, z.rang, z.symbol])).toEqual([
       ['h', 1, 'krone'],

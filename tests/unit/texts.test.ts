@@ -25,6 +25,7 @@ import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json
 import tauntsMaumau from '../../src/content/taunts/maumau.json' with { type: 'json' };
 import tauntsGier from '../../src/content/taunts/gier.json' with { type: 'json' };
 import tauntsGlocke from '../../src/content/taunts/glocke.json' with { type: 'json' };
+import tauntsRaus from '../../src/content/taunts/raus.json' with { type: 'json' };
 import { TAUNTS as tauntsJson } from '../../src/content/taunts';
 import { cmpVersion } from '../../src/content/version';
 import { ctxOfState, REJECT_TEXT, rejectText } from '../../src/content/texts';
@@ -56,9 +57,10 @@ const TAUNT_FILES: readonly (readonly [string, { screen: Pots; bot: Pots }])[] =
   ['maumau', tauntsMaumau],
   ['gier', tauntsGier],
   ['glocke', tauntsGlocke],
+  ['raus', tauntsRaus],
 ];
 /** Töpfe nachgeladener Spiele: nicht in TAUNTS (Einstiegsstück), ihr Stück lädt sie selbst */
-const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau', 'gier', 'glocke']);
+const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau', 'gier', 'glocke', 'raus']);
 
 /** Regeln aus CLAUDE.md und dem Glossar, sie gelten für jeden sichtbaren Text */
 const RULES: readonly (readonly [string, RegExp])[] = [
@@ -496,6 +498,35 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   glout: [{ k: 'glout', p: 'a' }],
   glre: [{ k: 'glre' }],
   gllast: [{ k: 'gllast' }],
+  raopen: [
+    { k: 'raopen', w: { a: 6, b: 2 }, first: 'a' },
+    { k: 'raopen', w: { a: 6, b: 6 } },
+  ],
+  raroll: [
+    { k: 'raroll', p: 'a', x: 6, neu: true },
+    { k: 'raroll', p: 'a', x: 3, no: true, left: 2 },
+    { k: 'raroll', p: 'a', x: 3, no: true },
+    { k: 'raroll', p: 'a', x: 5, o: true },
+  ],
+  rashake: [{ k: 'rashake', p: 'a' }],
+  ramove: [
+    { k: 'ramove', p: 'a', i: 0, v: -1, z: 0 },
+    { k: 'ramove', p: 'a', i: 0, v: 3, z: 4 },
+    { k: 'ramove', p: 'a', i: 0, v: 3, z: 8, auto: true },
+    { k: 'ramove', p: 'a', i: 1, v: 30, z: 33, home: 1 },
+    { k: 'ramove', p: 'a', i: 1, v: 30, z: 33, home: 2 },
+    { k: 'ramove', p: 'a', i: 0, v: 3, z: 8, to: 'b', j: 0, at: 10, rest: 20, cnt: 1 },
+    { k: 'ramove', p: 'a', i: 0, v: 3, z: 8, to: 'b', j: 0, at: 28, rest: 4, cnt: 1 },
+    { k: 'ramove', p: 'a', i: 0, v: 3, z: 8, to: 'b', j: 0, at: 28, rest: 4, cnt: 2, tor: 20, rache: true },
+  ],
+  rastop: [{ k: 'rastop', r: 200 }],
+  raend: [
+    { k: 'raend', p: 'a', last: 'b' },
+    { k: 'raend', p: 'a', last: 'b', again: true },
+    { k: 'raend', p: 'a' },
+    { k: 'raend', last: 'b' },
+    { k: 'raend' },
+  ],
   glend: [
     { k: 'glend', p: 'a', w: 'b' },
     { k: 'glend', p: 'a', w: 'b', again: true },

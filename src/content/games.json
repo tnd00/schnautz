@@ -128,5 +128,18 @@
     "startTilt": 4,
     "loserMark": "🚪",
     "loserName": "Fußabtreter"
+  },
+  "raus": {
+    "name": "Rausschmiss",
+    "aka": "",
+    "tag": "Wer im Weg steht, fliegt raus",
+    "mark": "🥾",
+    "category": "brett",
+    "color": "#e05cc0",
+    "since": "2.41.0",
+    "tilt": "st-r2",
+    "startTilt": -3,
+    "loserMark": "🛋️",
+    "loserName": "Stubenhocker"
   }
 }

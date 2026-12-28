@@ -87,6 +87,7 @@ import {
   musicSync,
   noteInput,
   renderSoundBtn,
+  restartAudio,
   setSbVolume,
   unlockAudio,
 } from '../ui/sound';
@@ -268,8 +269,8 @@ export interface BridgeLobby {
    * Uhr), `dev` die Gerätekennung des Absenders zum Blockieren (W34, leer wenn unbekannt)
    */
   chat: { id: number; name: string; text: string; phrase?: string; at: number; me: boolean; dev: string }[];
-  /** W28: Stimmen je Spiel (nur Spiele mit Stimmen), in der Reihenfolge der angebotenen Spiele */
-  votes: { game: GameKind; count: number }[];
+  /** W28: Stimmen je Spiel (nur Spiele mit Stimmen), in der Reihenfolge der angebotenen Spiele. `ids` wie in `seats` */
+  votes: { game: GameKind; count: number; ids: string[] }[];
   myVote: GameKind | null;
   /** W30: Titel der aktiven Sonderregeln, wie rules.sonder[].title */
   sonder: string[];
@@ -523,9 +524,9 @@ function callOf(v: View): Pick<BridgeLobby, 'call' | 'hold'> {
 }
 
 const votesOf = (v: View): BridgeLobby['votes'] => {
-  const votes = Object.values(v.votes ?? {});
+  const von = (game: GameKind): string[] => v.players.map((p) => p.id).filter((id) => v.votes?.[id] === game);
   return offeredGames()
-    .map((game) => ({ game, count: votes.filter((g) => g === game).length }))
+    .map((game) => ({ game, count: von(game).length, ids: von(game) }))
     .filter((x) => x.count > 0);
 };
 
@@ -1509,6 +1510,7 @@ function setPrefs(c: PrefsCmd): void {
   // setSbVolume führt auch die Musik nach (wie der Regler im Bogen Ton)
   if (vol) setSbVolume();
   if (c.music !== undefined || c.musicTable !== undefined) {
+    if ((c.music && !p.music) || (c.musicTable && !p.musicTable)) restartAudio();
     if (c.music !== undefined) setPref('music', c.music);
     if (c.musicTable !== undefined) setPref('musicTable', c.musicTable);
     musicSync();

@@ -70,6 +70,11 @@ const haulsDev = (r: Rules, g: GameKind): number => {
   const n = g === 'glocke' ? (r.gl ?? DEFAULT_RULES.gl).hauls : 0;
   return n === DEFAULT_RULES.gl.hauls ? 0 : n;
 };
+/** Rausschmiss: gewählte Figuren, 0 bei der Vorgabe und in anderen Spielen */
+const figsDev = (r: Rules, g: GameKind): number => {
+  const n = g === 'raus' ? (r.ra ?? DEFAULT_RULES.ra).figs : 0;
+  return n === DEFAULT_RULES.ra.figs ? 0 : n;
+};
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
 /** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
@@ -79,7 +84,7 @@ export const turnText = (s: number, g: GameKind): string => (s ? `${s} Sekunden 
 
 /** Eine Regel als Schalter. Gesperrt bei Gästen. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule' | 'mmrule' | 'girule';
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule' | 'mmrule' | 'girule' | 'rarule';
   key: string;
   on: boolean;
   def: boolean;
@@ -87,6 +92,8 @@ export type RuleDef = {
   sub: string;
   /** Satz für die Karte „Sonderregeln“, wenn die Regel abgeschaltet ist und der Untertitel beide Fälle nennt */
   off?: string;
+  /** Fest an diesem Tisch, mit dem Grund */
+  lock?: string;
 };
 
 export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
@@ -440,6 +447,37 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'glocke':
       return [];
+    case 'raus': {
+      const R = r.ra ?? DEFAULT_RULES.ra;
+      const t = (key: Exclude<keyof typeof R, 'figs'>, label: string, sub: string): RuleDef => ({
+        attr: 'rarule',
+        key,
+        on: R[key],
+        def: DEFAULT_RULES.ra[key],
+        label,
+        sub,
+        ...(key === 'zwang' && r.stake ? { lock: 'Um Coins ist Rauswerfen immer Pflicht.' } : {}),
+      });
+      return [
+        t('zwang', 'Rauswerfen ist Pflicht', 'Wer jemanden rauswerfen kann, muss. Um Coins gilt das immer'),
+        // An offenen Tischen nicht (sanitizeRules)
+        ...(r.open
+          ? []
+          : [
+              t(
+                'haus',
+                'Im Ziel nicht drängeln',
+                'Im Ziel überholt niemand. Wer zu früh stehen bleibt, versperrt den anderen den Weg',
+              ),
+              t(
+                'tor',
+                'Nur bis zum letzten Tor',
+                'Wer fliegt, landet auf dem letzten freien Tor hinter sich statt ganz zu Hause',
+              ),
+              t('sechs', 'Erst mit einer Sechs', 'Am Anfang steht noch niemand draußen. Ohne Sechs geht nichts'),
+            ]),
+      ];
+    }
     default:
       return unreachable(g);
   }
@@ -466,6 +504,8 @@ export function ruleNote(g: GameKind): string {
       return `Bei Gleichstand an der Spitze spielt ihr weiter, höchstens ${num(GI_BRAKE)} Runden. Wer am Ende die wenigsten Punkte hat, ist der ${LOSER_NAME.gier} und trägt den ${LOSER_MARK.gier}.`;
     case 'glocke':
       return `Gespielt wird mit 56 Karten, die reihum verteilt werden. Wer am Ende die wenigsten hat, ist der ${LOSER_NAME.glocke} und trägt die ${LOSER_MARK.glocke}.`;
+    case 'raus':
+      return `Wer am Ende am wenigsten weit gekommen ist, ist der ${LOSER_NAME.raus} und trägt das ${LOSER_MARK.raus}.`;
     case 'schnautz':
       return '';
     default:
@@ -488,6 +528,8 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
   const hauls = haulsDev(r, g);
   if (hauls) out.push(`<li class="rc on num">${num(hauls)} Haufen</li>`);
+  const figs = figsDev(r, g);
+  if (figs) out.push(`<li class="rc on num">${num(figs)} Figuren</li>`);
   const target = targetDev(r, g);
   if (target) out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
   if (s !== turnDefault(g))
@@ -514,6 +556,8 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (rounds) out.push(roundsText(rounds));
   const hauls = haulsDev(r, g);
   if (hauls) out.push(`${num(hauls)} Haufen`);
+  const figs = figsDev(r, g);
+  if (figs) out.push(`${num(figs)} Figuren`);
   const target = targetDev(r, g);
   if (target) out.push(`bis ${num(target)} Punkte`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
@@ -572,6 +616,13 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
       title: `${num(hauls)} Haufen`,
       text: `Schluss ist, wenn ${num(hauls)} Haufen gewonnen sind.`,
       rule: 'hauls',
+    });
+  const figs = figsDev(r, g);
+  if (figs)
+    out.push({
+      title: `${num(figs)} Figuren`,
+      text: `Alle spielen mit ${num(figs)} statt ${DEFAULT_RULES.ra.figs} Figuren.`,
+      rule: 'figs',
     });
   const target = targetDev(r, g);
   if (target)

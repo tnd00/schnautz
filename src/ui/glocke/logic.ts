@@ -160,6 +160,9 @@ export function verdict(v: View): (Extract<GlLog, { k: 'glwin' | 'gltie' | 'glfa
   return null;
 }
 
+/** Partieende, das noch niemand kennen darf: Vor der Enthüllung zeigt der Tisch weder Titel noch Plätze */
+export const late = (v: View): boolean => v.phase === 'over' && !!App.zerHide;
+
 export function endOf(v: View): Extract<GlLog, { k: 'glend' }> | undefined {
   return v.phase === 'over'
     ? (logs(v)

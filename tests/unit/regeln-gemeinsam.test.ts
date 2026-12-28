@@ -209,6 +209,7 @@ describe('Revanche', () => {
           maumau: (p) => p.id === st.reigns?.maumau?.lose,
           gier: (p) => st.gi!.sum[p.id] === Math.min(...Object.values(st.gi!.sum)),
           glocke: (p) => p.place === Math.max(...st.players.map((q) => q.place ?? 0)),
+          raus: (p) => p.place === Math.max(...st.players.map((q) => q.place ?? 0)),
         };
         const want = st.players.filter((p) => p.id !== st.winner && may[game](p)).map((p) => p.id);
         expect([...(st.rematch?.can ?? [])].sort(), `${game} ${seed}`).toEqual(want.sort());

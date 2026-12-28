@@ -341,6 +341,10 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
     case 'dkpass':
       d = 600 + r * 600;
       break;
+    case 'raroll':
+      return (st.ra?.s ? 600 : 700) + r * (st.ra?.s ? 400 : 500);
+    case 'ramove':
+      return H.raOnly?.(st) ? 400 + r * 300 : 900 + r * 700;
     case 'glflip':
       // Nie so schnell, dass niemand die vorige Karte zählen kann
       return 1300 + r * 900;

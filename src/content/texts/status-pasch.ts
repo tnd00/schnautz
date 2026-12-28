@@ -7,6 +7,8 @@ export const PA_STATUS = {
   roll: 'Wirf die Würfel.',
   /** Nach jedem Wurf, außer nach dem letzten */
   keep: 'Halte, was dir gefällt. Dann wirf nochmal oder trag gleich ein Feld ein.',
+  /** Dasselbe, wenn dahinter oder davor noch ein Feld genannt wird */
+  keepShort: 'Halte, wirf nochmal oder trag ein.',
   last: 'Keine Würfe mehr.',
   lastSub: 'Trag ein Feld ein. Passt nichts, streichst du eins.',
   stich: 'Stechen!',
@@ -36,9 +38,8 @@ export const paRound = (r: number, of: number): string => `Runde ${r} von ${of}`
 export const paOtherRolls = (name: string, n: number, of: number): string =>
   `${name} hat ${n} von ${of} ${of === 1 ? 'Wurf' : 'Würfen'}.`;
 
-/** „Du und Lena liegt gleichauf, die Würfel entscheiden.“, `names` schon verbunden, `me`: Du ist dabei */
-export const paStichSub = (names: string, me: boolean): string =>
-  `${names} ${me ? 'liegt' : 'liegen'} gleichauf, die Würfel entscheiden.`;
+/** „Gleichstand! Du und Lena stecht.“, `names` schon verbunden, `me`: Du ist dabei */
+export const paStichSub = (names: string, me: boolean): string => `Gleichstand! ${names} ${me ? 'stecht' : 'stechen'}.`;
 
 /** Nach der Enthüllung: „Lena gewinnt das Stechen.“ oder „Du gewinnst das Stechen.“ */
 export const paStichWon = (name: string, me: boolean): string => `${name} ${me ? 'gewinnst' : 'gewinnt'} das Stechen.`;
@@ -49,17 +50,19 @@ export const paStichOf = (name: string): string => `${name} sticht.`;
 /** Stechen, noch hat niemand dieser Runde geworfen: „Gleichstand bei 212 Punkten, die Würfel entscheiden.“ */
 export const paStichTie = (pts: number): string => `Gleichstand bei ${pts} Punkten, die Würfel entscheiden.`;
 
-/** Summe einer Person im Stechen: „Lena mit 18“, `name` schon maskiert */
-export const paStichSum = (name: string, n: number): string => `${name} mit ${n}`;
+/** „führt“ zu `n` Leuten, `me` heißt: Ich bin dabei, „Du“ steht vorn */
+const fuehrt = (n: number, me: boolean): string => (n > 1 ? (me ? 'führt' : 'führen') : me ? 'führst' : 'führt');
 
-/** Summen dieser Runde Stechen: „Im Stechen bisher Lena mit 18 und Du mit 21.“, `sums` schon verbunden */
-export const paStichSoFar = (sums: string): string => `Im Stechen bisher ${sums}.`;
+/** Höchster Wurf dieser Runde Stechen: „Lena führt im Stechen mit 21.“, `names` schon maskiert und verbunden */
+export const paStichSoFar = (names: string, n: number, me: boolean, sum: number): string =>
+  `${names} ${fuehrt(n, me)} im Stechen mit ${sum}.`;
 
 /** Jemand anderes wirft an: „<b>Lena</b> wirft an.“ */
 export const paOpenOf = (name: string): string => `${name} wirft an.`;
 
-/** Summen beim Anwürfeln: „Beim Anwürfeln bisher Lena mit 18 und Du mit 21.“, `sums` schon verbunden */
-export const paOpenSoFar = (sums: string): string => `Beim Anwürfeln bisher ${sums}.`;
+/** Höchster Wurf beim Anwürfeln: „Du und Lena führt beim Anwürfeln mit 21.“, sonst wie paStichSoFar */
+export const paOpenSoFar = (names: string, n: number, me: boolean, sum: number): string =>
+  `${names} ${fuehrt(n, me)} beim Anwürfeln mit ${sum}.`;
 
 /** Anwürfeln gleichauf, die Besten werfen nochmal: „Gleichstand! Du und Lena werft nochmal.“, `me`: Du ist dabei */
 export const paOpenAgain = (names: string, me: boolean): string =>

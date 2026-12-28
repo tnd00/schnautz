@@ -20,6 +20,7 @@
   --st-gier: #2fb563;
   /* Hausflurblau, vorläufig (a0) */
   --st-glocke: #6f8cff;
+  --st-raus: #e05cc0;
 }
 
 /* Schnautz */
@@ -150,4 +151,17 @@ body.inlobby:has(#scr-lobby.g-glocke) .top .brand {
 /* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
 #scr-start .st-game.g-glocke {
   --tilt: 4deg;
+}
+
+/* Rausschmiss */
+.g-raus {
+  --g: var(--st-raus);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-raus) .top .brand {
+  --g: var(--st-raus);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-raus {
+  --tilt: -3deg;
 }

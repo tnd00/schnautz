@@ -1,0 +1,110 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "raus",
+  "data": {
+    "game": "raus",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Auf dem Brett auf einen Blick",
+      "rows": [
+        {
+          "label": "🎲",
+          "text": "**Sechs** Eine neue Figur kommt raus und du würfelst noch mal."
+        },
+        {
+          "label": "👣",
+          "text": "**Weiter** Eine deiner Figuren läuft so viele Felder, wie der Würfel zeigt."
+        },
+        {
+          "label": "🥾",
+          "text": "**Rauswurf** Steht dort jemand anderes, fliegt die Figur nach Hause."
+        },
+        {
+          "label": "🏠",
+          "text": "**Ziel** Rein geht es nur mit der genauen Zahl."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Würfeln, laufen und alle ärgern, die im Weg stehen.",
+          "Bring alle deine Figuren ums Brett herum nach Hause. Wer unterwegs auf deinem Feld landet, wirft dich raus. Du darfst das natürlich auch.",
+          "Gespielt wird mit 2 bis 8 Leuten, an offenen Tischen mit höchstens 6."
+        ]
+      },
+      {
+        "title": "Das Brett",
+        "jump": "Brett",
+        "paragraphs": [
+          "Alle haben 3 Figuren, ein eigenes Tor und ein eigenes Ziel. Je mehr Leute mitspielen, desto mehr Tore hat der Ring.",
+          "Wer anfängt, wird ausgewürfelt. Bei Gleichstand werfen die Besten noch mal."
+        ]
+      },
+      {
+        "title": "Raus aufs Feld",
+        "jump": "Start",
+        "paragraphs": [
+          "Eine Figur steht zu Beginn schon auf deinem Tor, die anderen warten. Mit einer Sechs kommt die nächste raus.",
+          "Würfelst du eine Sechs und wartet noch eine Figur, muss sie raus. Danach muss sie dein Tor räumen, sobald sie kann.",
+          "Steht keine Figur auf der Bahn und geht im Ziel nichts mehr, hast du drei Würfe."
+        ]
+      },
+      {
+        "title": "Dein Zug",
+        "jump": "Zug",
+        "paragraphs": [
+          "Du würfelst und ziehst eine Figur so viele Felder, wie der Würfel zeigt. Auf ein Feld passt nur eine Figur, über andere darfst du drüber.",
+          "Nach einer Sechs würfelst du noch mal. Gibt es nur einen Zug, läuft die Figur nach drei Sekunden von selbst los."
+        ]
+      },
+      {
+        "title": "Rauswerfen",
+        "jump": "Rauswurf",
+        "paragraphs": [
+          "Landest du genau auf einer fremden Figur, fliegt sie raus und fängt zu Hause wieder von vorn an.",
+          "Du darfst rauswerfen, musst aber nicht."
+        ]
+      },
+      {
+        "title": "Ab nach Hause",
+        "jump": "Ziel",
+        "paragraphs": [
+          "Bis zu viert läufst du einmal ganz herum, ab fünf Leuten liegt dein Ziel gegenüber von deinem Tor. Rein geht es nur mit der genauen Zahl, dort bist du sicher.",
+          "Im Ziel darfst du deine eigenen Figuren überholen und noch nachrücken."
+        ]
+      },
+      {
+        "title": "Wer gewinnt",
+        "jump": "Ende",
+        "paragraphs": [
+          "Wer zuerst alle Figuren im Ziel hat, gewinnt und bekommt die Krone 👑. Damit ist die Partie vorbei.",
+          "Bei den anderen zählt, wie weit ihre Figuren gekommen sind. Wer am wenigsten geschafft hat, ist der Stubenhocker. Teilen sich mehrere den letzten Platz, gibt es keinen."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": ["Die KI schummelt nicht. Den nächsten Wurf kennt auch sie nicht."]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer am Ende hinten liegt, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Wurf und jeder Zug hat 20 Sekunden. Läuft die Zeit ab, würfelt oder zieht die KI einmal für dich. Passiert das dreimal hintereinander schon beim ersten Wurf, spielt sie weiter, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst."
+        ]
+      }
+    ]
+  }
+}

@@ -211,6 +211,12 @@ const HOME: Record<string, string[]> = {
   reihum: ['Eine Runde'],
   // Klingelstreich
   hauls: ['Wer gewinnt'],
+  // Rausschmiss
+  figs: ['Das Brett'],
+  zwang: ['Rauswerfen'],
+  haus: ['Ab nach Hause'],
+  tor: ['Rauswerfen'],
+  sechs: ['Raus aufs Feld'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -245,6 +251,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Jeder Zug hat ${s} Sekunden` : `Für jede Karte hast du ${s} Sekunden`}. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, dreht sich deine Karte von selbst um. Geklingelt wird nie für dich. ${weiter[0].toUpperCase()}${weiter.slice(1)} Um eine Klingel läuft keine Uhr.`;
+    case 'raus':
+      return `Jeder Wurf und jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, würfelt oder zieht die KI einmal für dich. Passiert das dreimal hintereinander schon beim ersten Wurf, spielt sie weiter, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst.`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -258,12 +266,13 @@ function timeText(g: GameKind, r: Rules): string {
 type Secs = (RulesSection | null)[];
 
 /**
- * Erster Satz der Anleitung: woher man das Spiel kennt (Wunsch des Users, 27.12.2026). Fremde Namen stehen nur hier und im
- * Zwilling, eine Zeile weg und der Satz ist es auch
+ * Erster Satz der Anleitung: womit man das Spiel vergleichen kann. Ohne die Namen der Vorbilder (User, 28.12.2026), die
+ * stehen nur auf den Spielkarten (`aka` in games.json)
  */
 const LIKE: Partial<Record<GameKind, string>> = {
-  gier: 'Wer Flip 7 kennt, ist sofort drin.',
-  glocke: 'Wer Halli Galli kennt, ist sofort drin.',
+  gier: 'Wer 17 und 4 kennt, ist sofort drin.',
+  glocke: 'Augen auf, Finger an die Klingel.',
+  raus: 'Würfeln, laufen und alle ärgern, die im Weg stehen.',
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
@@ -288,6 +297,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesGier(r);
     case 'glocke':
       return rulesGlocke(r);
+    case 'raus':
+      return rulesRaus(r);
     default:
       return unreachable(g);
   }
@@ -1136,6 +1147,68 @@ function rulesGier(r: Rules): Secs {
     sec(
       'Revanche',
       'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+function rulesRaus(r: Rules): Secs {
+  const R = r.ra ?? DEFAULT_RULES.ra;
+  const zwang = R.zwang || !!r.stake;
+  return [
+    sec(
+      'Worum es geht',
+      'Bring alle deine Figuren ums Brett herum nach Hause. Wer unterwegs auf deinem Feld landet, wirft dich raus. Du darfst das natürlich auch.',
+      `Gespielt wird mit ${MIN_SEATS} bis ${MAX_SEATS.raus} Leuten, an offenen Tischen mit höchstens ${OPEN_SEATS_MAX}.`,
+    ),
+    jsec(
+      'Brett',
+      'Das Brett',
+      `Alle haben ${num(R.figs)} Figuren, ein eigenes Tor und ein eigenes Ziel. Je mehr Leute mitspielen, desto mehr Tore hat der Ring.`,
+      'Wer anfängt, wird ausgewürfelt. Bei Gleichstand werfen die Besten noch mal.',
+    ),
+    jsec(
+      'Start',
+      'Raus aufs Feld',
+      R.sechs
+        ? 'Am Anfang warten alle Figuren zu Hause. Erst mit einer Sechs kommt eine raus auf dein Tor.'
+        : 'Eine Figur steht zu Beginn schon auf deinem Tor, die anderen warten. Mit einer Sechs kommt die nächste raus.',
+      'Würfelst du eine Sechs und wartet noch eine Figur, muss sie raus. Danach muss sie dein Tor räumen, sobald sie kann.',
+      'Steht keine Figur auf der Bahn und geht im Ziel nichts mehr, hast du drei Würfe.',
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      'Du würfelst und ziehst eine Figur so viele Felder, wie der Würfel zeigt. Auf ein Feld passt nur eine Figur, über andere darfst du drüber.',
+      'Nach einer Sechs würfelst du noch mal. Gibt es nur einen Zug, läuft die Figur nach drei Sekunden von selbst los.',
+    ),
+    jsec(
+      'Rauswurf',
+      'Rauswerfen',
+      R.tor
+        ? 'Landest du genau auf einer fremden Figur, fliegt sie raus. Sie landet auf dem letzten freien Tor hinter sich, sonst zu Hause.'
+        : 'Landest du genau auf einer fremden Figur, fliegt sie raus und fängt zu Hause wieder von vorn an.',
+      zwang
+        ? 'Rauswerfen ist Pflicht. Wer jemanden rauswerfen kann, muss es tun.'
+        : 'Du darfst rauswerfen, musst aber nicht.',
+    ),
+    jsec(
+      'Ziel',
+      'Ab nach Hause',
+      'Bis zu viert läufst du einmal ganz herum, ab fünf Leuten liegt dein Ziel gegenüber von deinem Tor. Rein geht es nur mit der genauen Zahl, dort bist du sicher.',
+      R.haus
+        ? 'Im Ziel überholt niemand. Stell deine Figuren also möglichst weit nach hinten.'
+        : 'Im Ziel darfst du deine eigenen Figuren überholen und noch nachrücken.',
+    ),
+    jsec(
+      'Ende',
+      'Wer gewinnt',
+      'Wer zuerst alle Figuren im Ziel hat, gewinnt und bekommt die Krone 👑. Damit ist die Partie vorbei.',
+      `Bei den anderen zählt, wie weit ihre Figuren gekommen sind. Wer am wenigsten geschafft hat, ist der ${LOSER_NAME.raus}. Teilen sich mehrere den letzten Platz, gibt es keinen.`,
+    ),
+    sec('Die KI', 'Die KI schummelt nicht. Den nächsten Wurf kennt auch sie nicht.'),
+    sec(
+      'Revanche',
+      'Wer am Ende hinten liegt, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
