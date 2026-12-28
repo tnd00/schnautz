@@ -11,7 +11,8 @@ import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Card, GameKind, LogEntry, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { giShowMs, scShowMs } from '../../src/game/clock';
+import { giShowMs, raShowMs, scShowMs } from '../../src/game/clock';
+import { RA_MAX_MS } from '../../src/game/constants';
 import { TABLE } from '../../src/content/texts/table';
 import type { J, Kino } from '../../src/native/tisch/base';
 import { command, flush, start } from '../../src/native/tisch/index';
@@ -23,6 +24,8 @@ import { applyView } from '../../src/ui/apply';
 import { boardView, resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
 import { dkSlowMs, revealDelayOf, ZER_REVEAL_MS } from '../../src/ui/ceremony-plan';
 import { emit } from '../../src/ui/feedback';
+import { loadGame } from '../../src/ui/game-ui';
+import { myMoveNow } from '../../src/ui/helpers';
 import { setPref } from '../../src/ui/prefs';
 import { boardDoc } from '../../src/ui/render/board-doc';
 import { CBK } from '../../src/ui/render/cabo';
@@ -413,6 +416,77 @@ describe('Enthüllung nach einem eigenen Ablauf', () => {
       expect(ms, `KI nach ${ki} ms`).toBeGreaterThanOrEqual(ki - 100);
     },
   );
+});
+
+describe('Ton „du bist dran“', () => {
+  const ablauf = (s: State, ab: number): number => {
+    const neu = s.log.filter((e) => e.n > ab);
+    return scShowMs(neu, false) + giShowMs(neu) + raShowMs(neu);
+  };
+  const dran = (s: State): boolean => myMoveNow(viewFor(s, 'h'));
+  const toene = (): number =>
+    (sfx.mock.calls as unknown[][]).filter(([name]) => name === 'turn' || name === 'turnsoft').length;
+
+  /** Ein Zug anderer, nach dem ich dran bin, `mit` Ablauf oder ohne, und der Stand davor */
+  function schub(game: GameKind, mit: boolean): { vor: State; nach: State } {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = rngF(seed);
+      const nach = newState('h', 'Mia');
+      act(nach, 'h', { type: 'game', game }, rng);
+      for (const id of ['a', 'b', 'c']) addPlayer(nach, id, `KI ${id}`);
+      expect(act(nach, 'h', { type: 'start' }, rng)).toBeNull();
+      let vor = nach;
+      playOut(nach, rng, (s) => {
+        if (vor.phase === 'play' && !dran(vor) && dran(s) && ablauf(s, vor.n) > 0 === mit) return true;
+        vor = structuredClone(s);
+        return false;
+      });
+      if (nach.phase === 'play') return { vor, nach };
+    }
+    throw new Error(`${game}: kein passender Zug`);
+  }
+
+  async function zeig({ vor, nach }: { vor: State; nach: State }): Promise<void> {
+    Object.assign(App, { view: null, lastSig: null, seenN: 0, code: `KI${++codes}`, holdUntil: 0 });
+    applyView(viewFor(vor, 'h'));
+    await wait(200);
+    sfx.mockClear();
+    applyView(viewFor(nach, 'h'));
+  }
+
+  it.each(['schocken', 'gier', 'raus'] as const)('%s: er wartet genau einmal auf den Ablauf davor', async (game) => {
+    await loadGame(game);
+    const s = schub(game, true);
+    await zeig(s);
+    await wait(ablauf(s.nach, s.vor.n) - 100);
+    expect(toene()).toBe(0);
+    await wait(200);
+    expect(toene()).toBe(1);
+  });
+
+  it('Durak: ohne Ablauf kommt er sofort', async () => {
+    await loadGame('durak');
+    await zeig(schub('durak', false));
+    expect(toene()).toBe(1);
+  });
+
+  it('Rausschmiss: Habe ich in der Zwischenzeit schon gezogen, bleibt er aus', async () => {
+    await loadGame('raus');
+    const s = schub('raus', true);
+    await zeig(s);
+    playOut(s.nach, rngF(2), (x) => !dran(x));
+    applyView(viewFor(s.nach, 'h'));
+    await wait(5000);
+    expect(toene()).toBe(0);
+  });
+
+  it('Rausschmiss: Nach einem Funkloch kommt er sofort, denn dann zeigt der Tisch keinen Ablauf', async () => {
+    await loadGame('raus');
+    const s = schub('raus', true);
+    playOut(s.nach, rngF(3), (x) => dran(x) && ablauf(x, s.vor.n) > RA_MAX_MS);
+    await zeig(s);
+    expect(toene()).toBe(1);
+  });
 });
 
 describe('Shithead: die letzte Karte', () => {
