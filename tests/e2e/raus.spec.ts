@@ -27,6 +27,12 @@ const PHONE = ['390x844', '430x740', '393x660', '375x548', '360x640', '320x568']
 const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.RAUS_SHOTS;
 
+/** Vor 2.41.0 steht Rausschmiss nur mit dem Dev-Schalter zur Wahl */
+const frei = async (ctx: BrowserContext): Promise<BrowserContext> => {
+  await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
+  return ctx;
+};
+
 interface Lage {
   /** Schritte der Figuren je Platz der Reihe nach, -1 wartet, `z0` steht auf dem ersten Zielfeld */
   figs: (number | string)[][];
@@ -183,7 +189,7 @@ for (const look of ['sticker', 'legacy', 'dunkel'])
   test(`Rausschmiss zu acht passt am Handy, ohne Scrollen [${look}]`, async ({ browser }) => {
     test.setTimeout(4 * 60_000);
     const errors = new Errors();
-    const page = errors.watch(await (await mitLook(await phone(browser), look)).newPage(), 'handy');
+    const page = errors.watch(await (await mitLook(await frei(await phone(browser)), look)).newPage(), 'handy');
     await tischMitKi(page, 8);
     for (const [name, l] of LAGEN) {
       await stelle(page, { ...l, hart: true });
@@ -196,7 +202,7 @@ for (const leute of [2, 4, 5, 6, 7])
   test(`Rausschmiss zu ${leute} passt am Handy und am PC`, async ({ browser }) => {
     test.setTimeout(3 * 60_000);
     const errors = new Errors();
-    const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    const page = errors.watch(await (await frei(await phone(browser))).newPage(), 'handy');
     await tischMitKi(page, leute);
     await stelle(page, { figs: VOLL, wer: 0, wurf: 2 });
     await miss(page, [...PHONE, ...PC], `zu${leute}`);
@@ -206,7 +212,7 @@ for (const leute of [2, 4, 5, 6, 7])
 test('Rausschmiss zu acht passt am PC', async ({ browser }) => {
   test.setTimeout(3 * 60_000);
   const errors = new Errors();
-  const page = errors.watch(await (await desktop(browser)).newPage(), 'pc');
+  const page = errors.watch(await (await frei(await desktop(browser))).newPage(), 'pc');
   await tischMitKi(page, 8);
   for (const [name, l] of LAGEN) {
     await stelle(page, { ...l, hart: true });
@@ -216,7 +222,7 @@ test('Rausschmiss zu acht passt am PC', async ({ browser }) => {
 });
 
 async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; gastNr: number }> {
-  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const host = errors.watch(await (await frei(await desktop(browser))).newPage(), 'host');
   const code = await hostTable(host, 'Mia');
   await chooseGame(host, 'raus');
   await fillWithBots(host, 3);
