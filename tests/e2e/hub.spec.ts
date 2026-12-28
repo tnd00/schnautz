@@ -4,6 +4,7 @@
  * wieder.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { appPage, msgs, send } from './app-tisch';
 import { chooseGame, closeAll, desktop, Errors, hostTable, joinTable, START, startReady, view } from './helpers';
 
 test.afterEach(closeAll);
@@ -84,4 +85,32 @@ test('Einladungslink bei wackligem Netz: Der Gast liest, woran es liegt, dann ko
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
   // Auch die Stile kamen mit: Ohne sie stünde die Startleiste nicht unten
   expect(await guest.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden');
+});
+
+test('App: Lädt die Lobby nicht, meldet die Brücke Warten, Verlassen geht und der nächste Tisch klappt', async ({
+  browser,
+}) => {
+  const app = await appPage(browser, new Errors());
+  let down = true;
+  await app.context().route(/\/assets\/lobby-[^/]*\.(?:css|js)$/, (r) => (down ? r.abort() : r.continue()));
+  await app.goto(START);
+  await startReady(app);
+  type M = { e?: string; op?: string; state?: { screen: string; lobby?: unknown } };
+  const all = async (): Promise<M[]> => (await msgs(app)).map((x) => x.m as M);
+  const now = async () => (await all()).filter((m) => m.state).at(-1)?.state;
+  await expect.poll(async () => (await all()).some((m) => m.e === 'ready')).toBe(true);
+
+  await send(app, { t: 'host', name: 'Tina', game: 'schnautz' });
+  await expect(app.locator('#scr-wait')).toContainText('Das Netz hakt gerade.', { timeout: 45_000 });
+  expect((await now())?.screen).toBe('wait');
+  expect((await now())?.lobby).toBeUndefined();
+  await send(app, { t: 'leave' });
+  await expect.poll(async () => (await all()).filter((m) => m.e === 'ask' && m.op === 'leave').length).toBe(1);
+  await send(app, { t: 'answer', yes: true });
+  await expect.poll(async () => (await now())?.screen).toBe('start');
+
+  down = false;
+  await send(app, { t: 'host', name: 'Tina', game: 'schnautz' });
+  await expect.poll(async () => (await now())?.screen, { timeout: 15_000 }).toBe('lobby');
+  expect((await now())?.lobby).toBeTruthy();
 });
