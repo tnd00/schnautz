@@ -123,6 +123,15 @@ const tischFunde = (page: Page): Promise<string[]> =>
       if (!nah) out.push(`${heisst(f)} steht auf keinem Feld`);
       if (r.width < 19) out.push(`${heisst(f)} nur ${r.width.toFixed(0)} px breit`);
     }
+    // Auf einem Feld steht nie mehr als eine Figur, sonst stimmt schon die Lage nicht
+    const figuren = alle('#center .rabrett > .rafig');
+    figuren.forEach((a, i) =>
+      figuren.slice(0, i).forEach((b) => {
+        const [p, q] = [box(a), box(b)];
+        const d = Math.hypot(p.left + p.width / 2 - q.left - q.width / 2, p.top + p.height / 2 - q.top - q.height / 2);
+        if (d < p.width / 2) out.push(`${heisst(a)} und ${heisst(b)} stehen auf demselben Feld`);
+      }),
+    );
     const cut = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
