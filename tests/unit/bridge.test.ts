@@ -175,7 +175,7 @@ describe('Beitreten über die Brücke', () => {
 
 describe('Ereignisse an Swift', () => {
   it('meldet ready einmal, danach im Takt jede Änderung der Signatur', async () => {
-    expect(ready).toEqual([{ e: 'ready', state: br.bridgeState(), bridge: 3 }]);
+    expect(ready).toEqual([{ e: 'ready', state: br.bridgeState(), bridge: 4 }]);
     expect((globalThis as { schnautzFrame?: unknown }).schnautzFrame).toBe(br.frame);
     const { App } = await import('../../src/ui/app');
     App.net = 'connecting';

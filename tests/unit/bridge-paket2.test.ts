@@ -169,7 +169,7 @@ describe('W34 dev an Chatzeilen', () => {
 describe('W35 Brückenversion', () => {
   it('ready trägt die Zahl wie im Beispiel', () => {
     br.initBridge();
-    expect(posted[0]).toMatchObject({ e: 'ready', bridge: 3 });
+    expect(posted[0]).toMatchObject({ e: 'ready', bridge: 4 });
     expect(load('nachricht-ready.json').bridge).toBe(br.BRIDGE_VERSION);
   });
 
