@@ -216,9 +216,10 @@ function bandNow(min?: number): { g: BandGeo; left: number; width: number; pile:
   const v = App.view;
   if (!v || !atTable()) return null;
   const f = fieldBox();
-  // Gier und Klingelstreich haben zu acht nur rund 100 px frei: Die Spielfläche schnitte lange Meldungen ab, das Band
-  // lässt den Spruch weg
-  const flat = (v.game === 'gier' || v.game === 'glocke') && !!f && f.height < FIELD_BIG;
+  // Gier und Klingelstreich haben zu acht wenig frei: Die Spielfläche schnitte lange Meldungen ab, das Band lässt den
+  // Spruch weg. „Gleichzeitig!“ mit zwei langen Namen braucht bei 320 px Breite rund 180 px
+  const low = v.game === 'gier' ? FIELD_BIG : v.game === 'glocke' ? 180 : 0;
+  const flat = !!f && f.height < low;
   const field = f && !flat ? f.height : 0;
   if (slotOf({ swap: v.phase === 'swap', myMove: myMoveNow(v), field }) !== 'band') return null;
   const b = bandIn();
