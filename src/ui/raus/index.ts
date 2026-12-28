@@ -5,6 +5,8 @@
 import { LOG } from '../../content/texts/log';
 import { REJECT_TEXT } from '../../content/texts/reject';
 import { RA_LOG, RA_REJECT } from '../../content/texts/raus';
+import { registerDrop } from '../../game/drop';
+import { raDrop } from '../../game/drop/raus';
 import { registerLogic } from '../../game/lazy-games';
 import { raLogic } from '../../game/raus';
 import { registerBot } from '../../bots/lazy';
@@ -23,6 +25,7 @@ Object.assign(LOG, RA_LOG);
 Object.assign(REJECT_TEXT, RA_REJECT);
 registerLogic('raus', raLogic);
 registerBot('raus', botRaus);
+registerDrop('raus', raDrop);
 void loadLines('raus').catch(() => {});
 
 registerUI('raus', {

@@ -2,7 +2,8 @@
  * Rausschmiss: was Web-Tisch und Szene gemeinsam über das Brett wissen. Ohne DOM. Gedreht wird hier: `ring:0` ist immer
  * mein Tor. Schaut jemand nur zu, ist es das Tor der ersten Person.
  */
-import { raFeld, raMoves, raOf, raRules, raTries } from '../../game/raus';
+import { raGedreht, raOrt, raZug } from '../../game/drop/raus';
+import { raMoves, raOf, raRules, raTries } from '../../game/raus';
 import type { RaMove, RaState } from '../../game/raus-typen';
 import type { View } from '../../game/types';
 import { App } from '../app';
@@ -13,15 +14,10 @@ export const RA_ZEICHEN = ['stern', 'herz', 'blitz', 'mond', 'tropfen', 'dreieck
 export const zeichenOf = (S: RaState, id: string): (typeof RA_ZEICHEN)[number] => RA_ZEICHEN[S.ids.indexOf(id)];
 
 export const ringOf = (S: RaState): number => S.ids.length * S.L;
-const unten = (S: RaState): number => Math.max(0, S.ids.indexOf(App.me)) * S.L;
 /** Feld im Ring, von meinem Tor aus gezählt */
-export const gedreht = (S: RaState, feld: number): number => (feld - unten(S) + ringOf(S)) % ringOf(S);
-
-/** Wo Figur `i` von `id` steht, wenn sie `x` Schritte hat: `ring:12`, `p2:ziel:0` oder `p2:warte:1` */
-export function ortOf(S: RaState, id: string, i: number, x: number): string {
-  if (x < 0) return `${id}:warte:${i}`;
-  return x >= S.W ? `${id}:ziel:${x - S.W}` : `ring:${gedreht(S, raFeld(S, id, x))}`;
-}
+export const gedreht = (S: RaState, feld: number): number => raGedreht(S, App.me, feld);
+/** Wo Figur `i` von `id` steht, wenn sie `x` Schritte hat */
+export const ortOf = (S: RaState, id: string, i: number, x: number): string => raOrt(S, App.me, id, i, x);
 /** Feld für Feld bis zum Ziel. Eine wartende Figur kommt in einem Schritt aufs Tor */
 export const wegOf = (S: RaState, id: string, m: Pick<RaMove, 'i' | 'v' | 'z'>): string[] =>
   m.v < 0 ? [ortOf(S, id, m.i, m.z)] : Array.from({ length: m.z - m.v }, (_, k) => ortOf(S, id, m.i, m.v + k + 1));
@@ -35,12 +31,7 @@ export function zuege(v: View): RaMove[] {
   const S = raOf(v);
   return S && waehlt(v) ? raMoves(S, raRules(v), App.me, S.d) : [];
 }
-/** Der Zug von Figur `i`. Mit einer Sechs ist jede wartende recht, raMoves nennt nur die erste */
-export function zugOf(v: View, i: number): RaMove | undefined {
-  const x = raOf(v)?.P[App.me]?.[i];
-  const m = zuege(v).find((z) => z.i === i || (z.v < 0 && x === -1));
-  return m && { ...m, i };
-}
+export const zugOf = (v: View, i: number): RaMove | null => (waehlt(v) ? raZug(v, App.me, i) : null);
 
 /** Wievielter Wurf von wie vielen, für den Becher. Beim Anwürfeln zählt niemand */
 export function wuerfe(v: View): { nr: number; max: number } {

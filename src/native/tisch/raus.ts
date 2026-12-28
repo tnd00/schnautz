@@ -8,10 +8,13 @@
  */
 import { RA_SHOW } from '../../game/constants';
 import { raDaheim, raFeld, raOf, raRules } from '../../game/raus';
-import type { RaMove, RaState } from '../../game/raus-typen';
+import type { RaDragKey } from '../../game/drop/raus';
+import type { RaAction, RaMove, RaState } from '../../game/raus-typen';
 import type { LogEntry, Player, View } from '../../game/types';
+import { dragLabel } from '../../content/texts/drag';
 import { RA_LINE, RA_UI } from '../../content/texts/raus-say';
 import { App } from '../../ui/app';
+import { cardName } from '../../ui/cards';
 import { nameOf, turnId } from '../../ui/helpers';
 import { type Move, raSend, wurf, zug } from '../../ui/raus/input';
 import {
@@ -33,6 +36,7 @@ import { TAP_FLING } from '../../ui/pasch/dice3d';
 import {
   barOf,
   type Built,
+  dropKey,
   type Hit,
   type J,
   type Kino,
@@ -64,7 +68,7 @@ function figur(v: View, S: RaState, id: string, i: number, b: Built): J {
   const x = S.P[id][i];
   const fid = figId(id, i);
   const ich = id === App.me;
-  const m = ich ? zugOf(v, i) : undefined;
+  const m = ich ? zugOf(v, i) : null;
   const sag = ich ? RA_UI.mine(i + 1, where(S, x)) : RA_UI.other(nameOf(v, id), i + 1, where(S, x));
   const teil: J = { id: fid, art: 'figur', platz: id, ort: ortOf(S, id, i, x) };
   if (!ich || !waehlt(v)) return { ...teil, sag };
@@ -72,18 +76,31 @@ function figur(v: View, S: RaState, id: string, i: number, b: Built): J {
     fid,
     hit((v2) => zug(v2, i)),
   );
+  // Auch wer nicht darf, steht in den Quellen: Dann nennt ein Fehlwurf seinen Grund (Q15)
+  b.quellen.set(fid, { g: 'raus', i });
   const { no } = zug(v, i);
   if (!m || no) return { ...teil, tap: { ok: false, grund: why(v, no) }, sag };
   const weg = wegOf(S, id, m);
+  const nach = weg.at(-1)!;
+  const key: RaDragKey = { g: 'raus', i };
+  b.drops.set(dropKey(fid, nach), { key, dst: { z: 'ort', id: nach } });
   // Ein Tipp auf das leuchtende Feld zieht dieselbe Figur
   b.hits.set(
-    weg.at(-1)!,
+    nach,
     hit((v2) => zug(v2, i)),
   );
   return {
     ...teil,
     tap: { ok: true, leuchten: true },
-    zug: { nach: weg.at(-1), weg, ...(m.to ? { raus: figId(m.to, m.j!) } : {}) },
+    ziehen: {
+      ziele: [
+        {
+          id: nach,
+          text: dragLabel({ k: m.to ? 'ra.raus' : 'ra.move' }, { card: cardName, name: (p) => nameOf(v, p) }),
+        },
+      ],
+    },
+    zug: { nach, weg, ...(m.to ? { raus: figId(m.to, m.j!) } : {}) },
     ...(zuege(v).length === 1 ? { allein: true } : {}),
     sag: m.to ? `${sag}, ${RA_UI.hits(nameOf(v, m.to))}` : sag,
   };
@@ -206,7 +223,7 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
 export const raus: TischGame = {
   build,
   kino,
-  // Ziehen kommt mit den Schlüsseln in src/game/drop.ts, bis dahin geht jeder Zug per Tipp
-  commit: () => undefined,
+  commit: (_v, a) => raSend(a as RaAction),
+  ort: (_v, nach) => (/^ring:|:ziel:/.test(nach) ? { z: 'ort', id: nach } : undefined),
   away: () => false,
 };

@@ -7,13 +7,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { botRaus } from '../../src/bots/raus';
+import { dropOf } from '../../src/game/drop';
 import { raShowMs } from '../../src/game/clock';
 import { RA_SHOW } from '../../src/game/constants';
 import type { RaAction, RaRules } from '../../src/game/raus-typen';
 import type { State, View } from '../../src/game/types';
-import type { Built, J, Kino, Tools } from '../../src/native/tisch/base';
+import { type Built, dropKey, type J, type Kino, type Tools } from '../../src/native/tisch/base';
 import { raus } from '../../src/native/tisch/raus';
 import { App } from '../../src/ui/app';
+import '../../src/ui/raus/index';
 import './helpers';
 import { wuerfel } from './gier-tisch';
 import { dran, frisch, ra, stell, tisch, wirf, zieh, zug } from './raus-tisch';
@@ -127,6 +129,13 @@ describe('Ganze Partien über die Szene', () => {
           if (!a) continue;
           expect(zug(structuredClone(st), id, a, wuerfel(1))).toBeNull();
           zuege.add(a.type === 'ramove' ? `f${a.i}` : a.type);
+        }
+        // Ziehen führt zum selben Zug wie der Tipp
+        for (const f of figuren(da.s)) {
+          expect(da.b.quellen.has(f.id)).toBe(!!f.tap);
+          if (!f.zug) continue;
+          const d = da.b.drops.get(dropKey(f.id, f.zug.nach))!;
+          expect(dropOf(da.v, id, d.key, d.dst)).toMatchObject({ ok: true, a: tipp(da, f.id).a });
         }
         for (const f of figuren(da.s)) if (f.tap && !f.tap.ok) expect(f.tap.grund).toBeTruthy();
         const a = botRaus(da.v, rng, 'normal')!;
