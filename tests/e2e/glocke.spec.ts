@@ -64,9 +64,11 @@ const stelleLage = ([l, alle]: readonly [Lage, readonly string[]]): void => {
     const c = S.P[id].o.at(-1);
     if (c) zahl[c[0]] = (zahl[c[0]] ?? 0) + Number(c[1]);
   }
+  // Lag schon eine Fünf, bleibt es wie im Spiel (show in glocke.ts) dasselbe Bild: Jede 14. gezogene Karte ist eine
+  const five = S.five ?? S.t;
   delete S.was;
   delete S.five;
-  if (Object.values(zahl).includes(5)) S.five = S.t;
+  if (Object.values(zahl).includes(5)) S.five = five;
   if (l.neu !== undefined) {
     const p = ids[l.neu];
     st.log.push({ k: 'glcard', p, c: S.P[p].o.at(-1)!, t: S.t, n: ++st.n } as never);
