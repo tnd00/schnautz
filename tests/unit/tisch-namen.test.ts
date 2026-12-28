@@ -80,13 +80,13 @@ function receive(v: View): boolean {
 }
 
 describe('Namen, die wie ein HTML-Zeichen aussehen', () => {
-  // Beide gehen durch das Namensfeld, ohne umgebauten Client
+  // Seit 2.41 fallen & # ; aus Namen (cleanName), beim Gastgeber wie beim Gast. Die Stellen dahinter bleiben geprüft
   const NO_CHAR = '&#9999999;';
   const HALF = '&#55357;';
 
   for (const game of Object.keys(SCENE) as (keyof typeof SCENE)[])
     it(`${game}: Die Szene der App entsteht für alle am Tisch`, () => {
-      expect([NO_CHAR, HALF].map(cleanName)).toEqual([NO_CHAR, HALF]);
+      expect([NO_CHAR, HALF].map(cleanName)).toEqual(['9999999', '55357']);
       const st = start(table(game, [NO_CHAR, HALF, 'Leo c']));
       const found = new Set<string>();
       let built = 0;
@@ -120,9 +120,9 @@ describe('Namen, die wie ein HTML-Zeichen aussehen', () => {
   });
 
   it('Der Namensfilter lässt sich so nicht umgehen', () => {
-    // Der Filter sieht „t ure“, die Meldung der App zeigte das Wort
+    // Der Filter sieht „t ure“, die Meldung der App zeigte das Wort. Am Tisch kommt nur noch „72ure“ an
     const name = '&#72;ure';
-    expect(cleanName(name)).toBe(name);
+    expect(cleanName(name)).toBe('72ure');
     expect(nameOk(name)).toBe(true);
     expect(meldungOf({ level: 'small', kind: 'join' }, { text: SEAT.join(name) }).text).toContain(name);
   });

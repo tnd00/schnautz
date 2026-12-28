@@ -27,21 +27,32 @@ export const cleanCode = (s: unknown): string =>
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, CODE_LEN);
 
-/** Steuer-, Richtungs- und Spitzklammerzeichen fallen aus Namen, beim Gastgeber wie beim Gast (W55, sanitize-view.ts) */
-// eslint-disable-next-line no-control-regex
-export const NAME_BAD = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069<>]/g;
 export const NAME_MAX = 16;
 
-export const cleanName = (s: unknown): string =>
-  cut(
-    // W113: Ein ä aus a und zwei Punkten zählt sonst doppelt, und am Ende fehlt ein Buchstabe
-    String(s || '')
-      .normalize('NFC')
-      .replace(/\s+/g, ' ')
-      .replace(NAME_BAD, '')
+/**
+ * In Namen erlaubt (User 28.12.2026): Buchstaben aller Schriften mit höchstens zwei Akzenten, Ziffern, Leerzeichen und „-“.
+ * Emojis, andere Zeichen und Unsichtbares fallen weg, Zierschrift wird normale Schrift. NFKC setzt auch ein ä aus a und
+ * zwei Punkten zusammen, sonst zählt es doppelt (W113). Dieselbe Regel gilt in der App und am Server.
+ */
+export const nameChars = (s: string): string =>
+  s
+    .normalize('NFKC')
+    .replace(/\s+/g, ' ')
+    .replace(/[^\p{L}\p{Mn}\p{Mc}\p{Nd} -]|\p{DI}/gu, '')
+    .replace(/(\p{M}{2})\p{M}+/gu, '$1')
+    // Ein gestrichenes Zeichen kann zwischen Buchstabe und Akzent gestanden haben, der Gast bekäme sonst einen anderen Namen
+    .normalize('NFC');
+
+/** Name beim Gastgeber wie beim Gast (sanitize-view.ts), leer ohne Buchstaben und Ziffern */
+export const cleanName = (s: unknown): string => {
+  const n = cut(
+    nameChars(String(s || ''))
+      .replace(/ +/g, ' ')
       .trim(),
     NAME_MAX,
   );
+  return /[\p{L}\p{Nd}]/u.test(n) ? n : '';
+};
 
 /** Nimmt eine Verbindung gar nicht erst an (PeerJS verwirft das Angebot) */
 class OnlyJson {

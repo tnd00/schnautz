@@ -223,6 +223,25 @@ test('Einladungslink: ganzer Link im Codefeld, neuer Link im offenen Tab, getipp
   expect(errors.list).toEqual([]);
 });
 
+test('Namensfeld: Emojis und Zeichen kommen nicht hinein, der Cursor bleibt, wo er war', async ({ browser }) => {
+  const errors = new Errors();
+  const page = errors.watch(await (await desktop(browser)).newPage(), 'gast');
+  await page.goto(START);
+  const name = page.locator('#name');
+  await name.click();
+  await page.keyboard.type('Anna-Lena ★ & Jörg_2');
+  await expect(name).toHaveValue('Anna-Lena  Jörg2');
+  await name.fill('Tina');
+  await name.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 2));
+  await page.keyboard.insertText('🎉');
+  await page.keyboard.type('x');
+  await expect(name).toHaveValue('Tixna');
+  // Einfügen aus der Zwischenablage kommt genauso an
+  await name.fill('👑 Kalle');
+  await expect(name).toHaveValue(' Kalle');
+  expect(errors.list).toEqual([]);
+});
+
 test('Bildschirm bleibt an: beim Gastgeber ab der Lobby, frei nach dem Verlassen', async ({ browser }) => {
   const errors = new Errors();
   const ctx = await desktop(browser);

@@ -543,6 +543,17 @@ it('Lädt der Gastgeber in der Lobby neu und jemand kommt nie zurück, wird der 
   expect(ids()).toEqual([App.me, BEN]);
 });
 
+it('Ein gespeicherter Tisch von früher verliert beim Fortsetzen die Emojis in den Namen', async () => {
+  await kommt('Ben 🎉', BEN);
+  await kommt('Mia', MIA);
+  expect(st().players.map((p) => p.name)).toEqual(['Lena', 'Ben', 'Mia']);
+  const s = structuredClone(saved()!);
+  s.st.players.forEach((p, i) => (p.name = ['Lena 👑', '🎉', '👑 Lena'][i]));
+  H.live = false;
+  hostResume(s);
+  expect(st().players.map((p) => p.name)).toEqual(['Lena', 'Gast', 'Lena 2']);
+});
+
 it('Wirft das Zeichnen beim Gastgeber einmal, zieht die KI trotzdem weiter', async () => {
   const { applyView } = await import('../../src/ui/apply');
   st().rules.turnSecs = 0;

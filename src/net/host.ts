@@ -26,7 +26,7 @@ import {
   takeSeat,
 } from '../game/seats';
 import { newEvening } from '../game/evening';
-import { cosmeticOnly, migrate, newState, pIdx, removePlayer } from '../game/state';
+import { cosmeticOnly, migrate, newState, pIdx, removePlayer, uniqueName } from '../game/state';
 import type { Action, GameKind, LogEntry, State, View } from '../game/types';
 import { fitView, viewFor } from '../game/view';
 import { App, watch } from '../ui/app';
@@ -285,6 +285,8 @@ export function hostResume(saved: SavedHost, keep = false): void {
   if (keep) resetBots();
   else resetTableUI();
   migrate(st);
+  // Tische bis 2.40 können noch Namen mit Emojis haben
+  for (const p of st.players) p.name = uniqueName(st, cleanName(p.name) || NET_TEXT.guestName, p.id);
   // Klingelstreich um mehr als 100 (Tische bis 2.40) nimmt das Verzeichnis nicht mehr an, der Tisch hinge sonst fest.
   // Nur in der Lobby: In der Partie und danach gilt der Einsatz, den alle zugesagt haben, sonst zahlt die App nicht aus
   if (!keep && st.phase === 'lobby' && st.game === 'glocke' && (st.rules.stake ?? 100) !== 100) {

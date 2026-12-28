@@ -37,7 +37,7 @@ import type { RoLog } from '../game/romme-typen';
 import type { HostWhy, Player, State, View } from '../game/types';
 import { CARD_RE, JOKER_RE } from '../ui/cards';
 import { num } from '../ui/dom';
-import { NAME_BAD, NAME_MAX } from './ids';
+import { cleanName } from './ids';
 
 /** Platz- und Spielerkennungen: `h-…`, `p-…`, `b-…` aus genId, in Tests auch kurz */
 export const ID_RE = /^[\w-]{1,40}$/;
@@ -87,9 +87,6 @@ const oneOfIn = (o: O, k: string, ok: readonly unknown[]): void => {
 };
 /** Rang wie in einer Karte (Shithead-Fenster) */
 const rank = (x: unknown): string => (typeof x === 'string' && CARD_RE.test(`C${x}`) ? x : bad());
-
-/** Name: Text, ohne Steuer-, Richtungs- und Spitzklammerzeichen, höchstens so lang wie beim Gastgeber (cleanName) */
-export const cleanViewName = (x: unknown): string => cut(String(x ?? '').replace(NAME_BAD, ''), NAME_MAX);
 
 /** W37 Fall 12, W97: Platz einer Wertung: Kennung, Platz, Bits und Konto */
 const rankSeat = (x: unknown): unknown[] => {
@@ -194,7 +191,7 @@ const REVEAL = (x: unknown) => {
 function player(x: unknown): void {
   const p = obj(x);
   p.id = id(p.id);
-  p.name = cleanViewName(p.name);
+  p.name = cleanName(p.name);
   // Die App liest beides als Wahrheitswert, ein anderer Typ verwürfe ihre ganze Lobby
   for (const k of ['online', 'ready']) if (k in p) p[k] = !!p[k];
   numsIn(p, PLAYER_NUMS);
@@ -236,7 +233,7 @@ function logEntry(x: unknown): void {
   for (const f of ['p', 'to', 'by', 'start', 'first', 'att', 'def', 'caller', 'kami', 'on'])
     // Rommé: `first` sind dort die Augen beim ersten Auslegen
     if (f in e && !(f === 'first' && k === 'rodrop')) e[f] = idOpt(e[f]);
-  for (const f of ['name', 'fn', 'tn', 'onName']) if (e[f] != null) e[f] = cleanViewName(e[f]);
+  for (const f of ['name', 'fn', 'tn', 'onName']) if (e[f] != null) e[f] = cleanName(e[f]);
   numsIn(e, ['r', 'g', 'cnt', 'place', 'q', 'id', 'oid', 'slots', 'at', 'x', 'six']);
   // Rommé, Mau-Mau und Gier: Punkte je Platz statt einer Zahl
   if (k !== 'roscore' && k !== 'mmscore' && k !== 'giscore') numsIn(e, ['pts']);
@@ -244,10 +241,10 @@ function logEntry(x: unknown): void {
   if (e.cards != null) e.cards = cards(e.cards);
   for (const f of ['h', 'ids']) if (e[f] != null) e[f] = f === 'ids' && k === 'scnew' ? ids(e[f]) : nums(e[f]);
   if (e.down != null) e.down = ids(e.down);
-  if (e.names != null) e.names = rec(e.names, cleanViewName);
+  if (e.names != null) e.names = rec(e.names, cleanName);
   if (e.scores != null) e.scores = rec(e.scores, num);
   if (e.changes != null) e.changes = rec(e.changes, CHANGE);
-  if (e.hits != null) e.hits = rec(e.hits, (h) => ({ ...obj(h), q: num(obj(h).q), name: cleanViewName(obj(h).name) }));
+  if (e.hits != null) e.hits = rec(e.hits, (h) => ({ ...obj(h), q: num(obj(h).q), name: cleanName(obj(h).name) }));
   if (e.fl != null) e.fl = { a: num(obj(e.fl).a), v: num(obj(e.fl).v) };
   if (e.game != null && !isGame(e.game)) bad();
   oneOfIn(e, 'src', SOURCES);
@@ -267,7 +264,7 @@ function logEntry(x: unknown): void {
       e.text = cut(String(e.text ?? ''), CHAT_MAX);
       break;
     case 'takeover':
-      e.from = cleanViewName(e.from);
+      e.from = cleanName(e.from);
       break;
     case 'host':
       e.from = id(e.from);
@@ -277,7 +274,7 @@ function logEntry(x: unknown): void {
       cardIn(e, 'c');
       break;
     case 'kick':
-      e.out = cleanViewName(e.out);
+      e.out = cleanName(e.out);
       if (e.slow !== true && e.slow !== 'table') delete e.slow;
       break;
     case 'tobot':
@@ -481,7 +478,7 @@ function logEntry(x: unknown): void {
 function result(x: unknown): void {
   const r = obj(x);
   oneOf(r.reason, REASONS);
-  if (r.names != null) r.names = rec(r.names, cleanViewName);
+  if (r.names != null) r.names = rec(r.names, cleanName);
   if (r.hands != null) r.hands = rec(r.hands, cards);
   if (r.ranking != null) r.ranking = ids(r.ranking);
   if (r.bets != null) r.bets = arr(r.bets).map(BET_RES);

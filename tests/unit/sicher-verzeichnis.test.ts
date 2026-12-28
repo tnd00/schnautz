@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seatGuest } from '../../src/game/seats';
 import { newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
-import { cleanName, NAME_BAD } from '../../src/net/ids';
+import { cleanName } from '../../src/net/ids';
 
 vi.mock('../../src/net/host', () => ({ H: {}, hostCommit: vi.fn(), hostSend: vi.fn() }));
 vi.mock('../../src/net/dispatch', () => ({ doAct: vi.fn() }));
@@ -217,7 +217,7 @@ describe('Zeilen aus dem Verzeichnis', () => {
     // Der Server sieht „hcolhcsra“ und lässt es durch, auf dem Schirm steht es richtig herum
     rows(JSON.stringify([{ ...good, gastgeber: '\u202ehcolhcsrA' }]));
     const [r] = await dir.listTables();
-    expect(r.gastgeber).not.toMatch(new RegExp(NAME_BAD.source));
+    expect(r.gastgeber).toBe('hcolhcsrA');
   });
 });
 
@@ -234,7 +234,7 @@ describe('Wächter am offenen Tisch', () => {
     );
     expect(through.map((x) => x.charCodeAt(0).toString(16))).toEqual([]);
     expect(openGuard()!.hello(st, cleanName('Anna Zimmer'), 'cd'.repeat(8))).toBeNull();
-    // Emojis brauchen den Variantenwähler, solche Namen bleiben erlaubt
+    // Das Emoji fällt weg, der Name bleibt erlaubt
     expect(openGuard()!.hello(st, cleanName('Anna ❤️'), 'cd'.repeat(8))).toBeNull();
   });
 });

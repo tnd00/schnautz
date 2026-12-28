@@ -25,7 +25,7 @@ import {
   hostResume,
   sendHostClaim,
 } from '../net/host';
-import { cleanCode, genId } from '../net/ids';
+import { cleanCode, genId, nameChars } from '../net/ids';
 import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS, type SavedHost } from '../net/protocol';
 import {
   browserLocks,
@@ -1280,7 +1280,19 @@ export function initEvents(): void {
   codeInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('#btn-code').click();
   });
-  $('#name').addEventListener('keydown', (e) => {
+  const nameInput = $<HTMLInputElement>('#name');
+  // Emojis und Zeichen nimmt das Feld nicht an. Solange die Tastatur ein Zeichen zusammensetzt, bleibt es in Ruhe
+  const keepLetters = (e: Event): void => {
+    const [old, at] = [nameInput.value, nameInput.selectionStart ?? 0];
+    const v = nameChars(old);
+    if ((e as InputEvent).isComposing || v === old) return;
+    nameInput.value = v;
+    const to = Math.max(0, at - (old.length - v.length));
+    nameInput.setSelectionRange(to, to);
+  };
+  nameInput.addEventListener('input', keepLetters);
+  nameInput.addEventListener('compositionend', keepLetters);
+  nameInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     if (cleanCode(codeInput.value).length === 5) $('#btn-join').click();
     else $('#btn-host').click();

@@ -10,7 +10,7 @@ import { cut, initial } from '../../src/game/names-filter';
 import { addPlayer, newState, uniqueName } from '../../src/game/state';
 import { viewFor } from '../../src/game/view';
 import { cleanName, NAME_MAX } from '../../src/net/ids';
-import { cleanViewName, sanitizeView } from '../../src/net/sanitize-view';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { rngF } from './helpers';
 
 const HALB = /\p{Cs}/u;
@@ -42,14 +42,13 @@ describe('cut', () => {
 });
 
 describe('jede Stelle, die kürzt', () => {
-  it('Name beim Gastgeber und in der Ansicht, beide gleich', () => {
+  it('Name, und noch einmal gereinigt bleibt er gleich', () => {
     for (const s of umGrenze(NAME_MAX)) {
       const n = cleanName(s);
       expect(n).not.toMatch(HALB);
       expect(n.length).toBeGreaterThanOrEqual(NAME_MAX - 1);
       // Der Gast darf einen Namen vom Gastgeber nicht noch einmal ändern
-      expect(cleanViewName(n)).toBe(n);
-      expect(cleanViewName(s)).toBe(n);
+      expect(cleanName(n)).toBe(n);
     }
   });
 
@@ -61,7 +60,7 @@ describe('jede Stelle, die kürzt', () => {
 
   it('doppelter Name', () => {
     for (const s of umGrenze(13)) {
-      const name = cleanName(s);
+      const name = cut(s, NAME_MAX);
       const st = newState('h', name);
       const zwei = uniqueName(st, name);
       expect(zwei).not.toMatch(HALB);

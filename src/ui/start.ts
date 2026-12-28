@@ -236,7 +236,7 @@ let preview: Promise<void> | undefined;
 export function initStart(): void {
   // Was schon getippt ist (schnell beim Laden oder vor einem neuen Einladungslink), bleibt stehen
   const nm = $<HTMLInputElement>('#name');
-  nm.value ||= LS.get('name', '');
+  nm.value ||= cleanName(LS.get('name', ''));
   let code = cleanCode(location.hash.slice(1));
   if (code && resumingElsewhere(code)) {
     history.replaceState(null, '', location.pathname + location.search);

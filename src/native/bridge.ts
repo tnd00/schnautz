@@ -43,7 +43,7 @@ import { SETS } from '../net/dispatch';
 import { G } from '../net/guest';
 import { H, hostCommit } from '../net/host';
 import { noLive } from '../net/nolive';
-import { cleanCode } from '../net/ids';
+import { cleanCode, cleanName } from '../net/ids';
 // Trägt die Spielshow ein, in der App ist sie damit immer da
 import { SHOW_MS } from '../net/show';
 import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../net/protocol';
@@ -639,7 +639,7 @@ function eveningOf(v: View, me: string): BridgeLobby['evening'] {
   const rows = eveningRows(ev, v.players).map(({ id, name, bot, ...r }) => {
     const { s, sn = 0 } = (show && ev.rows.find((x) => x.id === id)) || {};
     const stars = s === undefined ? {} : { stars: s, ...(show?.at === 'start' ? {} : { newStars: sn }) };
-    return { id, name, bot, me: id === me, ...r, ...stars };
+    return { id, name: cleanName(name), bot, me: id === me, ...r, ...stars };
   });
   const heart = myHeart(ev, v.players, me);
   return {
@@ -725,7 +725,7 @@ export function bridgeState(): BridgeState {
     net: f.net,
     // Als Gastgeber nie: Der Merker bleibt nach einem gescheiterten Beitritt stehen
     ...(screenNow === 'wait' && f.role === 'guest' && G.oldAt ? { hostOld: true as const } : {}),
-    name: LS.get<string>('name', ''),
+    name: cleanName(LS.get<string>('name', '')),
     version: APP_VERSION,
     game: f.view?.game ?? null,
     phase: f.view?.phase ?? null,
