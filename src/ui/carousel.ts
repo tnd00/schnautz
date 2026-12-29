@@ -352,6 +352,8 @@ export function initCarousel(onTap?: (pid: string) => void, onAct?: (el: HTMLEle
     CAR.tapAt = Date.now();
     onTap(box.dataset.pid);
   };
+  // Bis drei Gegner öffnet der Klick am document. WebKit schickt ihn nach einem Tipp nur, wenn unterwegs jemand horcht
+  el.addEventListener('click', () => undefined);
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
   el.addEventListener('lostpointercapture', end);
