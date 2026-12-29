@@ -70,7 +70,7 @@ const clock = Number(arg('clock', '60'));
 /** Durak: als eigenen Zug nur die Verteidigung gegen eine offene Angriffskarte messen */
 const defend = flag('defend');
 
-const ROUND = { cabo: 'cb-round', schnautz: 'sz-round', maumau: 'mm-round', gier: 'gi-round' };
+const ROUND = { cabo: 'cb-round', schnautz: 'sz-round', maumau: 'mm-round', gier: 'gi-round', bunt: 'bu-round' };
 const OVER = {
   shithead: 'sh-any',
   durak: 'dk-any',
@@ -83,6 +83,7 @@ const OVER = {
   gier: 'gi-lose',
   glocke: 'gl-lose',
   raus: 'ra-lose',
+  bunt: 'bu-lose',
 };
 
 /** Warten, bis die gemessene Seite selbst am Zug ist. Die KIs spielen von allein. */
@@ -260,7 +261,7 @@ async function record(page, meta, keys, opts = {}) {
 }
 
 async function run(browser, game, role, group, vari) {
-  const look = { look: vari.look, theme: vari.theme, all: game === 'maumau' || game === 'gier' };
+  const look = { look: vari.look, theme: vari.theme, all: ['maumau', 'gier', 'bunt'].includes(game) };
   const hctx = await context(browser, role === 'host' ? group[0] : '1280x860', look);
   let gctx = null;
   const host = watchErrors(await hctx.newPage(), 'host', errors);
