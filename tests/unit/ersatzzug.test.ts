@@ -139,6 +139,29 @@ describe('mit Zugzeit', () => {
     for (const t of texte[0]) expect(t).toMatch(/^Für (Ben|Mia|Lena) (spielen|schieben|behalten)$/);
   });
 
+  // Von der Anzeige her, nicht von der Uhr: Sonst fehlte hier genau die Lage, in der die beiden sich uneinig sind
+  it.each(PLAYABLE)('%s: Wo der Knopf steht, tut der Tipp auch etwas', (game) => {
+    let n = 0;
+    let seen = -1;
+    const st = tisch(game, 6);
+    playOut(st, rngF(66), () => {
+      if (n >= 60 || st.n === seen) return n >= 60;
+      seen = st.n;
+      for (const p of ['p0', 'p1', 'p2']) {
+        const k = kopie(st);
+        k.players.forEach((q) => (q.online = q.id !== p));
+        auf(k, 6);
+        if (!statusOf(App.view!).quick?.includes('data-act="skip"') || k.sh?.win?.lock) continue;
+        n++;
+        const vor = stand(k);
+        tipp();
+        expect(stand(k), `${game} ${k.phase} ${p} nach ${st.n}`).not.toEqual(vor);
+      }
+      return false;
+    });
+    expect(n, 'Lagen mit dem Knopf').toBeGreaterThan(10);
+  });
+
   it('Zwei Tipps kurz hintereinander sind ein Zug, auch solange die Karten noch fliegen', () => {
     const st = tisch('maumau', 3);
     // Nach Ben kommt gleich die Nächste ohne Netz
