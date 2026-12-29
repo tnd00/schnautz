@@ -184,7 +184,7 @@ describe('Einstiegsstück', () => {
 
   it('lädt die Symbole (src/ui/symbols-map.ts mit den Bildern) nur über src/ui/symbols.ts nach', () => {
     expect(staticImports(/(?:^|\/)symbols-map$/)).toEqual([]);
-    // Deckelhut, Packesel, Bollen und Hamster hängen am Stück der Zustandszeichen, das selbst nachlädt
+    // Deckelhut, Packesel, Bollen, Hamster, Fußmatte und Sofa hängen am Stück der Zustandszeichen, das selbst nachlädt
     expect(staticImports(/assets\/symbole\//)).toEqual([
       // Karte „Schwein gehabt“, im nachgeladenen Stück von Gierschlund
       "ui/gier/table.ts: import schwein from '../../assets/symbole/schwein.webp'",
@@ -193,6 +193,7 @@ describe('Einstiegsstück', () => {
       "ui/sign-pics.ts: import dung from '../assets/symbole/bollen.webp'",
       "ui/sign-pics.ts: import hamster from '../assets/symbole/hamster.webp'",
       "ui/sign-pics.ts: import doormat from '../assets/symbole/fussmatte.webp'",
+      "ui/sign-pics.ts: import sofa from '../assets/symbole/sofa.webp'",
     ]);
   });
 
