@@ -14,8 +14,6 @@ import { App } from '../app';
 import { nameOf, turnId } from '../helpers';
 
 export const BU = { sel: null as Card | null };
-/** Ab so vielen Karten auf einmal steht die Zahl groß da: gestapelt oder eine +4 mit etwas obendrauf */
-export const BIG_DRAW = 6;
 export const buReset = (): void => void (BU.sel = null);
 
 const ART = { zahl: 0, aus: 10, dreh: 11, zieh: 12, wahl: 0 } as const;

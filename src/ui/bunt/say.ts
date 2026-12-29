@@ -11,11 +11,11 @@ import { App } from '../app';
 import { esc } from '../dom';
 import { emit, holdForSmall, type Msg } from '../feedback';
 import { nameOf } from '../helpers';
-import { cueOf, type LevelCtx } from '../levels';
+import { cueOf, SAY, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { BU_OUT_MS } from './ceremony';
-import { BIG_DRAW, handCount, plays } from './logic';
+import { handCount, plays } from './logic';
 
 /** Ein Satz hinter einem Namen als ganzer Satz, für die Zeile unter einem großen Titel */
 const whole = (v: View, pid: string, m: { text: string; mine: string }): string =>
@@ -59,7 +59,7 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
       return say({ pid: e.p, ...BU_SAY.wish(color) });
     }
     case 'budraw': {
-      const chain = e.cnt >= BIG_DRAW;
+      const chain = e.cnt >= SAY.buChain;
       const m = BU_SAY.draws(e.cnt);
       return say({
         pid: e.p,

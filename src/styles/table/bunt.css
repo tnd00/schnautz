@@ -82,7 +82,7 @@
     width: min(520px, 100%);
     margin-inline: auto;
   }
-  & .actions.bupick {
+  & .actions.bucolors {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   & .actions .btn {
@@ -104,7 +104,7 @@
     }
   }
   /* Selten: Ruf schon beim Wünschen. Dann eine eigene Zeile über den Farben */
-  & .bupick .buruf {
+  & .bucolors .buruf {
     grid-column: 1 / -1;
     order: -1;
   }

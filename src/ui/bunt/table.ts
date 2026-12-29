@@ -169,7 +169,7 @@ export function buBtns(v: View): BarButton[] {
 export function buBar(v: View): BarModel | null {
   if (v.phase !== 'play') return null;
   const pick = myTurn(v) && !!v.bu?.pick;
-  return { btns: buBtns(v), slots: pick ? 4 : 3, cls: pick ? 'bupick' : 'bubar' };
+  return { btns: buBtns(v), slots: pick ? 4 : 3, cls: pick ? 'bucolors' : 'bubar' };
 }
 
 /** Meine Karten. Was nicht passt, ist im eigenen Zug blass und nennt beim Tipp seinen Grund */

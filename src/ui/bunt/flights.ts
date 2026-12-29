@@ -8,9 +8,10 @@ import { flyG } from '../animations';
 import { App } from '../app';
 import { $opt, reduceMotion } from '../dom';
 import { panelFor } from '../feedback';
+import { SAY } from '../levels';
 import { sfxCalm } from '../sound';
 import { dragLanded } from '../table/drag';
-import { BIG_DRAW, handCount } from './logic';
+import { handCount } from './logic';
 
 export type BuSnap = Map<string, DOMRect>;
 
@@ -31,7 +32,7 @@ export function buFlights(prev: View, v: View, snap: BuSnap | null, fresh: reado
   if (!prev.bu || !v.bu || prev.games !== v.games || prev.bu.r !== v.bu.r) return;
   const took = fresh.flatMap((e) => ((e.k === 'budraw' || e.k === 'buforgot') && e.cnt ? [e] : []));
   const laid = fresh.flatMap((e) => (e.k === 'buplay' ? [e] : []));
-  const pile = took.some((e) => e.k === 'budraw' && e.p === App.me && e.cnt >= BIG_DRAW);
+  const pile = took.some((e) => e.k === 'budraw' && e.p === App.me && e.cnt >= SAY.buChain);
   if (fresh.some((e) => e.k === 'bumix')) sfxCalm('deal', 600);
   // Muss ich im selben Schub den Haufen ziehen, klingt nur das Pech (say.ts)
   else if (laid.length) sfxCalm(laid.at(-1)?.pen && !pile ? 'mm_sieben' : 'card', 200);

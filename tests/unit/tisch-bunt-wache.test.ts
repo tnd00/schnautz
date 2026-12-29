@@ -475,13 +475,18 @@ describe('Bunt am nativen Tisch', () => {
 
   it('Der erste Tipp wählt, der zweite legt, bei jeder Größe der Hand. Ziehen auf die Ablage legt sofort', () => {
     const alle = buCards().filter((c) => c !== 'u15:0');
-    /** 40 Karten, aber nur 13 verschiedene in drei Farben */
+    /** Je 13 verschiedene in drei Farben und eine ohne Farbe, zusammen 40: volle Reihen, der engste Fall */
+    const eng = [...alle.filter((c) => /^u[1-3].:0$/.test(c)), 'u15:1', 'uw:0'];
+    /** Lauter doppelte: 24 Karten, 13 verschiedene */
     const gleich = alle.filter((c) => /^u(1[0-6]|2[1-4]|3[12]):/.test(c));
     const viele = (n: number): Card[] => alle.filter((_, i) => (i * 37) % alle.length < n).slice(0, n);
     for (const [name, karten] of [
       ...[7, 16, 27, 40, 107].map((n) => [`hand-${n}`, viele(n)] as const),
+      ['hand-eng', eng] as const,
       ['hand-gleiche', gleich] as const,
     ]) {
+      if (name === 'hand-eng')
+        expect([karten.length, new Set(karten.map((c) => c.split(':')[0])).size]).toEqual([40, 40]);
       const st = lage(['16', '1s', '2s']);
       const S = bu(st);
       S.P = { h: [...karten], p1: ['frei'], p2: ['frei'] } as unknown as typeof S.P;
