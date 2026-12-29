@@ -8,6 +8,21 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.43.0',
+    date: '2026-12-29',
+    title: 'Home first',
+    groups: [
+      {
+        h: 'Ludo',
+        items: [
+          'Places now go by pieces home first, and only a tie comes down to spaces moved. So one piece home beats two that almost made it.',
+          'Ludo now has its own sounds and its own music. Get kicked out and you hear the boot, make it home and you flop into the armchair.',
+          'There is now a painted sofa waiting for the Homebody. At the end they get their own little tune, to cheer them up or wind them up.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.42.0',
     date: '2026-12-28',
     title: 'Make some room!',
