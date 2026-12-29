@@ -1,6 +1,6 @@
 /*
  * Bunt: Ergebnisblatt für renderSheet (src/ui/render/result.ts), nach jeder Runde und am Ende der Partie. Alles steht
- * in `v.bu`, ein eigenes Ergebnis (`v.result`) gibt es nicht. Oben steht nach einer Runde, wer fertig war, am Ende der
+ * in `v.bu`, ein eigenes Ergebnis (`v.result`) gibt es nicht. Oben steht nach einer Runde, wer fertig war, am Ende das
  * Schlusslicht.
  */
 import { LOSER_MARK, LOSER_NAME } from '../../game/games';
@@ -43,7 +43,7 @@ export function buSheet(v: View): Sheet | null {
       short: BU_SHEET.short(num(sum[id])),
       tone: id === lose ? 'lose' : id === win || (!over && id === by) ? 'win' : undefined,
     }));
-  const seed = `mm${v.games}|${S.r}`;
+  const seed = `bu${v.games}|${S.r}`;
   const shared = { bets: '', rows, cls: 'busheet' };
   if (!over) {
     const mine = by === App.me;
