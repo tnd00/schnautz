@@ -128,6 +128,9 @@ test('Abbrechen, während nur die Lobby fehlt: Der Gastgeber wird gefragt, der T
   const host = await ctx.newPage();
   await host.goto(START);
   await startReady(host);
+  // Fehlt nur die Lobby, lädt die Seite nicht neu, sonst stünde man ohne Tisch wieder am Anfang
+  let neu = 0;
+  host.on('load', () => neu++);
   await host.fill('#name', 'Mia');
   await host.click('#btn-host');
   await expect(host.locator('#scr-wait')).toContainText('Das Netz hakt gerade.', { timeout: 45_000 });
@@ -143,4 +146,25 @@ test('Abbrechen, während nur die Lobby fehlt: Der Gastgeber wird gefragt, der T
   await expect(host.locator('#scr-start')).toBeVisible();
   await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.role), { timeout: 20_000 }).toBe('host');
   await expect(guest.locator('#scr-lobby')).toBeVisible();
+  expect(neu).toBe(0);
+});
+
+test('Fehlt die Lobby, weil eine neue Version online ist, lädt die Seite neu und geht zurück an den Tisch', async ({
+  browser,
+}) => {
+  const ctx = await desktop(browser);
+  let alt = true;
+  await ctx.route(/\/assets\/lobby-[^/]*\.(?:css|js)$/, (r) => (alt ? r.abort() : r.continue()));
+  await ctx.route('**/version.json*', (r) => r.fulfill({ json: { version: '99.0.0', build: '99.0.0-zzzzzzzz' } }));
+  const host = await ctx.newPage();
+  await host.goto(START);
+  await startReady(host);
+  await host.fill('#name', 'Mia');
+  await host.click('#btn-host');
+  await expect(host.locator('#scr-wait')).toContainText('Das Netz hakt gerade.', { timeout: 45_000 });
+  const code = await host.evaluate(() => window.__schnautz?.App.code ?? '');
+  host.on('framenavigated', () => (alt = false));
+  await expect(host.locator('#scr-lobby .lgc').first()).toBeVisible({ timeout: 45_000 });
+  expect(alt).toBe(false);
+  expect(await host.evaluate(() => window.__schnautz?.App.code)).toBe(code);
 });

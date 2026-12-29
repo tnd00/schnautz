@@ -4,6 +4,7 @@
  * immer geht: applyView zeigt eine Ansicht eines solchen Spiels erst, wenn sein Stück da ist (`gameMissing`).
  *
  * Ladefehler wie bei PeerJS: Beim stillen Vorladen passiert nichts, wartet jemand darauf, lädt main.ts die Seite neu.
+ * Nur die Lobby versucht es selbst wieder.
  */
 import { isLazy, type LazyKind } from '../game/lazy-games';
 import type { GameKind, LogEntry, View } from '../game/types';
@@ -117,7 +118,8 @@ export function loadGame(g: GameKind | 'lobby', silent = false): Promise<void> {
   const there = (): unknown => (g === 'lobby' ? LOBBY : !hasLazyUI(g) || UI[g]);
   if (there()) return Promise.resolve();
   const k = g as UIKind | 'lobby';
-  busy.set(k, !silent || !!busy.get(k));
+  // Die Lobby versucht es von selbst wieder und fragt dabei nach einer neuen Version (render/index.ts), nie blind neu laden
+  busy.set(k, k !== 'lobby' && (!silent || !!busy.get(k)));
   waits[k] ??= LOADERS[k]()
     .then((m) => {
       // Hat main.ts den Ladefehler abgefangen, kommt statt des Stücks nichts an

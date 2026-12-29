@@ -354,6 +354,9 @@ async function check(force = false): Promise<boolean> {
 /** In der App nach jedem ready: Ein wartender Stand wird neu gemeldet, auch wenn die Seite aus anderem Grund neu lud (W102) */
 export const checkApp = (): void => void (isApp() && check(true));
 
+/** Webseite: Ein Stück fehlt, vielleicht weil inzwischen eine neue Version online ist und die alten Dateien weg sind */
+export const checkWeb = (): void => void (!isApp() && check());
+
 export function initUpdateCheck(): void {
   if (isApp())
     void import('../native/updater').then((u) => (u.ready(), u.nativeVersion())).then((v) => v && setNativeVersion(v));

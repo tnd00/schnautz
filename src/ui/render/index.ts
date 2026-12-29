@@ -21,6 +21,7 @@ import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { specFor } from '../table/spec';
 import { peelChosen } from '../peel';
 import { loadGame, lobbyUI } from '../game-ui';
+import { checkWeb } from '../update';
 import { CORE_TEXT } from '../../content/texts/ui-core';
 
 const LOBBY_AGAIN_MS = 3000;
@@ -47,6 +48,7 @@ function lobbyLater(): void {
     },
     () => {
       lobbyFail = true;
+      checkWeb();
       if (App.view?.phase === 'lobby') setWait(CORE_TEXT.loadFail, CORE_TEXT.loadFailSub);
       setTimeout(again, LOBBY_AGAIN_MS);
     },

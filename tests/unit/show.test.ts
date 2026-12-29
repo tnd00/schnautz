@@ -149,7 +149,6 @@ describe('Spielshow, Regeln', () => {
     const w = Object.fromEntries(wheelOf(st));
     expect(w).toEqual({ ...Object.fromEntries(LIVE.filter((g) => g !== 'cabo').map((g) => [g, 1])), pasch: 3 });
     expect(codeOf(act(st, 'h', { type: 'game', game: 'durak' }))).toBe('show.game');
-    // 3 von 8 Teilen gehören Pasch, mit jedem neuen Spiel etwas weniger
     let pasch = 0;
     const rng = rngF(9);
     for (let i = 0; i < 700; i++) {
@@ -163,8 +162,9 @@ describe('Spielshow, Regeln', () => {
       expect(st.game).toBe(s.next);
       if (s.next === 'pasch') pasch++;
     }
-    expect(pasch).toBeGreaterThan(170);
-    expect(pasch).toBeLessThan(360);
+    // Drei Teile gehören Pasch, vier Standardabweichungen Luft
+    const p = 3 / Object.values(w).reduce((a, b) => a + b, 0);
+    expect(Math.abs(pasch - 700 * p)).toBeLessThan(4 * Math.sqrt(700 * p * (1 - p)));
   });
 
   it('Rommé steht nur bis sechs Menschen auf dem Rad, überzählige KIs machen beim Drehen Platz', () => {

@@ -1,6 +1,6 @@
 /*
- * Nachgeladene Stücke (src/ui/game-ui.ts): Scheitert stilles Vorladen, lädt main.ts die Seite nicht neu. Das galt nur, bis
- * das erste andere Stück fertig war, dann stand die Seite beim Aufmachen plötzlich wieder am Anfang.
+ * Nachgeladene Stücke (src/ui/game-ui.ts): Scheitert stilles Vorladen oder die Lobby, lädt main.ts die Seite nicht neu.
+ * Sonst stand sie beim Aufmachen bei wackligem Netz plötzlich wieder am Anfang.
  */
 import { expect, it, vi } from 'vitest';
 
@@ -27,19 +27,20 @@ it('Lädt eines still zu Ende, bleiben die anderen still, bis jemand auf eines d
   await glocke;
   expect(gameLoading()).toBe(true);
 
-  // Jemand macht einen Tisch auf und braucht die Lobby, noch einmal stilles Vorladen ändert daran nichts
-  const wunsch = loadGame('lobby');
+  // Jemand wählt Gierschlund und wartet darauf, stilles Vorladen daneben ändert daran nichts
+  const wunsch = loadGame('gier');
   expect(gameLoading()).toBe(false);
-  void still('lobby');
   void still('gier');
+  void still('lobby');
   expect(gameLoading()).toBe(false);
-  tor.auf.lobby();
-  await Promise.all([lobby, wunsch]);
-  expect(lobbyUI()).toBeTruthy();
-
-  // Übrig ist nur noch stilles Vorladen, danach nichts mehr
-  expect(gameLoading()).toBe(true);
   tor.auf.gier();
-  await gier;
+  await Promise.all([gier, wunsch]);
+
+  // Auf die Lobby wartet auch jemand sichtbar, sie versucht es aber selbst wieder (lobbyLater)
+  const tisch = loadGame('lobby');
+  expect(gameLoading()).toBe(true);
+  tor.auf.lobby();
+  await Promise.all([lobby, tisch]);
+  expect(lobbyUI()).toBeTruthy();
   expect(gameLoading()).toBe(false);
 });
