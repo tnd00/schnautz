@@ -4,14 +4,16 @@ import { act } from '../../src/game/actions';
 import { EMOTES, SOUNDS, TOSS_ITEMS } from '../../src/game/constants';
 import {
   COSM_ARTS,
+  type CosmArt,
   cosmFix,
   cosmIds,
   cosmOf,
   cosmView,
+  freeOf,
   menuOf,
+  ownsCosm,
   rarityOf,
   TOSS_FREE,
-  type CosmArt,
 } from '../../src/game/cosmetics';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Cosm, Player } from '../../src/game/types';
@@ -74,7 +76,7 @@ describe('Katalog der Kosmetik (W38)', () => {
     // Die Stelle in cosmIds ist die Kennung in den Listen am Platz und in der App. Neue Items nur hinten anhängen, nie
     // umstellen, nie etwas vom Standard nach vorn ziehen. Das gilt für alle Arten (Test darüber für die übrigen)
     expect(cosmIds('wurf')).toEqual(
-      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal melone sternschnuppe kuerbis bombe eselsmuetze becher wolle'
+      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal melone sternschnuppe kuerbis bombe eselsmuetze becher wolle koffer'
         .split(' ')
         .map((n) => `wurf.${n}`),
     );
@@ -103,6 +105,7 @@ describe('Katalog der Kosmetik (W38)', () => {
       'wurf.eselsmuetze': [16, 'selten'],
       'wurf.becher': [17, 'episch'],
       'wurf.wolle': [18, 'episch'],
+      'wurf.koffer': [19, 'episch'],
       'emote.asse': [22, 'episch'],
       'emote.joker': [23, 'episch'],
       'avatar.narr': [56, 'episch'],
@@ -114,6 +117,16 @@ describe('Katalog der Kosmetik (W38)', () => {
       expect(cosmIds(id.split('.')[0] as CosmArt)[at]).toBe(id);
       expect(rarityOf(id), id).toBe(r);
     }
+  });
+
+  it('der Koffer fliegt nur für Plätze, die ihn in ihrer Liste haben', () => {
+    const platz = (wurf?: string) => ({ id: 'a', name: 'A', cosm: wurf ? { wurf } : undefined }) as unknown as Player;
+    expect(freeOf('wurf', 'koffer')).toBe(false);
+    expect([platz(), platz('01i'), platz('01j')].map((p) => ownsCosm(p, 'wurf', 'koffer'))).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('der Standard ist, was es heute gibt', () => {
