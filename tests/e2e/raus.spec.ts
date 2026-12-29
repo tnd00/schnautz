@@ -370,7 +370,8 @@ const ZUEGE: [name: string, l: Lage, text: RegExp][] = [
   // Zu Beginn meines Zugs, noch ohne Wurf
   ['satz', { figs: [...RUHE, [4, -1, 'z2']], wer: 0 }, /Wirf alle raus|Mit einer Sechs|Dein Ziel liegt/],
   ['anderer', { figs: [...RUHE, [4, -1, 'z2']], wer: 1, wurf: 2 }, /Ros1 wirft Maximiliane-Ros2 raus/],
-  ['mich', { figs: [...RUHE, [12, -1, 'z2']], wer: 7, wurf: 2 }, /Rausschmiss!/],
+  // Nicht vom Platz vor mir: Dann wäre ich dran und bekäme schon den nächsten der drei Sätze
+  ['mich', { figs: [...RUHE.slice(0, 6), [18, 'z1', -1], [4, -1, 'z2']], wer: 6, wurf: 2 }, /Rausschmiss!/],
   ['heim', { figs: [[22, 8, -1], ...RUHE.slice(1), [4, -1, 'z2']], wer: 0, wurf: 2 }, /Du bringst eine Figur ins Ziel/],
 ];
 const MELDUNG = '#announce .ann:not(.out), #fly .mid:not(.out)';
@@ -393,6 +394,8 @@ const meldungFunde = (page: Page): Promise<string[]> =>
       ['meine Figur', `#center .rabrett > .rafig[data-fig^="${window.__schnautz!.App.me}:"][class*=" ralr"]`],
     ];
     for (const m of document.querySelectorAll<HTMLElement>(q)) {
+      // Beim Einblenden kommt sie von oben über die Kacheln, gemessen wird, wo sie danach steht
+      for (const a of m.getAnimations({ subtree: true })) a.currentTime = 340;
       const r = m.getBoundingClientRect();
       const wer = `${m.classList[0]} „${(m.textContent ?? '').slice(0, 30)}“`;
       if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`${wer} ragt heraus`);
@@ -436,8 +439,6 @@ for (const [art, sizes] of [
             w.hostCommit();
           }, l.wer);
         await expect(page.locator(MELDUNG).filter({ hasText: text }).first()).toBeVisible({ timeout: 8000 });
-        // Beim Einblenden rutscht sie noch, rund 200 ms lang
-        await page.waitForTimeout(300);
         const funde = await meldungFunde(page);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/meldung-${name}-${s}.png` });
         expect.soft(funde, `${name} ${s}`).toEqual([]);
