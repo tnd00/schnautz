@@ -163,6 +163,17 @@
         "color": "#e05cc0",
         "min": 2,
         "max": 8
+      },
+      {
+        "id": "bunt",
+        "name": "Bunt",
+        "aka": "",
+        "tag": "Farbe oder Zahl, sonst ziehst du",
+        "mark": "🌈",
+        "category": "karten",
+        "color": "#b06bff",
+        "min": 2,
+        "max": 8
       }
     ],
     "lobby": {

@@ -3,6 +3,34 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.44.0",
+      "date": "2026-12-29",
+      "title": "Bekenne Farbe",
+      "groups": [
+        {
+          "h": "Neues Spiel",
+          "items": [
+            "Bunt ist da, mit 108 Karten in vier Farben. Leg eine Karte mit derselben Farbe, derselben Zahl oder demselben Zeichen. Wer zuerst alle los ist, gewinnt.",
+            "Jemand legt dir eine Ziehkarte vor die Nase? Leg selbst eine drauf, dann zieht die nächste Person alles zusammen.",
+            "Mit der vorletzten Karte musst du rufen. Wer es verschläft, zieht zwei Karten zur Strafe.",
+            "Wer am Ende die meisten Punkte auf der Hand hat, ist das Schlusslicht. Unter Freunden gibt es Zusatzregeln, zum Beispiel tauscht ihr bei jeder Sieben die Hände."
+          ]
+        },
+        {
+          "h": "Coins",
+          "items": [
+            "Bricht jemand eine Partie um Coins für alle ab, bekommt jetzt jeder, der noch mitspielt, den vollen Einsatz zurück. Nur wer abbricht, verliert den eigenen. Zu zweit gewinnt wie bisher die andere Person."
+          ]
+        },
+        {
+          "h": "Behoben",
+          "items": [
+            "Gehst du zurück an deinen Tisch, brichst ab und versuchst es gleich noch mal, klappt das jetzt ohne Umweg."
+          ]
+        }
+      ]
+    },
+    {
       "v": "2.43.0",
       "date": "2026-12-29",
       "title": "Erst mal heim",

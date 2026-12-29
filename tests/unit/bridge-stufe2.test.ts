@@ -114,6 +114,7 @@ describe('Stand Stufe 2', () => {
       'gier',
       'glocke',
       'raus',
+      'bunt',
     ]);
     expect(s.games[4]).toMatchObject({ id: 'pasch', category: 'wuerfel', mark: '🎲', min: 2, max: 8 });
     expect(s.games[1]).toEqual({
