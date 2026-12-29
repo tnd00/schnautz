@@ -227,7 +227,8 @@ function load(ac: AudioContext, p: Piece): Promise<AudioBuffer | null> {
       .then((d) => (READY.add(p), d))
       .catch((e: unknown) => {
         dlog('audio', `Musik ${p} lädt nicht: ${String(e)}`);
-        BUF.delete(p);
+        // Scheitert ein altes Laden spät, läuft vielleicht schon ein neues (watch)
+        if (BUF.get(p) === b) BUF.delete(p);
         return null;
       });
     BUF.set(p, b);
