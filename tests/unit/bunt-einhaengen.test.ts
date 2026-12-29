@@ -296,16 +296,16 @@ describe('Momente', () => {
     ).toEqual({});
   });
 
-  it('vier und umgedreht: mit einer +4 gewonnen, und mit 15 Karten auf der Hand noch gewonnen', () => {
+  it('vier und umgedreht: mit einer +4 gewonnen, und mit 10 Karten auf der Hand noch gewonnen', () => {
     const aus: LogInput = { k: 'buout', p: 'h' };
-    const voll: [string | null, LogInput[], number?] = ['h', [{ k: 'budraw', p: 'h', cnt: 1 }], 15];
+    const voll: [string | null, LogInput[], number?] = ['h', [{ k: 'budraw', p: 'h', cnt: 1 }], 10];
     expect(lauf({}, [['h', [leg('h', 4), nimm('g', 4), { ...aus, four: true } as LogInput]]])).toEqual({
       h: { vier: 1 },
     });
     expect(lauf({}, [voll, ['h', [aus]]])).toEqual({ h: { umgedreht: 1 } });
     expect(
       lauf({}, [
-        ['h', [{ k: 'budraw', p: 'h', cnt: 1 }], 14],
+        ['h', [{ k: 'budraw', p: 'h', cnt: 1 }], 9],
         ['h', [aus]],
       ]),
     ).toEqual({});

@@ -27,7 +27,7 @@ const GL_FIX_MS = 700;
 const RA_TUER = 6;
 /** Bunt: So viele Karten zieht jemand auf eine eigene Ziehkarte, und so voll war die Hand vor dem Sieg */
 const BU_KETTE = 8;
-const BU_VOLL = 15;
+const BU_VOLL = 10;
 const VOLL = 'voll-';
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';

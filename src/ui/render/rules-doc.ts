@@ -7,10 +7,10 @@
 import { SC_NAME } from '../../content/texts/common';
 import {
   AUTO_NEXT_MS,
-  BU_BRAKE,
   BU_HAND,
   BU_PICK_SECS,
   BU_RUF_MS,
+  buTurns,
   CB_HAND,
   CB_KAMI,
   CB_PENALTY,
@@ -1146,7 +1146,7 @@ function rulesBunt(r: Rules): Secs {
     sec(
       'Wenn der Stapel leer ist',
       'Die oberste Karte der Ablage bleibt liegen, der Rest wird neu gemischt.',
-      `Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert, wenn es zu lange dauert: zu zweit nach ${num(BU_BRAKE[2])} Zügen für jeden, zu dritt nach ${num(BU_BRAKE[3])}, zu viert nach ${num(BU_BRAKE[4])}, sonst nach ${num(BU_BRAKE[5])}.`,
+      `Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert, wenn es zu lange dauert: zu zweit nach ${num(buTurns(2, R.draw))} Zügen für jeden, zu dritt nach ${num(buTurns(3, R.draw))}, zu viert nach ${num(buTurns(4, R.draw))}, sonst nach ${num(buTurns(5, R.draw))}.`,
     ),
     sec('Die KI', 'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt.'),
     sec(

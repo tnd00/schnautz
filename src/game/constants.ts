@@ -342,7 +342,10 @@ export const BU_HAND = 7;
 export const BU_RUF_MS = 4000;
 export const BU_FORGOT = 2;
 /** Bunt, Notbremse: Züge je Platz nach Zahl der Leute, ab fünf gilt der letzte Wert. Gezählt werden alle zusammen */
-export const BU_BRAKE: readonly number[] = [0, 0, 100, 55, 40, 35];
+const BU_BRAKE: readonly number[] = [0, 0, 100, 55, 40, 35];
+/** Mit „Ziehen, bis es passt“ dauern Runden länger, dort sind es doppelt so viele (a0, 29.12.2026) */
+export const buTurns = (people: number, draw: boolean): number =>
+  BU_BRAKE[Math.min(people, BU_BRAKE.length - 1)] * (draw ? 2 : 1);
 /** Bunt: so viele Sekunden mehr, um die Farbe oder die Person zum Tauschen auszusuchen */
 export const BU_PICK_SECS = 10;
 /** Bunt: genau die 108 Karten aus bunt-karten.ts (lädt nach), der Gast prüft damit jede Ansicht */
