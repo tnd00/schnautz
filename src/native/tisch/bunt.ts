@@ -4,12 +4,12 @@
  * (`bild` ist ihre Kennung ohne Nummer), die Farben `farbe1` bis `farbe4` und nach einer 7 die Wahl eines Platzes per
  * `tap`. Eine fremde Hand nennt während der Runde nur ihre Anzahl, auch beim Tauschen und Weitergeben.
  */
-import { buRules } from '../../game/bunt';
+import { buAfter, buRules } from '../../game/bunt';
 import { buKind } from '../../game/bunt-karten';
 import type { BuAction, BuColor } from '../../game/bunt-typen';
 import { buDropOf, type BuDragKey } from '../../game/drop/bunt';
 import { rj } from '../../game/reject';
-import type { Card, Player, View } from '../../game/types';
+import type { Card, LogEntry, Player, View } from '../../game/types';
 import { BU_COLOR, buName } from '../../content/texts/bunt-namen';
 import { BU_LINE, BU_SHEET, BU_UI } from '../../content/texts/bunt-say';
 import { dragLabel } from '../../content/texts/drag';
@@ -41,12 +41,14 @@ import { buStatus } from '../../ui/bunt/status';
 import { buBrief, buBtns, buSays, buSeatSay, buSpecBase, turns, withPoints } from '../../ui/bunt/table';
 import { num } from '../../ui/dom';
 import { nameOf } from '../../ui/helpers';
+import { calm } from '../../ui/prefs';
 import {
   barOf,
   type Built,
   dropKey,
   type Hit,
   type J,
+  type Kino,
   newBuilt,
   own,
   sceneOf,
@@ -246,8 +248,55 @@ function build(v: View): Built {
   return b;
 }
 
+/** Flug der gelegten 7 oder 0, danach der Hände. tisch zeichnet nach denselben Zahlen */
+const LAY_MS = 340;
+const HANDS_MS = 700;
+
+/**
+ * Nach einer 7 oder 0 wandern ganze Hände, bei gleich vielen Karten sähe man es der Szene sonst nicht an. Ein Schritt je
+ * Hand, ohne Karten: Wie viele fliegen, zählt die App. Ging es im selben Schub schon weiter, stimmen weder Anzahl noch
+ * Richtung, dann zeigt die Szene nur das Ende.
+ */
+function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
+  const S = v.bu;
+  if (!S || !prev.bu || prev.games !== v.games || prev.bu.r !== S.r || calm()) return undefined;
+  const i = fresh.findIndex((x) => x.k === 'buswap' || x.k === 'bugive');
+  const e = fresh[i];
+  if (e?.k !== 'buswap' && e?.k !== 'bugive') return undefined;
+  if (fresh.slice(i + 1).some((x) => /^bu(play|draw|forgot|swap|give)$/.test(x.k))) return undefined;
+  const wege =
+    e.k === 'buswap'
+      ? [
+          [e.p, e.to],
+          [e.to, e.p],
+        ]
+      : v.players.filter((p) => plays(v, p.id)).map((p) => [p.id, buAfter(v, S, p.id)]);
+  const lay = fresh
+    .slice(0, i)
+    .flatMap((x) => (x.k === 'buplay' && x.p === e.p ? [x.c] : []))
+    .at(-1);
+  const beiMs = lay ? LAY_MS : 0;
+  return {
+    dauerMs: beiMs + HANDS_MS,
+    schritte: [
+      ...(lay
+        ? [
+            {
+              ...{ art: 'bewegen', beiMs: 0, dauerMs: LAY_MS, teile: [`pile:${lay}`], bild: [buKind(lay).k] },
+              ...{ von: `${e.p}:hand`, nach: 'pile' },
+            },
+          ]
+        : []),
+      ...wege.map(([von, nach]) => {
+        return { art: 'bewegen', beiMs, dauerMs: HANDS_MS, teile: [], von: `${von}:hand`, nach: `${nach}:hand` };
+      }),
+    ],
+  };
+}
+
 export const bunt: TischGame = {
   build,
+  kino,
   commit(_v, a) {
     buSend(a as BuAction);
   },
