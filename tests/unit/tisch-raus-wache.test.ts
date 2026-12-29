@@ -10,6 +10,7 @@ import { botRaus } from '../../src/bots/raus';
 import { dropOf } from '../../src/game/drop';
 import { raShowMs } from '../../src/game/clock';
 import { RA_SHOW } from '../../src/game/constants';
+import { raLogic } from '../../src/game/raus';
 import type { RaAction, RaRules } from '../../src/game/raus-typen';
 import type { State, View } from '../../src/game/types';
 import { type Built, dropKey, type J, type Kino, type Tools } from '../../src/native/tisch/base';
@@ -167,6 +168,16 @@ describe('Ganze Partien über die Szene', () => {
       const { s } = bild(st, 'h', k ? '' : `ende-${n}`);
       stimmt(st, 'h', s);
       expect((s.ergebnis as J).zeilen).toHaveLength(n);
+      // Der Stubenhocker: das Sofa im Ergebnis und am Etikett, in der nächsten Partie am Platz
+      const hockt = [st.reigns?.raus?.lose].filter(Boolean);
+      const plaetze = (x: J): (J & { id: string })[] => x.plaetze as (J & { id: string })[];
+      const zeilen = (s.ergebnis as J).zeilen as { platz: string; symbol?: string }[];
+      expect(zeilen.filter((z) => z.symbol === 'sofa').map((z) => z.platz)).toEqual(hockt);
+      const amEtikett = plaetze(s).filter((p) => (p.etikett as J | undefined)?.symbol === 'sofa');
+      expect(amEtikett.map((p) => p.id)).toEqual(hockt);
+      expect(raLogic.begin(st, rng, true)).toBeNull();
+      const neu = plaetze(bild(st, 'h').s).filter((p) => (p.zeichen as string[] | undefined)?.includes('sofa'));
+      expect(neu.map((p) => p.id)).toEqual(hockt);
     });
   });
 });

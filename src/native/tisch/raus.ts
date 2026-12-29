@@ -145,6 +145,7 @@ function seat(v: View, p: Player): J {
   const has = plays(v, p.id);
   const [n, von] = has ? [raDaheim(S, p.id), S.P[p.id].length] : [0, 0];
   return seatOf(v, p, spec.seat(v, p), {
+    lose: 'sofa',
     zonen: [],
     wert: has && { art: 'punkte', zahl: n, text: RA_UI.homes(n, von) },
     kurz: has && `${n}/${von}`,
@@ -177,7 +178,7 @@ function build(v: View): Built {
       hinweis: text ? { text } : undefined,
       ergebnis: sheetOf(v, b, s, {
         kopf: v.winner ? 'krone' : 'handschlag',
-        zeile: (r) => (r.tone === 'win' ? 'krone' : undefined),
+        zeile: (r) => (r.tone === 'lose' ? 'sofa' : r.tone === 'win' ? 'krone' : undefined),
       }),
     },
   );

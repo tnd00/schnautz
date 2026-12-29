@@ -199,6 +199,7 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🐹': 'hamster',
   '🍪': 'kruemel',
   '🚪': 'fussmatte',
+  '🛋️': 'sofa',
   // Mau-Mau: vergessen und losgeworden
   '🙀': 'karten',
   '🐱': 'fertig',

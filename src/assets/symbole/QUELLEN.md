@@ -44,6 +44,8 @@ Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie di
 | bollen.webp         | 🟤      | Eselsbollen bei Rommé (src/ui/sign.ts)                        | Seedream 5.5 über ElevenLabs, Generation idpwdPyltRiASGGGtDjQ                                    |
 | hamster.webp        | 🐹      | Hamster bei Mau-Mau (src/ui/sign.ts)                          | Seedream 5.5 über ElevenLabs, Generation 4aFeuB17Nv6ARwS4RuA9, die Karte per Code petrol gefärbt |
 | fussmatte.webp      | 🚪      | Fußabtreter bei Klingelstreich (src/ui/sign.ts)               | Seedream 5.5 über ElevenLabs, Generation Ob1ozstMIfifFAmGfjCU                                    |
+| raus.webp           | 🥾      | Spielzeichen Rausschmiss, dazu die Meldung zum Rauswurf       | Seedream 5.5 über ElevenLabs, Generation vVNroL272b0B3n69kDOk                                    |
+| sofa.webp           | 🛋️      | Stubenhocker bei Rausschmiss (src/ui/sign.ts)                 | Seedream 5.5 über ElevenLabs, Generation 29T9dihSN4lpqtnqdKbb                                    |
 | schwein.webp        | keins   | Karte „Schwein gehabt“ bei Gierschlund (src/ui/gier/table.ts) | Seedream 5.5 über ElevenLabs, Generation 3e5wijMOLKZubCSIF8CL                                    |
 
 Offen vor dem Store-Start: Nutzungsbedingungen von ByteDance für Seedream nachsehen (wie bei den Kosmetik-Bildern).
