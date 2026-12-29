@@ -65,7 +65,7 @@ export const REJECT_CODES = [
   // W62: an offenen Tischen nur drei Zeiten pro Zug und höchstens drei Sonderregeln, nur mit Premium
   'open.turn',
   'open.rules',
-  // Aufmachen mit mehr Leuten, als an offenen Tischen sitzen dürfen (OPEN_SEATS_MAX)
+  // Aufmachen mit mehr Leuten, als an offenen Tischen sitzen dürfen (openSeats)
   'open.seats',
   // Shithead
   'sh.swapOver',

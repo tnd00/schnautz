@@ -4,7 +4,7 @@ import {
   EMOTES_ALL,
   LOBBY_CHAT_MAX,
   OPEN_RULES_MAX,
-  OPEN_SEATS_MAX,
+  openSeats,
   SOUNDS_ALL,
   TOSS_ALL,
   turnDefault,
@@ -193,8 +193,8 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
         // aus der Liste als Mensch am Tisch sitzt
         if (!st.rules.open && !openGuard()?.names(st)) return rj('open.names');
         if (strangerSits(st)) return rj('open.locked');
-        if (!st.rules.open && st.players.filter((p) => !p.bot).length > OPEN_SEATS_MAX)
-          return rj('open.seats', { max: OPEN_SEATS_MAX });
+        if (!st.rules.open && st.players.filter((p) => !p.bot).length > openSeats(st.game))
+          return rj('open.seats', { max: openSeats(st.game) });
       }
       {
         const next = sanitizeRules(a.rules, st.rules, st.game);

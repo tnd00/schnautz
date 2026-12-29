@@ -14,7 +14,7 @@ import {
   MIN_SEATS,
   BU_ROUNDS,
   MM_ROUNDS,
-  OPEN_SEATS_MAX,
+  openSeats,
   RO_ROUNDS,
   SC_HALVES,
   STAKES,
@@ -174,10 +174,10 @@ function nextMax(st: SeatsAt): number {
   return an.map(maxSeats).sort((a, b) => b - a)[1] ?? maxSeats(st.game);
 }
 
-/** Höchstzahl an diesem Tisch. Wer an einem offenen schon sitzt, bleibt, auch über OPEN_SEATS_MAX (Tische vor 2.33). */
+/** Höchstzahl an diesem Tisch. Wer an einem offenen schon sitzt, bleibt, auch über openSeats (Tische vor 2.33). */
 export const tableMax = (st: SeatsAt): number =>
   st.rules.open
-    ? Math.max(st.players.filter((p) => !p.bot).length, Math.min(OPEN_SEATS_MAX, maxSeats(st.game)))
+    ? Math.max(st.players.filter((p) => !p.bot).length, Math.min(openSeats(st.game), maxSeats(st.game)))
     : nextMax(st);
 
 /** So viele Plätze hat der Tisch gerade: eingestellt, aber nie mehr als Spiel und offener Tisch erlauben. */

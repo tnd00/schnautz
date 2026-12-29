@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
+import { buLogic } from '../../src/game/bunt';
 import { turnSecsOf } from '../../src/game/clock';
 import { cloneRules, DEFAULT_RULES } from '../../src/game/constants';
 import { openRulesReject, resetRulesFor, ruleTags } from '../../src/game/games';
@@ -29,11 +30,12 @@ import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { codeOf, rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
+registerLogic('bunt', buLogic);
 
 const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 afterEach(() => setOpenGuard(null));
 
-function lobby(game: 'durak' | 'pasch' = 'durak', vis = false): State {
+function lobby(game: 'durak' | 'pasch' | 'bunt' = 'durak', vis = false): State {
   const st = newState('h', 'Host');
   setOpenGuard(guard);
   expect(act(st, 'h', { type: 'game', game })).toBeNull();
@@ -155,8 +157,8 @@ describe('W62 offene Tische: Zeit und Sonderregeln', () => {
 
 describe('Offen höchstens 6, Party bis 8 (Entscheidung des Users, 26.12.2026)', () => {
   /** Tisch mit n Leuten samt Gastgeber */
-  const mit = (n: number) => {
-    const st = lobby();
+  const mit = (n: number, game?: 'bunt') => {
+    const st = lobby(game);
     act(st, 'h', { type: 'rules', rules: { seats: 8 } });
     for (let i = 2; i < n; i++) expect(addPlayer(st, `p${i}`, `Gast ${i}`)).toBeNull();
     expect(st.players).toHaveLength(n);
@@ -192,6 +194,23 @@ describe('Offen höchstens 6, Party bis 8 (Entscheidung des Users, 26.12.2026)',
     expect(st.rules.open).toBe(false);
     expect(st.players).toHaveLength(7);
     expect(open(mit(6))).toBeNull();
+  });
+
+  it('bei Bunt sitzen an offenen Tischen höchstens 5, privat weiter 8', () => {
+    expect(open(mit(6, 'bunt'))).toEqual({ e: 'open.seats', a: { max: 5 } });
+    const st = mit(5, 'bunt');
+    expect(seatLimit(st)).toBe(8);
+    expect(open(st, { fill: true })).toBeNull();
+    expect([seatLimit(st), tableMax(st)]).toEqual([5, 5]);
+    expect(codeOf(addPlayer(st, 'p5', 'Sechs'))).toBe('seat.full');
+    expect(act(st, 'h', { type: 'rules', rules: { seats: 8 } })).toBeNull();
+    expect(seatLimit(st)).toBe(5);
+    expect(codeOf(addBot(st))).toBe('seat.full');
+    // Zu zweit, Rest KI: Auch das Auffüllen beim Start hört bei 5 auf
+    const zwei = mit(2, 'bunt');
+    expect(open(zwei, { fill: true })).toBeNull();
+    expect(act(zwei, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(zwei.players).toHaveLength(5);
   });
 
   it('ein schon offener Tisch mit 8 Leuten spielt weiter und wird nur kleiner', () => {
