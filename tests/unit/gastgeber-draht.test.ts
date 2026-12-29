@@ -33,11 +33,12 @@ import { pIdx } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { BOTS, resetBots } from '../../src/net/bots';
 import { G, guestStop } from '../../src/net/guest';
-import { H, hostClose, hostCommit, hostNew, hostResume, initHostTabs } from '../../src/net/host';
+import { H, hostCancel, hostClose, hostCommit, hostNew, hostResume, initHostTabs } from '../../src/net/host';
 import { CLOCK } from '../../src/net/clock';
 import { FAST } from '../../src/net/pace';
 import type { SavedHost } from '../../src/net/protocol';
 import { App } from '../../src/ui/app';
+import { gameMissing, loadGame } from '../../src/ui/game-ui';
 import { setNet, setWait } from '../../src/ui/screens';
 import { showStartError } from '../../src/ui/start';
 
@@ -541,6 +542,21 @@ it('Lädt der Gastgeber in der Lobby neu und jemand kommt nie zurück, wird der 
   const zurueck = await kommt('Ben', BEN);
   await bleibt(180_000, zurueck);
   expect(ids()).toEqual([App.me, BEN]);
+});
+
+it('Fortsetzen, abbrechen und noch einmal fortsetzen baut den Tisch nur einmal auf, auch wenn das Spiel noch lädt', async () => {
+  const s = structuredClone(saved()!);
+  s.st.game = 'romme';
+  expect(gameMissing('romme')).toBe(true);
+  H.live = false;
+  const vorher = peers.length;
+  hostResume(structuredClone(s));
+  hostCancel();
+  hostResume(structuredClone(s));
+  expect(peers).toHaveLength(vorher);
+  await loadGame('romme').catch(() => undefined);
+  await flush();
+  expect(peers).toHaveLength(vorher + 1);
 });
 
 it('Ein gespeicherter Tisch von früher verliert beim Fortsetzen die Emojis in den Namen', async () => {
