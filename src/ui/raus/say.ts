@@ -18,7 +18,7 @@ import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { raWackeln } from './fx';
-import { KLANG, raAnkunft } from './klang';
+import { KLANG, raAnkunft, raHeim } from './klang';
 import { RA_MAX_MS } from './logic';
 
 const ich = (id: string): boolean => id === App.me;
@@ -100,7 +100,11 @@ export function raKlang(c: LevelCtx, e: LogEntry): void {
     for (let i = 1; i <= felder; i++) {
       const da = i === felder && ankunft;
       if (!da) spaeter(c, ab + i * RA_SHOW.step, () => sfx(KLANG.schritt, KLANG.leise));
-      else if (!meldet(c, e)) spaeter(c, ab + i * RA_SHOW.step, () => sfx(da));
+      else if (!meldet(c, e))
+        spaeter(c, ab + i * RA_SHOW.step, () => {
+          sfx(da);
+          if (da === KLANG.heim) raHeim();
+        });
     }
   }
 }

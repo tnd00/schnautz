@@ -47,6 +47,7 @@ export type SampleName =
   | 'jfail_gi'
   | 'jfail_mm'
   | 'jfail_pa'
+  | 'jfail_ra'
   | 'jfail_rm'
   | 'jfail_sc'
   | 'jlose_dk'
@@ -64,6 +65,7 @@ export type SampleName =
   | 'jwin_gi'
   | 'jwin_mm'
   | 'jwin_pa'
+  | 'jwin_ra'
   | 'jwin_rm'
   | 'jwin_sc'
   | 'jwin_sh'
@@ -91,6 +93,10 @@ export type SampleName =
   | 'pen'
   | 'pencall'
   | 'poo'
+  | 'ra_heim'
+  | 'ra_raus'
+  | 'ra_schritt'
+  | 'ra_tuer'
   | 'ready'
   | 'reset'
   | 'rojoker'
@@ -171,7 +177,16 @@ const LAZY: ReadonlySet<SampleName> = new Set([
 ]);
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
-const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'gl_karte', 'land', 'pen', 'take']);
+const JITTER: ReadonlySet<SampleName> = new Set([
+  'card',
+  'deal',
+  'diceplace',
+  'gl_karte',
+  'land',
+  'pen',
+  'ra_schritt',
+  'take',
+]);
 
 /** Geladene Aufnahmen samt Lautstärke (GAIN kommt mit den Adressen aus samples-urls.ts, das spart Platz im Einstiegsstück) */
 const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();

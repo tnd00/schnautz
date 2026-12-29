@@ -43,6 +43,7 @@ import jduel from '../assets/sfx/jduel.mp3';
 import jfail_gi from '../assets/sfx/jfail_gi.mp3';
 import jfail_mm from '../assets/sfx/jfail_mm.mp3';
 import jfail_pa from '../assets/sfx/jfail_pa.mp3';
+import jfail_ra from '../assets/sfx/jfail_ra.mp3';
 import jfail_rm from '../assets/sfx/jfail_rm.mp3';
 import jfail_sc from '../assets/sfx/jfail_sc.mp3';
 import jlose_dk from '../assets/sfx/jlose_dk.mp3';
@@ -60,6 +61,7 @@ import jwin_dk from '../assets/sfx/jwin_dk.mp3';
 import jwin_gi from '../assets/sfx/jwin_gi.mp3';
 import jwin_mm from '../assets/sfx/jwin_mm.mp3';
 import jwin_pa from '../assets/sfx/jwin_pa.mp3';
+import jwin_ra from '../assets/sfx/jwin_ra.mp3';
 import jwin_rm from '../assets/sfx/jwin_rm.mp3';
 import jwin_sc from '../assets/sfx/jwin_sc.mp3';
 import jwin_sh from '../assets/sfx/jwin_sh.mp3';
@@ -87,6 +89,11 @@ import peek from '../assets/sfx/peek.mp3';
 import pen from '../assets/sfx/pen.mp3';
 import pencall from '../assets/sfx/pencall.mp3';
 import poo from '../assets/sfx/poo.mp3';
+import ra_heim from '../assets/sfx/ra_heim.mp3';
+import ra_raus from '../assets/sfx/ra_raus.mp3';
+// WAV: nur 0,12 s lang, bis zu sechsmal im Abstand von 150 ms, ohne den Vorlauf eines Kodierers
+import ra_schritt from '../assets/sfx/ra_schritt.wav';
+import ra_tuer from '../assets/sfx/ra_tuer.mp3';
 import ready from '../assets/sfx/ready.mp3';
 import reset from '../assets/sfx/reset.mp3';
 import rojoker from '../assets/sfx/joker.mp3';
@@ -179,6 +186,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   jfail_gi,
   jfail_mm,
   jfail_pa,
+  jfail_ra,
   jfail_rm,
   jfail_sc,
   jlose_dk,
@@ -196,6 +204,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   jwin_gi,
   jwin_mm,
   jwin_pa,
+  jwin_ra,
   jwin_rm,
   jwin_sc,
   jwin_sh,
@@ -223,6 +232,10 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   pen,
   pencall,
   poo,
+  ra_heim,
+  ra_raus,
+  ra_schritt,
+  ra_tuer,
   ready,
   reset,
   rojoker,
@@ -335,6 +348,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jfail_mm: 0.85,
   // Pasch: Pech (Streichen, nichts Gescheites), so laut wie jlose_*
   jfail_pa: 1.1,
+  jfail_ra: 0.93,
   // Rommé: Pech, mit vielen Punkten auf der Hand erwischt
   jfail_rm: 0.75,
   // Schocken: Hälfte verloren
@@ -361,6 +375,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jwin_mm: 0.54,
   // Pasch: Krönung wie jwin_sz
   jwin_pa: 0.88,
+  jwin_ra: 0.87,
   jwin_rm: 0.88,
   jwin_sc: 0.73,
   jwin_sh: 0.59,
@@ -402,6 +417,11 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   pencall: 0.55,
   peek: 0.45,
   poo: 1.1,
+  // Rausschmiss, gemessen neben den Klängen der anderen Spiele. Der Schritt gilt mal KLANG.leise
+  ra_heim: 0.51,
+  ra_raus: 1,
+  ra_schritt: 0.5,
+  ra_tuer: 0.84,
   ready: 0.4,
   reset: 0.6,
   // Rommé: Joker getauscht. Kein j am Anfang, sonst hält sfx ihn für einen Jingle und die Musik schweigt

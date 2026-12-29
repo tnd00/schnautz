@@ -14,6 +14,7 @@ import tableDk from '../assets/music/table-dk.mp3';
 import tableGi from '../assets/music/table-gi.mp3';
 import tableMm from '../assets/music/table-mm.mp3';
 import tablePa from '../assets/music/table-pa.mp3';
+import tableRa from '../assets/music/table-ra.mp3';
 import tableRm from '../assets/music/table-rm.mp3';
 import tableSc from '../assets/music/table-sc.mp3';
 import tableSh from '../assets/music/table-sh.mp3';
@@ -58,8 +59,7 @@ const URL: Record<Piece, string> = {
   gier: tableGi,
   // shortcut: Schnautz leiht seine Musik, für Klingelstreich gab es noch keine Auswahl (dann auch in FAV)
   glocke: tableSz,
-  // shortcut: ebenso, bis der User ein Stück gewählt hat
-  raus: tableSz,
+  raus: tableRa,
   trommel,
 };
 /** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
@@ -75,6 +75,7 @@ const FAV: Readonly<Record<string, Piece>> = {
   romme: 'romme',
   maumau: 'maumau',
   gier: 'gier',
+  raus: 'raus',
 };
 const fav = (): Piece | null => (Object.hasOwn(FAV, MUSIC_FAV.piece) ? FAV[MUSIC_FAV.piece] : null);
 /**
@@ -105,7 +106,7 @@ const LEN: Record<Piece, number> = {
   maumau: 56.47161,
   gier: 34.287891,
   glocke: 76.809206,
-  raus: 76.809206,
+  raus: 35.557007,
   trommel: 34.287891 / 4,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */

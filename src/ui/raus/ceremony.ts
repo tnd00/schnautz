@@ -4,7 +4,7 @@ import { num } from '../dom';
 import type { Stage } from '../ceremony-plan';
 import raTaunts from '../../content/taunts/raus.json' with { type: 'json' };
 import { LAZY_SCREEN } from '../taunts';
-import { KLANG } from './klang';
+import { KLANG, raRest } from './klang';
 
 // Töpfe für Zeremonie und Meldungen: kommen mit diesem Stück, nicht ins Einstiegsstück
 Object.assign(LAZY_SCREEN, raTaunts.screen);
@@ -18,6 +18,9 @@ export const raPlan: Stage = {
   tone: 'gold',
   palette: 'party',
   sfx: KLANG.sieg,
+  rest: raRest,
+  // Der Sieg-Jingle ist 4 s lang
+  nach: { sfx: KLANG.stuben, ms: 4000, wer: (v) => v.log.some((e) => e.k === 'raend' && e.last === v.me) },
   taunts: { self: 'raWinSelf', other: 'raWinOther' },
   leadMs: 1400,
   count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.raus?.wins),

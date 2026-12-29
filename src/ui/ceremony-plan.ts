@@ -14,6 +14,7 @@ import { ZER_UI } from '../content/texts/ui-core';
 import type { Card, GameKind, LogEntry, Result, View } from '../game/types';
 import type { PaletteName } from './look';
 import { needUI } from './game-ui';
+import type { SoundName } from './sound';
 
 /** Zusätzliche Flugzeit der entscheidenden Karte in Zeitlupe */
 export const ZER_SLOW_FLIGHT_MS = 1500;
@@ -63,9 +64,21 @@ export interface Stage {
   /** Farben des Konfettis, je Look aus paletteOf (src/ui/look.ts) */
   palette: PaletteName;
   /** Jingle der Zeremonie je Spiel: Band mit Posaune beim Verlierer, Krönung beim Sieger (klingt ins Blatt aus) */
-  sfx: 'jlose_sh' | 'jlose_dk' | 'jwin_cb' | 'jwin_sz' | 'jwin_pa' | 'jwin_sc' | 'jwin_rm' | 'jwin_gi' | 'jwin_mm';
-  /** So viele ms klingt noch der Jingle davor. Der hier wartet so lange, die Enthüllung selbst nicht (Gier) */
+  sfx:
+    | 'jlose_sh'
+    | 'jlose_dk'
+    | 'jwin_cb'
+    | 'jwin_sz'
+    | 'jwin_pa'
+    | 'jwin_sc'
+    | 'jwin_rm'
+    | 'jwin_gi'
+    | 'jwin_mm'
+    | 'jwin_ra';
+  /** So viele ms klingt noch, was davor kam. Der Jingle wartet so lange, die Enthüllung selbst nicht (Gier, Rausschmiss) */
   rest?: () => number;
+  /** Folgt `ms` nach dem Beginn des Jingles, nur wo `wer` stimmt und noch dieselbe Partie zu sehen ist (Rausschmiss) */
+  nach?: { sfx: SoundName; ms: number; wer: (v: View) => boolean };
   /**
    * Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt, `again` ab dem zweiten Titel an diesem Tisch (mit
    * {name} und {n}, ersetzt dann die Zählerzeile)

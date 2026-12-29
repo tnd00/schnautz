@@ -214,10 +214,22 @@ function track(): void {
 
 /** Jingle der Enthüllung. Klingt davor noch einer, kommt er danach. Abbrechen geht auch, solange er wartet */
 export function jingle(look: Stage): () => void {
-  const ms = look.rest?.() ?? 0;
-  if (ms <= 0) return sfx(look.sfx);
+  const { nach } = look;
   let stop: (() => void) | undefined;
-  const t = setTimeout(() => (stop = sfx(look.sfx)), ms);
+  let t: Timer | undefined;
+  const los = (): void => {
+    stop = sfx(look.sfx);
+    const n = App.view?.games;
+    if (nach)
+      t = setTimeout(() => {
+        const v = App.view;
+        // Die Enthüllung ist dann schon vorbei, eine neue Partie bricht ihn über ZER.stop trotzdem ab
+        if (v?.phase === 'over' && v.games === n && nach.wer(v)) stop = ZER.stop = sfx(nach.sfx);
+      }, nach.ms);
+  };
+  const ms = look.rest?.() ?? 0;
+  if (ms > 0) t = setTimeout(los, ms);
+  else los();
   return () => {
     clearTimeout(t);
     stop?.();
@@ -417,11 +429,12 @@ export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
   // Zeigt die App dieses Spiel als Szene, sähe die Show niemand: sceneEnd hält das Ergebnis so lange zurück, wie sie
   // dauern würde. Der Schub zählt jetzt, gleich danach gilt er als gesehen. Lädt das Stück nicht, wartet das Ergebnis
   // genauso lange, nur ohne Klang
+  const fresh = v.log.filter((x) => x.n > App.seenN || x === e);
+  const ff = ffwdInLog(v.log);
+  const lead = revealDelayOf(v.game, fresh, 0, { ffwd: ff, result: v.result, shown });
   if (watch.scene?.(v.game)) {
     const gen = ++ZER.gen;
-    const fresh = v.log.filter((x) => x.n > App.seenN || x === e);
     loadKino();
-    const lead = revealDelayOf(v.game, fresh, 0, { ffwd: ffwdInLog(v.log), result: v.result, shown });
     void KP?.then(() => {
       if (KINO) return KINO.sceneEnd(v, fresh, gen, shown);
       setTimeout(() => {
@@ -450,10 +463,11 @@ export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
   // Cabo: erst die Zählshow der letzten Runde, dann zählen die Gesamtstände hoch, dann fällt die Krone. Schnautz:
   // erst das Aufdecken, dann versinkt, wer zuletzt unterging. Beim Vorspulen gibt es beides nicht. Der Platzhalter
   // hält auch die Revanche-Ansage dahinter
-  const ff = ffwdInLog(v.log);
   if (e.k === 'cbend' && !ff) KINO?.crownWait(v, gen);
   if (e.k === 'szend' && !ff) KINO?.sinkWait(v, e.down ?? [], gen);
   if (scored) KINO?.outWait(look.leadMs);
+  // Rausschmiss: erst rollt der Würfel aus und die letzte Figur kommt heim
+  if (e.k === 'raend' && !ff) KINO?.outWait(lead);
   const m = message(v, e, look);
   announce({
     icon: look.mark,
