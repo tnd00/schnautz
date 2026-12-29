@@ -59,7 +59,8 @@
         "jump": "Zug",
         "paragraphs": [
           "Leg eine Karte mit derselben Farbe, derselben Zahl oder demselben Zeichen wie die oberste.",
-          "Kannst oder willst du nicht, zieh eine Karte. Passt sie, darfst du sofort legen oder behalten."
+          "Kannst oder willst du nicht, zieh eine Karte. Passt sie, darfst du sofort legen oder behalten.",
+          "Um Coins musst du legen, wenn du kannst, auch die gezogene Karte."
         ]
       },
       {
@@ -118,7 +119,7 @@
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Zug hat 20 Sekunden, fürs Aussuchen gibt es 10 dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. Gelegt wird nie für dich. Hast du keine Farbe gewählt, gilt die, von der du am meisten hast. Danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst."
+          "Jeder Zug hat 20 Sekunden, fürs Aussuchen gibt es 10 dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. Gelegt wird für dich nur um Coins. Hast du keine Farbe gewählt, gilt die, von der du am meisten hast. Danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst."
         ]
       }
     ]
