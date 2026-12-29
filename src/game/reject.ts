@@ -252,6 +252,7 @@ export const REJECT_CODES = [
   'bu.done',
   'bu.late',
   'bu.empty',
+  'bu.mustPlay',
   // Gier, `p` ist die gewählte Person
   'gi.empty',
   'gi.onlyPig',

@@ -2,17 +2,25 @@
  * Bunt: das Gerüst, ohne Kern und Tisch. Kartensatz und Prüfregel, Einstellungen, was eine Ansicht verrät und was der
  * Gast annimmt.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act } from '../../src/game/actions';
 import { buCards, buKind, isBuCard } from '../../src/game/bunt-karten';
 import type { BuState } from '../../src/game/bunt-typen';
 import { clockTurn } from '../../src/game/clock';
 import { BU_CARD, BU_PICK_SECS, DEFAULT_RULES } from '../../src/game/constants';
-import { addPlayer, migrate, newState, sanitizeRules } from '../../src/game/state';
-import type { State, View } from '../../src/game/types';
+import { asEvening } from '../../src/game/evening';
+import { registerLogic, type GameLogic } from '../../src/game/lazy-games';
+import { countMomente, newMomente } from '../../src/game/momente';
+import { wheelOf } from '../../src/game/show';
+import { addLog, addPlayer, migrate, newState, sanitizeRules } from '../../src/game/state';
+import type { LogInput, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { asReject } from '../../src/net/protocol';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { CARD_RE, cardHTML, cardName, OWN } from '../../src/ui/cards';
+
+// Bunt gibt es erst ab 2.44.0, sonst stünde es nicht auf dem Rad
+vi.mock('../../src/content/version', async (orig) => ({ ...(await orig<object>()), APP_VERSION: '9.9.9' }));
 
 function tisch(): State {
   const st = newState('h', 'Tina');
@@ -156,5 +164,106 @@ describe('Vorderseite auf der Hand', () => {
     expect(cardName('u17:0')).toBe('Farbe 1, 7');
     expect(cardHTML('u97:0', { key: '' })).toContain('card back');
     expect(cardHTML('H7', { key: 'hand:H7' })).toBe(herz);
+  });
+});
+
+describe('Spielshow', () => {
+  const eigene = { rounds: 3, stack: false, swap: true, draw: true };
+
+  it('spielt Bunt mit der Vorgabe, danach gelten wieder die Regeln des Tisches', () => {
+    registerLogic('bunt', {} as GameLogic);
+    const st = newState('h', 'Tina');
+    addPlayer(st, 'g', 'Ben');
+    st.rules.bu = { ...eigene };
+    expect(act(st, 'h', { type: 'show', of: 3 })).toBeNull();
+    const w = wheelOf(st);
+    const sum = w.reduce((n, f) => n + f[1], 0);
+    const vor = w
+      .slice(
+        0,
+        w.findIndex(([g]) => g === 'bunt'),
+      )
+      .reduce((n, f) => n + f[1], 0);
+    expect(act(st, 'h', { type: 'spin' }, () => (vor + 0.5) / sum)).toBeNull();
+    expect(st.evening!.show!.next).toBe('bunt');
+    expect(st.rules.bu).toEqual(DEFAULT_RULES.bu);
+    // Der Stand übersteht Speichern und Übergabe
+    migrate(st);
+    expect(st.evening!.show!.keep).toEqual(eigene);
+    expect(act(st, 'h', { type: 'show', of: 0 })).toBeNull();
+    expect(st.rules.bu).toEqual(eigene);
+  });
+
+  it('nimmt krumme gemerkte Regeln nicht an', () => {
+    const show = {
+      of: 3,
+      at: 'rad',
+      done: [],
+      dreh: 1,
+      next: 'bunt',
+      keep: { rounds: 9, stack: 'ja', swap: true, x: 1 },
+    };
+    const ev = asEvening({ since: 0, games: 0, starts: 0, rows: [], show });
+    expect(ev!.show!.keep).toEqual({ ...DEFAULT_RULES.bu, swap: true });
+  });
+});
+
+describe('Momente', () => {
+  /** Ein Zug: `p` hat ihn geschickt (null für KI und Uhr), danach hält `voll` so viele Karten */
+  const lauf = (rules: Partial<State['rules']['bu']>, zuege: [string | null, LogInput[], number?][]) => {
+    const st = tisch();
+    st.rules.bu = { ...DEFAULT_RULES.bu, ...rules };
+    st.mo = newMomente(st.n);
+    for (const [p, log, voll] of zuege) {
+      if (voll) st.bu!.P.h = buCards().slice(0, voll);
+      log.forEach((e) => addLog(st, e));
+      countMomente(st, p, 0);
+    }
+    return st.mo.n;
+  };
+  const leg = (p: string, pen?: number): LogInput => ({ k: 'buplay', p, c: 'u1p:0', ...(pen ? { pen } : {}) });
+  const nimm = (p: string, cnt: number): LogInput => ({ k: 'budraw', p, cnt, must: true });
+
+  it('kette: Jemand zieht mindestens acht auf meine eigene Ziehkarte', () => {
+    expect(
+      lauf({}, [
+        ['g', [leg('g', 6)]],
+        ['h', [leg('h', 8)]],
+        ['g', [nimm('g', 8)]],
+      ]),
+    ).toEqual({ h: { kette: 1 } });
+    expect(
+      lauf({}, [
+        ['h', [leg('h', 6)]],
+        ['g', [nimm('g', 6)]],
+      ]),
+    ).toEqual({});
+    // Legt die Uhr oder die KI, gehört sie niemandem, auch nicht der Person davor
+    expect(
+      lauf({}, [
+        ['h', [leg('h', 6)]],
+        [null, [leg('g', 8)]],
+        ['h', [nimm('h', 8)]],
+      ]),
+    ).toEqual({});
+  });
+
+  it('vier und umgedreht: mit einer +4 gewonnen, und mit 15 Karten auf der Hand noch gewonnen', () => {
+    const aus: LogInput = { k: 'buout', p: 'h' };
+    const voll: [string | null, LogInput[], number?] = ['h', [{ k: 'budraw', p: 'h', cnt: 1 }], 15];
+    expect(lauf({}, [['h', [leg('h', 4), nimm('g', 4), { ...aus, four: true } as LogInput]]])).toEqual({
+      h: { vier: 1 },
+    });
+    expect(lauf({}, [voll, ['h', [aus]]])).toEqual({ h: { umgedreht: 1 } });
+    expect(
+      lauf({}, [
+        ['h', [{ k: 'budraw', p: 'h', cnt: 1 }], 14],
+        ['h', [aus]],
+      ]),
+    ).toEqual({});
+    // Mit Händetausch wäre es geschenkt, eine neue Runde beginnt von vorn, und die KI gewinnt nichts für mich
+    expect(lauf({ swap: true }, [voll, ['h', [aus]]])).toEqual({});
+    expect(lauf({}, [voll, ['h', [{ k: 'budeal', r: 2, start: 'g', top: 'u15:0' }], 7], ['h', [aus]]])).toEqual({});
+    expect(lauf({}, [voll, [null, [aus]]])).toEqual({});
   });
 });

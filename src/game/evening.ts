@@ -6,7 +6,8 @@
  * W40: Jeder Mensch am Tisch hat ein Herz für eine andere Person des Abends (`setHeart`).
  * Die Wertung macht die App, hier stehen nur Zahlen. `p.stats` (Bilanz am Platz) bleibt davon unberührt.
  */
-import { COUNT_MAX } from './constants';
+import type { BuRules } from './bunt-typen';
+import { BU_ROUNDS, COUNT_MAX, DEFAULT_RULES } from './constants';
 import type {
   AbortSeat,
   ActResult,
@@ -258,6 +259,15 @@ const idList = (x: unknown): string[] =>
 export const SHOW_OF: readonly unknown[] = [3, 5, 7];
 const SHOW_AT: readonly unknown[] = ['start', 'wahl', 'rad', 'spiel', 'halt', 'finale'] satisfies Show['at'][];
 
+/** Regeln von Bunt aus dem Speicher: Was krumm ist oder fehlt, kommt aus der Vorgabe */
+export function asBuRules(x: unknown): BuRules {
+  const o = (x ?? {}) as { [K in keyof BuRules]?: unknown };
+  const r = { ...DEFAULT_RULES.bu };
+  for (const k of ['stack', 'swap', 'draw'] as const) if (typeof o[k] === 'boolean') r[k] = o[k];
+  if (BU_ROUNDS.includes(o.rounds as number)) r.rounds = o.rounds as number;
+  return r;
+}
+
 /** Jedes neue Feld von `Show` braucht hier eine Zeile, sonst ist es nach dem nächsten Zug weg (migrate) */
 function asShow(x: unknown): Show | null {
   const o = x as { [K in keyof Show]: unknown } | null | undefined;
@@ -280,6 +290,7 @@ function asShow(x: unknown): Show | null {
   if (Array.isArray(o.off)) s.off = GAMES.filter((g) => (o.off as unknown[]).includes(g));
   if (o.ki === true) s.ki = true;
   if (typeof o.keep === 'boolean') s.keep = o.keep;
+  else if (o.keep && typeof o.keep === 'object') s.keep = asBuRules(o.keep);
   if (Array.isArray(o.res)) s.res = [idList(o.res[0]), idList(o.res[1])];
   if (Array.isArray(o.win)) s.win = idList(o.win);
   if (Array.isArray(o.bonus))

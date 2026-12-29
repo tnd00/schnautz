@@ -484,7 +484,7 @@ function logEntry(x: unknown): void {
     case 'buplay':
       e.c = buCard(e.c);
       numsIn(e, ['pen']);
-      onlyTrue(e, ['rev', 'last']);
+      onlyTrue(e, ['rev', 'last', 'auto']);
       break;
     case 'buwish':
       e.f = im(e.f, 1, 4);

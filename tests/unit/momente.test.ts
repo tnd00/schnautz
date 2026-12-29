@@ -55,8 +55,7 @@ const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
   schocken: ['aus', 'eins', 'rein'],
   romme: ['joker', 'anlegen', 'hand'],
   maumau: ['ladung', 'bube', 'trocken'],
-  // Die drei Momente zählen mit dem Kern (src/game/momente.ts)
-  bunt: [],
+  bunt: ['kette', 'vier', 'umgedreht'],
   gier: ['sieben', 'nachschlag', 'sauber'],
   glocke: ['fix', 'streich', 'letzte'],
   raus: ['tuer', 'rache', 'doppel'],

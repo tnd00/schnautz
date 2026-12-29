@@ -213,10 +213,11 @@ export async function stakeTable(browser: Browser, query = '', ohne: string[] = 
   expect(accOf(await mustView(guest), gid)).toBe(G_ACC);
   for (const p of [host, guest]) await expect.poll(() => lastMatch(p)).toBeTruthy();
   // Q36: Wie viele gesetzt haben, nennt nur der Gastgeber und erst, wenn alle Einsätze da sind
-  await expect.poll(async () => (await lastMatch(host))?.stakers).toBe(ohne.length ? undefined : 2);
+  const paid = ohne.length ? undefined : 2;
+  await expect.poll(async () => (await lastMatch(host))?.stakers).toBe(paid);
   // Beide haben selbst zugesagt (W100), nur dann setzt die App. `result` trägt beide Felder nicht
-  const { own, stakers: _, ...match } = (await lastMatch(host))!;
-  expect(own).toBe(true);
+  const { own, stakers, ...match } = (await lastMatch(host))!;
+  expect({ own, stakers }).toEqual({ own: true, stakers: paid });
   expect(await lastMatch(guest)).toEqual({ ...match, own });
   expect(match.n).toBeGreaterThan(0);
   expect(await results(host)).toEqual([]);

@@ -342,6 +342,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'bu.done': undefined,
   'bu.late': undefined,
   'bu.empty': undefined,
+  'bu.mustPlay': undefined,
   'gi.empty': undefined,
   'gi.onlyPig': undefined,
   'gi.full': undefined,
