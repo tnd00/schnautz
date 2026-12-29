@@ -10,8 +10,9 @@ import { openRulesReject, ruleTags } from '../../src/game/games';
 import { countMomente, newMomente } from '../../src/game/momente';
 import { RA_FULL, raMoves, raOf, raRules } from '../../src/game/raus';
 import { abortRanking } from '../../src/game/abort';
+import { lobbyFromView } from '../../src/game/flow';
 import { addLog, addPlayer, newState, sanitizeRules } from '../../src/game/state';
-import type { LogEntry, Rules, State } from '../../src/game/types';
+import type { LogEntry, Rules, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeView } from '../../src/net/sanitize-view';
 import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
@@ -258,4 +259,22 @@ it('Abbruch: Wer weiter ist, steht vorn', () => {
     ['b', 3],
   ]);
   expect(raMoves(S, raRules(st), 'b', 6)).toHaveLength(1);
+});
+
+it('Abbruch um Coins: Mehr Figuren im Ziel schlagen mehr Felder, beim Gastgeber wie beim Nachfolger', () => {
+  const st = tisch();
+  st.rules = regeln(COINS, st.rules);
+  // a 102 Felder und keine im Ziel, b 36 und eine
+  raOf(st)!.P = { h: [3, -1, -1], a: [35, 34, 33], b: [36, -1, -1] };
+  const v = JSON.parse(JSON.stringify(viewFor(st, 'a'))) as View;
+  expect(sanitizeView(v)).toBe(true);
+  expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
+  for (const t of [st, lobbyFromView(v, 'a')]) {
+    const e = t.log.filter((x) => x.k === 'abort').at(-1) as Extract<LogEntry, { k: 'abort' }>;
+    expect(e.rk?.map(([id, place]) => [id, place])).toEqual([
+      ['b', 1],
+      ['a', 2],
+      ['h', 3],
+    ]);
+  }
 });

@@ -1180,8 +1180,8 @@ function rulesRaus(r: Rules): Secs {
       'The end',
       'Who wins',
       'Whoever gets all their pieces home first wins and gets the crown 👑. That ends the game.',
-      `After ${RA_BRAKE} rounds it is over in any case. Then whoever got the furthest wins.`,
-      `For everyone else it counts how far their pieces got. Whoever got the least far is the ${LOSER_NAME.raus}. If several people share last place, there is none.`,
+      `After ${RA_BRAKE} rounds it is over in any case. Then whoever has the most pieces home wins. If that is a tie, the spaces moved count.`,
+      `For everyone else it is also pieces home first, then spaces moved. Whoever ends up last is the ${LOSER_NAME.raus}. If several people share last place, there is none.`,
     ),
     sec('The AI', "The AI doesn't cheat. It doesn't know the next roll either."),
     sec(

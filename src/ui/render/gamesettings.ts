@@ -505,7 +505,7 @@ export function ruleNote(g: GameKind): string {
     case 'glocke':
       return `Gespielt wird mit 56 Karten, die reihum verteilt werden. Wer am Ende die wenigsten hat, ist der ${LOSER_NAME.glocke} und trägt die ${LOSER_MARK.glocke}.`;
     case 'raus':
-      return `Wer am Ende am wenigsten weit gekommen ist, ist der ${LOSER_NAME.raus} und trägt das ${LOSER_MARK.raus}.`;
+      return `Wer am Ende ganz hinten liegt, ist der ${LOSER_NAME.raus} und trägt das ${LOSER_MARK.raus}.`;
     case 'schnautz':
       return '';
     default:

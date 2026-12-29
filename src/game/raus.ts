@@ -51,8 +51,8 @@ export function raAuf(S: RaState, feld: number): { id: string; j: number } | nul
 export const raSchritte = (S: RaState, id: string): number => S.P[id].reduce((a, x) => a + Math.max(0, x), 0);
 /** Figuren im Ziel */
 export const raDaheim = (S: RaState, id: string): number => S.P[id].filter((x) => x >= S.W).length;
-/** Regel 12 in einer Zahl: zuerst die Felder, bei gleich vielen die Figuren im Ziel (höchstens vier) */
-export const raStand = (S: RaState, id: string): number => raSchritte(S, id) * 10 + raDaheim(S, id);
+/** Regel 12 in einer Zahl: zuerst die Figuren im Ziel, bei gleich vielen die Felder (höchstens 166, User 28.12.2026) */
+export const raStand = (S: RaState, id: string): number => raDaheim(S, id) * 1000 + raSchritte(S, id);
 
 /** Kommt Figur `i` mit `d` überhaupt hin? Noch ohne die Pflichten */
 function reach(S: RaState, R: RaRules, id: string, i: number, d: number): RaMove | Reject {

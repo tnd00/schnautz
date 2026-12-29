@@ -38,7 +38,7 @@ export const RA_LOG: LogTexts<RaLog['k']> = {
     if (e.home) return ['', wer + t.vb(e.p, ' bring', ' brings') + ' a piece home, that makes ' + num(e.home) + '.'];
     return ['', wer + t.vb(e.p, ' move ', ' moves ') + felder(num(e.z) - num(e.v)) + '.'];
   },
-  rastop: (_t, e) => ['', num(e.r) + ' rounds are enough. Now it counts who got the furthest.'],
+  rastop: (_t, e) => ['', num(e.r) + " rounds are enough. Now it's pieces home first, then spaces moved."],
   raend: (t, e) => [
     'big',
     (e.p

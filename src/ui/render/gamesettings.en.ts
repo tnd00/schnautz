@@ -484,7 +484,7 @@ export function ruleNote(g: GameKind): string {
     case 'glocke':
       return `You play with 56 cards, dealt out evenly. Whoever has the fewest at the end is the ${LOSER_NAME.glocke} and wears the ${LOSER_MARK.glocke}.`;
     case 'raus':
-      return `Whoever got the least far at the end is the ${LOSER_NAME.raus} and wears the ${LOSER_MARK.raus}.`;
+      return `Whoever ends up last is the ${LOSER_NAME.raus} and wears the ${LOSER_MARK.raus}.`;
     case 'schnautz':
       return '';
     default:
