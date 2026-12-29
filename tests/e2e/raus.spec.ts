@@ -436,8 +436,14 @@ for (const [art, sizes] of [
             w.hostCommit();
           }, l.wer);
         await expect(page.locator(MELDUNG).filter({ hasText: text }).first()).toBeVisible({ timeout: 8000 });
-        // Beim Einblenden rutscht sie noch, rund 200 ms lang
-        await page.waitForTimeout(300);
+        // Beim Einblenden kommt sie von oben über die Kacheln. Gemessen an der Animation selbst, WebKit beginnt sie später
+        await page.waitForFunction(
+          (q) =>
+            [...document.querySelectorAll(q)].every((m) =>
+              m.getAnimations({ subtree: true }).every((a) => Number(a.currentTime) >= 300),
+            ),
+          MELDUNG,
+        );
         const funde = await meldungFunde(page);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/meldung-${name}-${s}.png` });
         expect.soft(funde, `${name} ${s}`).toEqual([]);
