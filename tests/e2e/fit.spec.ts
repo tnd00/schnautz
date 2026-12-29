@@ -51,6 +51,7 @@ const GAMES = [
   'gier',
   'glocke',
   'raus',
+  'bunt',
 ] as const;
 /** So viele, wie in das Spiel passen */
 const seats = (game: (typeof GAMES)[number]): number => (game === 'romme' ? 6 : 8);
@@ -311,7 +312,7 @@ async function tableOfEight(browser: Browser, errors: Errors, game: (typeof GAME
   const hctx = await pcCtx(browser, v);
   const gctx = await phoneCtx(browser, 'no-preference', v);
   // Bis zu seiner Version nur mit dem Dev-Schalter. Nicht für alle, sonst stünde in den anderen Lobbys ein Spiel mehr
-  if (game === 'raus')
+  if (game === 'bunt')
     for (const ctx of [hctx, gctx]) await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
   const host = errors.watch(await hctx.newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
@@ -832,6 +833,7 @@ const SHEET_JUMP = {
   gier: 'gi-lose',
   glocke: 'gl-lose',
   raus: 'ra-lose',
+  bunt: 'bu-lose',
 } as const;
 
 for (const v of LOOKS)
