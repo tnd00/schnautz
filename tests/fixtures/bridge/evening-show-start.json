@@ -110,6 +110,10 @@
       {
         "game": "raus",
         "weight": 1
+      },
+      {
+        "game": "bunt",
+        "weight": 1
       }
     ],
     "spin": 0,

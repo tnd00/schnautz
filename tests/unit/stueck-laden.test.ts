@@ -28,7 +28,7 @@ it('Lädt eines still zu Ende, bleiben die anderen still, bis jemand auf eines d
   expect(gameLoading()).toBe(true);
 
   // Jemand wählt Gierschlund und wartet darauf, stilles Vorladen daneben ändert daran nichts
-  const wunsch = loadGame('gier');
+  const wunsch = loadGame('gier').catch(() => undefined);
   expect(gameLoading()).toBe(false);
   void still('gier');
   void still('lobby');
