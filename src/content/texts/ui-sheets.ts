@@ -149,7 +149,9 @@ export const UI_TEXT = {
   ask: {
     cancel: 'Abbrechen',
     bets: 'Tipps verfallen.',
-    stake: 'Hinschmeißen kostet dich deinen Einsatz, du landest ganz hinten. Trotzdem?',
+    stake: 'Hinschmeißen kostet dich deinen Einsatz. Wer noch mitspielt, bekommt den eigenen zurück. Trotzdem?',
+    /** Q36: Haben genau zwei gesetzt, gewinnt beim Abbruch die andere Person */
+    stakeTwo: 'Hinschmeißen kostet dich deinen Einsatz und dein Gegenüber gewinnt. Trotzdem?',
     /** Solange noch alle setzen (Phase pot) */
     stakeBack:
       'Die Partie hat noch nicht begonnen. Die Einsätze kommen zurück, das kann bis zu zwei Stunden dauern. Trotzdem abbrechen?',

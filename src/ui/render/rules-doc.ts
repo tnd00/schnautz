@@ -110,6 +110,7 @@ export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
       sec(
         'Einsatz',
         'Hier geht es um Coins, gesetzt wird beim Start jeder Partie. Losgelegt wird erst, wenn alle Einsätze im Topf sind. Kommt deiner nicht an, etwa weil dein Netz weg war, spielt nach rund 45 Sekunden die KI für dich. Abgebucht wird dann nichts und zur nächsten Partie bist du wieder willkommen. Aus einem anderen Grund fliegt aus einer laufenden Partie niemand raus.',
+        'Bricht jemand die Partie für alle ab, ist der eigene Einsatz weg. Wer noch mitspielt, bekommt den vollen Einsatz zurück, Gewinne gibt es dann keine. Zu zweit gewinnt dann die andere Person. Ist das Handy des Gastgebers mitten in der Partie rund eine Minute weg, zählt das auch als Abbruch.',
       ),
     );
   const titles = new Set(sections.map((s) => s.title));

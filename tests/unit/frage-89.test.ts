@@ -116,6 +116,29 @@ describe('Rückfragen', () => {
     expect(fragt(st).text).toBe(SEAT.closeStakeGone(400));
   });
 
+  describe('Q36: Haben genau zwei gesetzt, gewinnt beim Abbruch die andere Person', () => {
+    const UM = { bot: true, gone: true };
+    it.each([
+      ['drei spielen', {}, false],
+      ['zwei spielen, dazu eine KI', { bot: true }, true],
+      ['drei haben gesetzt, eine Person ist gegangen', UM, false],
+    ])('%s', (_was, p2, zwei) => {
+      const st = tisch('schnautz');
+      Object.assign(st.players[2], p2);
+      expect(abortQuestion(viewFor(st, 'h'))).toBe(zwei ? UI_TEXT.ask.stakeTwo : UI_TEXT.ask.stake);
+      const frage = zwei ? SEAT.closeStakeTwo(400) : SEAT.closeStakeLost(400);
+      expect(fragt(allein(st)).text).toBe(frage);
+    });
+
+    it('Ist das Gegenüber gegangen, verspricht die Frage ihm keinen Gewinn', () => {
+      const st = tisch('schnautz');
+      Object.assign(st.players[1], UM);
+      Object.assign(st.players[2], { bot: true });
+      expect(abortQuestion(viewFor(st, 'h'))).toBe(UI_TEXT.ask.stake);
+      expect(fragt(st).text).toBe(SEAT.closeStakeGone(400));
+    });
+  });
+
   it('Vor dem Geben kommen die Einsätze zurück, wird danach gegeben, fragt das Ja noch einmal', () => {
     const st = allein(tisch('schnautz'));
     st.phase = 'pot';
