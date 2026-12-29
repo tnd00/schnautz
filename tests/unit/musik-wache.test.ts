@@ -9,7 +9,11 @@ const node = () => ({ connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), sto
 const ac = {
   state: 'running',
   currentTime: 1,
-  createGain: () => ({ ...node(), gain: { value: 1, setTargetAtTime: vi.fn() }, context: ac }),
+  createGain: () => ({
+    ...node(),
+    gain: { value: 1, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() },
+    context: ac,
+  }),
   createBufferSource: node,
   decodeAudioData: () => Promise.resolve({}),
 };
@@ -40,6 +44,8 @@ vi.mock('../../src/ui/screens', () => ({ screenNow: 'lobby' }));
 vi.mock('../../src/ui/native', () => ({ isApp: () => geraet.app }));
 vi.mock('../../src/ui/prefs', () => ({ prefs: () => ({ music: true, musicTable: true, musicVol: 1, tableVol: 1 }) }));
 
+const geht = () => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) });
+
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
@@ -53,7 +59,7 @@ beforeEach(() => {
     addEventListener: () => undefined,
     body: { classList: { contains: () => false } },
   });
-  vi.stubGlobal('fetch', () => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }));
+  vi.stubGlobal('fetch', geht);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -61,40 +67,40 @@ afterEach(() => {
 });
 
 /** Zeit vergeht, mit `laeuft` auch auf der Uhr des Kontexts */
-const warte = (sek: number, laeuft = false): void => {
+const warte = async (sek: number, laeuft = false): Promise<void> => {
   for (let i = 0; i < sek; i++) {
     if (laeuft) ac.currentTime++;
-    vi.advanceTimersByTime(1000);
+    await vi.advanceTimersByTimeAsync(1000);
   }
 };
 
 it('läuft die Uhr, fasst sie nichts an, steht sie, kommt alle 2,5 Sekunden ein Versuch, auch nach langem Stumm', async () => {
   const { sync } = await import('../../src/ui/music');
   sync();
-  warte(60, true);
+  await warte(60, true);
   expect(revive).not.toHaveBeenCalled();
   // Ab jetzt steht sie, zehn Minuten lang
-  warte(600);
+  await warte(600);
   const n = revive.mock.calls.length;
   expect(n).toBeGreaterThan(200);
   // Der Schalter geht um: Der nächste Versuch kommt binnen 2,5 Sekunden
-  vi.advanceTimersByTime(2500);
+  await vi.advanceTimersByTimeAsync(2500);
   expect(revive).toHaveBeenCalledTimes(n + 1);
   // Das Protokoll fürs Dev-Menü nennt den Stillstand einmal
   expect(dlog).toHaveBeenCalledTimes(1);
   // Läuft sie wieder, ist Ruhe, und beim nächsten Stillstand geht es kurz an
-  warte(60, true);
+  await warte(60, true);
   const ruhig = revive.mock.calls.length;
-  warte(60, true);
+  await warte(60, true);
   expect(revive).toHaveBeenCalledTimes(ruhig);
-  warte(9);
+  await warte(9);
   expect(revive.mock.calls.length).toBeGreaterThan(ruhig);
 });
 
 it('meldet iOS eine Unterbrechung, kommt die Musik von allein zurück', async () => {
   const { musicStatus, sync } = await import('../../src/ui/music');
   sync();
-  warte(20, true);
+  await warte(20, true);
   // Anruf: Der Kontext heißt nicht mehr running, onstatechange ruft sync
   ac.state = 'interrupted';
   sync();
@@ -105,12 +111,12 @@ it('meldet iOS eine Unterbrechung, kommt die Musik von allein zurück', async ()
     ac.state = 'running';
     sync();
   });
-  warte(5);
+  await warte(5);
   expect(revive).toHaveBeenCalledTimes(1);
-  warte(4);
+  await warte(4);
   expect(revive).toHaveBeenCalledTimes(3);
   expect(musicStatus().want).toBe('lobby');
-  warte(60, true);
+  await warte(60, true);
   expect(revive).toHaveBeenCalledTimes(3);
   revive.mockReset();
 });
@@ -118,16 +124,16 @@ it('meldet iOS eine Unterbrechung, kommt die Musik von allein zurück', async ()
 it('bleibt der Kontext nach dem Anhalten stehen (suspended), gibt es weitere Versuche', async () => {
   const { sync } = await import('../../src/ui/music');
   sync();
-  warte(20, true);
+  await warte(20, true);
   // Die Uhr steht, der Versuch hält ihn an und bekommt ihn nicht wieder zum Laufen
   revive.mockImplementation(() => {
     ac.state = 'suspended';
     sync();
   });
-  warte(9);
+  await warte(9);
   const n = revive.mock.calls.length;
   expect(n).toBeGreaterThan(0);
-  warte(10);
+  await warte(10);
   expect(revive.mock.calls.length).toBeGreaterThan(n + 2);
   revive.mockReset();
 });
@@ -136,26 +142,66 @@ it('schweigt die Musik mit Absicht, lief noch nie Ton oder ist es der Browser, p
   const { App } = await import('../../src/ui/app');
   const { sync } = await import('../../src/ui/music');
   ac.state = 'suspended';
-  const ruhe = (): void => {
+  const ruhe = async (): Promise<void> => {
     sync();
-    warte(300);
+    await warte(300);
     expect(revive).not.toHaveBeenCalled();
   };
   App.muted = true;
-  ruhe();
+  await ruhe();
   App.muted = false;
   // Die App spielt ein Stück vor oder zeigt ein Video
   pause.on = true;
-  ruhe();
+  await ruhe();
   pause.on = false;
   geraet.lief = false;
-  ruhe();
+  await ruhe();
   geraet.lief = true;
   geraet.app = false;
-  ruhe();
+  await ruhe();
   // Gegenprobe: Ohne einen dieser Gründe käme ein Versuch
   geraet.app = true;
   sync();
-  warte(5);
+  await warte(5);
   expect(revive).toHaveBeenCalledTimes(1);
+});
+
+it('T9: Klänge da, nur die Musik fehlt. Scheitert ihr Laden einmal, kommt sie trotzdem', async () => {
+  const { musicStatus, sync } = await import('../../src/ui/music');
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('weg')));
+  sync();
+  await warte(3, true);
+  expect(musicStatus()).toMatchObject({ want: 'lobby', cur: '' });
+  vi.stubGlobal('fetch', geht);
+  await warte(6, true);
+  expect(musicStatus().cur).toBe('lobby');
+  // Die Uhr lief die ganze Zeit, am Kontext war nichts zu tun
+  expect(revive).not.toHaveBeenCalled();
+});
+
+it('T9: Endet das Laden nie, hilft „Ton“ aus und an nicht, die Prüfung schon', async () => {
+  const { App } = await import('../../src/ui/app');
+  const { musicStatus, sync } = await import('../../src/ui/music');
+  vi.stubGlobal('fetch', () => new Promise(() => undefined));
+  sync();
+  await warte(1, true);
+  vi.stubGlobal('fetch', geht);
+  App.muted = true;
+  sync();
+  App.muted = false;
+  sync();
+  await warte(2, true);
+  expect(musicStatus()).toMatchObject({ want: 'lobby', cur: '' });
+  await warte(6, true);
+  expect(musicStatus().cur).toBe('lobby');
+});
+
+it('T9: Lädt das Stück gar nicht, bleibt es bei wenigen Versuchen', async () => {
+  const { sync } = await import('../../src/ui/music');
+  const holen = vi.fn(() => Promise.reject(new Error('weg')));
+  vi.stubGlobal('fetch', holen);
+  sync();
+  await warte(600, true);
+  expect(holen.mock.calls.length).toBeGreaterThan(10);
+  expect(holen.mock.calls.length).toBeLessThan(25);
 });

@@ -225,7 +225,8 @@ function load(ac: AudioContext, p: Piece): Promise<AudioBuffer | null> {
       .then((r) => r.arrayBuffer())
       .then((x) => ac.decodeAudioData(x))
       .then((d) => (READY.add(p), d))
-      .catch(() => {
+      .catch((e: unknown) => {
+        dlog('audio', `Musik ${p} lädt nicht: ${String(e)}`);
         BUF.delete(p);
         return null;
       });
@@ -309,9 +310,11 @@ let due = false;
 /**
  * App (N1): Den Stummschalter meldet iOS nicht, und nach ihm oder einem Anruf stand die Musik, bis jemand tippte.
  * Solange sie laufen soll, wirft das hier den Kontext von selbst wieder an, je Prüfung höchstens einmal: wenn er
- * unterbrochen ist und wenn er angeblich läuft, seine Uhr aber steht
+ * unterbrochen ist und wenn er angeblich läuft, seine Uhr aber steht.
+ * T9: Läuft die Uhr und fehlt nur die Musik, kam ihr Stück nie an. `leer` zählt die Prüfungen, seit es fehlt, neu geladen
+ * wird bei der zweiten (nach höchstens 8 Sekunden) und dann alle 32
  */
-function watch(still = false, last = -1): void {
+function watch(still = false, last = -1, leer = 0): void {
   if (watching || !due || !isApp()) return;
   watching = setTimeout(
     () => {
@@ -319,8 +322,15 @@ function watch(still = false, last = -1): void {
       const ac = onceRan();
       if (!due || !ac) return;
       const steht = ac.state !== 'running' || ac.currentTime === last;
+      const n = steht || !want || cur ? 0 : leer + 1;
       // Erst die nächste Prüfung stellen, sonst setzt ein sync aus dem Versuch heraus den Abstand zurück
-      watch(steht, ac.currentTime);
+      watch(steht, ac.currentTime, n);
+      if (want && n % 8 === 2) {
+        dlog('audio', `Musik fehlt (${want}), Stück lädt neu`);
+        // Ein Laden, das nie endet, bekäme sonst jedes sync wieder, auch nach „Ton“ aus und an
+        for (const p of list(want)) if (!READY.has(p)) BUF.delete(p);
+        return sync();
+      }
       if (!steht) return;
       if (!still) dlog('audio', `Musik steht (${ac.state}), Versuche alle ${WATCH_STILL_MS} ms`);
       revive();
