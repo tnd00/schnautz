@@ -45,11 +45,12 @@ const leitungen = vi.hoisted(() => {
 });
 
 /** Ein anderer Tab nimmt sich die Sperre */
-const sperre = vi.hoisted(() => ({ weg: () => undefined as void }));
+const sperre = vi.hoisted(() => ({ weg: () => undefined as void, api: null as object | null, da: true }));
 vi.mock('../../src/net/device', () => ({ deviceHash: async () => 'ab'.repeat(8), deviceId: () => 'd-geraet' }));
 vi.mock('../../src/net/tablock', async (orig) => ({
   ...(await orig<object>()),
-  browserLocks: () => null,
+  browserLocks: () => sperre.api,
+  holdsHostLock: () => sperre.da,
   tryHostLock: async () => true,
   releaseHostLock: vi.fn(),
   onHostLockLost: (f: () => void) => void (sperre.weg = f),
@@ -128,4 +129,39 @@ it('Übernimmt ein anderer Tab, während der Server fehlt, steht die Halle nicht
   expect([App.role, App.net]).toEqual([null, 'off']);
   await wait(20_000);
   expect(App.net).toBe('off');
+});
+
+/** Was initHostTabs an das Fenster hängt */
+const fenster = (art: string) =>
+  vi
+    .mocked(addEventListener)
+    .mock.calls.forEach(([a, f]) => a === art && (f as (e: object) => void)({ persisted: true }));
+
+it('Safari nimmt beim Neuladen die Sperre selbst weg: Der Tisch bleibt stehen, damit die neue Seite zurückfindet', async () => {
+  initHostTabs();
+  leitungen[0].sagt('OPEN');
+  await flush();
+  fenster('pagehide');
+  sperre.weg();
+  expect([App.role, H.live, !!H.st]).toEqual(['host', true, true]);
+});
+
+it('Zurück aus dem Seitencache zählt eine inzwischen verlorene Sperre doch, eine gehaltene nicht', async () => {
+  initHostTabs();
+  leitungen[0].sagt('OPEN');
+  await flush();
+  sperre.api = {};
+  try {
+    fenster('pagehide');
+    fenster('pageshow');
+    expect(App.role).toBe('host');
+    fenster('pagehide');
+    sperre.da = false;
+    sperre.weg();
+    expect(App.role).toBe('host');
+    fenster('pageshow');
+    expect(App.role).toBe(null);
+  } finally {
+    Object.assign(sperre, { api: null, da: true });
+  }
 });

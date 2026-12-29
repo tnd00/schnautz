@@ -1160,9 +1160,20 @@ export function sendHostClaim(code: string): void {
 /** Einmal beim Start: auf Ansprüche anderer Tabs hören, auf eine weggenommene Sperre und auf fremde Speicherstände. */
 export function initHostTabs(): void {
   bus?.listen(dedupe(onClaim));
-  onHostLockLost(() => {
+  // Beim Neuladen nimmt Safari der alten Seite die Sperre selbst weg. Das ist kein anderer Tab, und wer hier abtritt,
+  // löscht den Merker, mit dem die neue Seite an den Tisch zurückfindet (update.ts)
+  let leaving = false;
+  const lost = () => {
+    if (leaving) return;
     dlog('net', 'Ein anderer Tab hat sich den Tisch genommen');
     hostYield(false, false);
+  };
+  onHostLockLost(lost);
+  window.addEventListener('pagehide', () => (leaving = true));
+  // Zurück aus dem Seitencache: Ist die Sperre inzwischen weg, gilt es doch
+  window.addEventListener('pageshow', () => {
+    leaving = false;
+    if (H.live && browserLocks() && !holdsHostLock()) lost();
   });
   window.addEventListener('storage', (e) => {
     if (e.key !== 'schnautz:host' || !e.newValue || App.role !== 'host' || !H.live) return;
