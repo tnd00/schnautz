@@ -1114,6 +1114,7 @@ function rulesBunt(r: Rules): Secs {
       R.stack
         ? 'Wer ziehen müsste, darf selbst eine Ziehkarte drauflegen. Dann wandert die Strafe weiter und wächst. Eine +2 passt dabei auf jede +2, auf eine +4 nur in der gewünschten Farbe.'
         : 'Weitergeben geht an diesem Tisch nicht.',
+      'Um Coins geht das Weitergeben immer und gespielt wird nur eine Runde.',
     ),
     R.swap
       ? jsec(

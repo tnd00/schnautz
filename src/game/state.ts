@@ -447,9 +447,8 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   // Diese drei gibt es nur am privaten Tisch
   if (o.open) o.ra.haus = o.ra.tor = o.ra.sechs = false;
   if (o.stake && o.ra.figs === 2) o.ra.figs = DEFAULT_RULES.ra.figs;
-  // Bunt: Um Coins könnte sich ein Paar mit der 7 die gute Hand zuschieben, drei Runden sind noch nicht gerechnet
-  // (a0, 29.12.2026)
-  if (o.stake) o.bu = { ...o.bu, rounds: 1, swap: false, draw: false };
+  // Bunt: Um Coins immer eine Runde und immer mit Stapeln, ohne Tausch und ohne „Ziehen, bis es passt“ (a0, 29.12.2026)
+  if (o.stake) o.bu = { rounds: 1, stack: true, swap: false, draw: false };
   // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)
   if (o.stake && o.mm.rounds === 5) o.mm.rounds = DEFAULT_RULES.mm.rounds;
   return o;
