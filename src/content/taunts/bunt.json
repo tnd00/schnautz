@@ -17,7 +17,7 @@
     "buRufSelf": [
       "Gerufen! Jetzt gucken alle auf deine Karte.",
       "Noch eine. Ganz ruhig bleiben, die riechen das 👀",
-      "Brust raus, eine Karte noch. Jetzt bloß keine Ziehkarte."
+      "Kopf hoch, eine Karte noch. Jetzt bloß keine Ziehkarte."
     ],
     "buRufOther": [
       "{name} hat nur noch eine. Hat hier jemand eine Ziehkarte?",
@@ -76,13 +76,13 @@
     ],
     "buLoserOther": [
       "{name} ist das Schlusslicht. Bitte nicht blenden lassen 🔦",
-      "{name} hat die meisten Karten lieb gewonnen.",
+      "{name} hat zu viele Karten lieb gewonnen.",
       "{name} wollte legen. Die Karten wollten bleiben.",
       "Applaus für {name}! Irgendwer muss ja das Licht ausmachen.",
       "{name} hat nichts weggeworfen. Sehr nachhaltig.",
       "Alle wollten loswerden, {name} hat lieber gesammelt.",
       "Bei {name} war alles bunt. Vor allem die Hand.",
-      "Seid lieb zu {name}. Bei dir lag es auch nur an einer Karte."
+      "Sei lieb zu {name}. Morgen leuchtest vielleicht du."
     ],
     "buLoserAgain": [
       "{name} ist zum {n}. Mal das Schlusslicht. Die Birne glüht schon 🔦",
@@ -93,8 +93,8 @@
     "buWinSelf": [
       "Gewonnen! Und alle Farben haben zugesehen 🏆",
       "Sieg! Du hast geliefert und zwar immer an die anderen.",
-      "Krone auf. Deine Hände sind ja frei 👑",
-      "Leer gespielt, laut gerufen, gewonnen.",
+      "Krone auf. Sie passt zu jeder Farbe 👑",
+      "Gelegt, gerufen, gewonnen.",
       "Du gewinnst. Die anderen sortieren noch nach Farben.",
       "Alles richtig gemacht. Sogar das Rufen.",
       "Farbe bekannt und gewonnen.",
@@ -102,8 +102,8 @@
     ],
     "buWinOther": [
       "{name} gewinnt. Und hat sogar ans Rufen gedacht.",
-      "Krone für {name}. Deine +2 kam eine Runde zu spät.",
-      "{name} hat leere Hände und volles Selbstbewusstsein.",
+      "Krone für {name}. Eine +2 hätte jetzt gutgetan.",
+      "{name} hat die Krone und volles Selbstbewusstsein.",
       "Sieg für {name}. Hatte denn niemand eine Ziehkarte? 🧐",
       "{name} gewinnt und du darfst mischen.",
       "Glückwunsch, {name}. Wir wünschen uns jetzt Revanche. Und Blau.",

@@ -76,13 +76,13 @@
     ],
     "buLoserOther": [
       "{name} is the Straggler. Please wait up 🔦",
-      "{name} got attached to the most cards.",
+      "{name} got attached to too many cards.",
       "{name} wanted to play. The cards wanted to stay.",
       "Applause for {name}! Somebody has to turn off the lights.",
       "{name} didn't throw anything away. Very sustainable.",
       "Everyone wanted them gone, {name} started a collection.",
       "{name} saw every color tonight. Mostly in hand.",
-      "Be nice to {name}. You were only one card away yourself."
+      "Be nice to {name}. Tomorrow it might be you back there."
     ],
     "buLoserAgain": [
       "{name} is the Straggler again, {n} times now. The bulb is glowing 🔦",
@@ -93,8 +93,8 @@
     "buWinSelf": [
       "Won! And every color was watching 🏆",
       "Victory! You delivered, always to the others.",
-      "Crown on. Your hands are free anyway 👑",
-      "Played it empty, called it loud, won it.",
+      "Crown on. It goes with every color 👑",
+      "Played it, called it, won it.",
       "You win. The others are still sorting by color.",
       "You did everything right. Even the shouting.",
       "True colors shown, game won.",
@@ -102,8 +102,8 @@
     ],
     "buWinOther": [
       "{name} wins. And even remembered to call it.",
-      "Crown for {name}. Your +2 was one round late.",
-      "{name} has empty hands and plenty of confidence.",
+      "Crown for {name}. A +2 would have been nice right now.",
+      "{name} has the crown and plenty of confidence.",
       "Victory for {name}. Did nobody have a draw card? 🧐",
       "{name} wins and you get to shuffle.",
       "Congrats, {name}. We're calling a rematch. And Blue.",
