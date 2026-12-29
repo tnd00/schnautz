@@ -330,10 +330,20 @@ describe('Regel 10 und 11: Ziel und Ende', () => {
 });
 
 describe('Regel 12: Plätze', () => {
-  it('zuerst alle Felder zusammen, dann die Figuren im Ziel, wartende zählen null', () => {
+  it('zuerst die Figuren im Ziel, auch mit weniger Feldern', () => {
     const st = tisch(4);
-    // p1 41, p2 41 mit einer im Ziel, p3 40
-    stell(st, { h: [40, 41, 36], p1: [23, 18, -1], p2: [40, 1, -1], p3: [39, 1, -1] });
+    // p1 114 Felder ohne eine im Ziel, p2 117 mit einer, p3 81 mit zweien
+    stell(st, { h: [40, 41, 36], p1: [39, 38, 37], p2: [40, 39, 38], p3: [40, 41, -1] });
+    wirf(st, 6);
+    zieh(st, 2);
+    expect(st.players.map((p) => p.place)).toEqual([1, 4, 3, 2]);
+    expect(letzter(st, 'raend')).toMatchObject({ p: 'h', last: 'p1' });
+  });
+
+  it('gleich viele im Ziel: alle Felder zusammen, wartende zählen null', () => {
+    const st = tisch(4);
+    // Je eine im Ziel, p1 45 Felder, p2 52, p3 40
+    stell(st, { h: [40, 41, 36], p1: [40, 5, -1], p2: [40, 3, 9], p3: [40, -1, -1] });
     expect(raStand(ra(st), 'p2')).toBeGreaterThan(raStand(ra(st), 'p1'));
     expect(raStand(ra(st), 'p1')).toBeGreaterThan(raStand(ra(st), 'p3'));
     wirf(st, 6);
@@ -343,7 +353,7 @@ describe('Regel 12: Plätze', () => {
 
   it('ganz gleich: Platz geteilt, einen Stubenhocker gibt es dann nicht', () => {
     const st = tisch(3);
-    stell(st, { h: [36, 37, 32], p1: [5, 9, -1], p2: [9, 5, -1] });
+    stell(st, { h: [36, 37, 32], p1: [36, 5, 9], p2: [36, 9, 5] });
     wirf(st, 6);
     zieh(st, 2);
     expect(st.players.map((p) => p.place)).toEqual([1, 2, 2]);
@@ -397,6 +407,18 @@ describe('Regel 15: Notbremse', () => {
         .slice(-2),
     ).toEqual(['rastop', 'raend']);
     expect(letzter(st, 'raend')).toMatchObject({ p: 'h', last: 'p1' });
+  });
+
+  it('auch der Sieg geht dann zuerst nach den Figuren im Ziel', () => {
+    const st = tisch(2);
+    // h 90 Felder und keine im Ziel, p1 nach dem Zug 36 und eine
+    stell(st, { h: [31, 30, 29], p1: [32, 3, -1] }, 'p1');
+    ra(st).z = RA_BRAKE * 2 - 1;
+    wirf(st, 1);
+    zieh(st, 1);
+    expect(st.winner).toBe('p1');
+    expect(st.players.map((p) => p.place)).toEqual([2, 1]);
+    expect(letzter(st, 'raend')).toMatchObject({ p: 'p1', last: 'h' });
   });
 
   it('liegen dabei alle gleich, gewinnt niemand und niemand ist hinten', () => {
@@ -550,7 +572,7 @@ describe('Anschluss', () => {
     expect(raLogic.live(ok).map((p) => p.id)).toEqual(['h', 'p1', 'p2']);
     expect(raLogic.waiting(ok)).toEqual(['h']);
     stell(ok, { h: [36, 4, -1] });
-    expect(raLogic.pts(ok, 'h')).toBe(401);
+    expect(raLogic.pts(ok, 'h')).toBe(1040);
     expect(raLogic.pts(ok, 'fremd')).toBe(0);
   });
 });

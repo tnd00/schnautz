@@ -2536,15 +2536,15 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "rashake {"k":"rashake","p":"a"} aus Sicht von o (shithead)": null,
   "rastop {"k":"rastop","r":200} aus Sicht von a (shithead)": [
     "",
-    "200 Runden sind genug. Jetzt zählt, wer am weitesten gekommen ist.",
+    "200 Runden sind genug. Jetzt zählen zuerst die Figuren im Ziel, dann die Felder.",
   ],
   "rastop {"k":"rastop","r":200} aus Sicht von b (shithead)": [
     "",
-    "200 Runden sind genug. Jetzt zählt, wer am weitesten gekommen ist.",
+    "200 Runden sind genug. Jetzt zählen zuerst die Figuren im Ziel, dann die Felder.",
   ],
   "rastop {"k":"rastop","r":200} aus Sicht von o (shithead)": [
     "",
-    "200 Runden sind genug. Jetzt zählt, wer am weitesten gekommen ist.",
+    "200 Runden sind genug. Jetzt zählen zuerst die Figuren im Ziel, dann die Felder.",
   ],
   "rematch {"k":"rematch","p":"a","to":"b","tn":"Tom & Jo","c":1} aus Sicht von a (cabo)": [
     "big",

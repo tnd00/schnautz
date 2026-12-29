@@ -40,7 +40,7 @@ export const RA_SAY = {
     `${from === null ? 'You kick' : `${from} kicks`} ${to ?? 'you'} out.`,
   tips: ["Kick out anyone who's in your way.", 'A six brings out your next piece.'],
   across: 'Your home is across from your gate.',
-  brake: 'This is taking too long. Now it counts who got the furthest.',
+  brake: "This is taking too long. Now it's pieces home first, then spaces moved.",
 };
 
 export const RA_SHEET = {

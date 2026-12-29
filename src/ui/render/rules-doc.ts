@@ -1204,8 +1204,8 @@ function rulesRaus(r: Rules): Secs {
       'Ende',
       'Wer gewinnt',
       'Wer zuerst alle Figuren im Ziel hat, gewinnt und bekommt die Krone 👑. Damit ist die Partie vorbei.',
-      `Nach ${RA_BRAKE} Runden ist auf jeden Fall Schluss. Dann gewinnt, wer am weitesten gekommen ist.`,
-      `Bei den anderen zählt, wie weit ihre Figuren gekommen sind. Wer am wenigsten geschafft hat, ist der ${LOSER_NAME.raus}. Teilen sich mehrere den letzten Platz, gibt es keinen.`,
+      `Nach ${RA_BRAKE} Runden ist auf jeden Fall Schluss. Dann gewinnt, wer die meisten Figuren im Ziel hat, bei Gleichstand zählen die gelaufenen Felder.`,
+      `Auch bei den anderen zählen zuerst die Figuren im Ziel, dann die gelaufenen Felder. Wer ganz hinten liegt, ist der ${LOSER_NAME.raus}. Teilen sich mehrere den letzten Platz, gibt es keinen.`,
     ),
     sec('Die KI', 'Die KI schummelt nicht. Den nächsten Wurf kennt auch sie nicht.'),
     sec(

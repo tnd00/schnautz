@@ -86,8 +86,8 @@
         "jump": "Ende",
         "paragraphs": [
           "Wer zuerst alle Figuren im Ziel hat, gewinnt und bekommt die Krone 👑. Damit ist die Partie vorbei.",
-          "Nach 200 Runden ist auf jeden Fall Schluss. Dann gewinnt, wer am weitesten gekommen ist.",
-          "Bei den anderen zählt, wie weit ihre Figuren gekommen sind. Wer am wenigsten geschafft hat, ist der Stubenhocker. Teilen sich mehrere den letzten Platz, gibt es keinen."
+          "Nach 200 Runden ist auf jeden Fall Schluss. Dann gewinnt, wer die meisten Figuren im Ziel hat, bei Gleichstand zählen die gelaufenen Felder.",
+          "Auch bei den anderen zählen zuerst die Figuren im Ziel, dann die gelaufenen Felder. Wer ganz hinten liegt, ist der Stubenhocker. Teilen sich mehrere den letzten Platz, gibt es keinen."
         ]
       },
       {

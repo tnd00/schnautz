@@ -46,7 +46,7 @@ export const RA_LOG: LogTexts<RaLog['k']> = {
       ];
     return ['', wer + t.vb(e.p, ' ziehst ', ' zieht ') + felder(num(e.z) - num(e.v)) + ' weiter.'];
   },
-  rastop: (_t, e) => ['', num(e.r) + ' Runden sind genug. Jetzt zählt, wer am weitesten gekommen ist.'],
+  rastop: (_t, e) => ['', num(e.r) + ' Runden sind genug. Jetzt zählen zuerst die Figuren im Ziel, dann die Felder.'],
   raend: (t, e) => [
     'big',
     (e.p
