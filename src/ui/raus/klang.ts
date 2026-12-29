@@ -31,7 +31,7 @@ export const KLANG: {
 export const raAnkunft = (e: Extract<RaLog, { k: 'ramove' }>): SoundName | undefined =>
   e.to ? KLANG.raus : e.home ? KLANG.heim : e.v < 0 ? KLANG.tuer : undefined;
 
-/** Tür zu, nach 0,32 s der Plumpser in den Sessel: Bis dahin ist er gut zu hören */
+/** Tür zu, nach 0,32 s der Plumpser aufs Sofa: Bis dahin ist er gut zu hören */
 const PLUMPS_MS = 850;
 let bis = 0;
 /** Die letzte Figur kommt heim. Der Sieg wartet auf den Plumpser (raPlan.rest), höchstens gut eine halbe Sekunde */

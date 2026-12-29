@@ -1,15 +1,14 @@
 {
   "lines": {
     "greet": [
-      "So, who's shuffling?",
       "Hey all. I brought plenty of time.",
       "Got room for one more?",
       "Right, now it gets serious. Well, half serious.",
       "Hi everyone 👋",
       "I'm only here to win.",
-      "Be nice to me, I'm a bit rusty.",
-      "Deal me in, I'm ready!"
+      "Be nice to me, I'm a bit rusty."
     ],
+    "greetCards": ["So, who's shuffling?", "Deal me in, I'm ready!"],
     "knock": [
       "Knock, knock. Last round!",
       "I'll knock. Good luck, folks.",

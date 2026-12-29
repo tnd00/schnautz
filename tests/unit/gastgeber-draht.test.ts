@@ -25,6 +25,7 @@ vi.mock('../../src/ui/feedback', () => ({
   ANN: { busy: false },
 }));
 
+import { loadTaunts } from '../../src/content/taunt-pots';
 import { NET_TEXT } from '../../src/content/texts/ui-core';
 import { APP_VERSION } from '../../src/content/version';
 import { act } from '../../src/game/actions';
@@ -568,6 +569,26 @@ it('Ein gespeicherter Tisch von früher verliert beim Fortsetzen die Emojis in d
   H.live = false;
   hostResume(s);
   expect(st().players.map((p) => p.name)).toEqual(['Lena', 'Gast', 'Lena 2']);
+});
+
+it.each([
+  ['schnautz', true],
+  ['raus', false],
+] as const)('Eine KI redet beim Hinsetzen nur in Kartenspielen vom Mischen: %s', async (game, karten) => {
+  await loadTaunts();
+  if (game === 'raus') await loadGame(game);
+  expect(act(st(), App.me, { type: 'game', game })).toBeNull();
+  act(st(), App.me, { type: 'rules', rules: { seats: 8 } });
+  vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  for (let i = 0; i < 6; i++) {
+    expect(act(st(), App.me, { type: 'addbot' })).toBeNull();
+    hostCommit();
+    await wait(12_000);
+  }
+  const sagt = st().log.flatMap((e) => (e.k === 'chat' && e.line ? [e.line.split('.')[0]] : []));
+  expect(sagt.length).toBeGreaterThan(3);
+  expect(sagt.includes('greetCards')).toBe(karten);
+  expect(sagt).toContain('greet');
 });
 
 it('Wirft das Zeichnen beim Gastgeber einmal, zieht die KI trotzdem weiter', async () => {

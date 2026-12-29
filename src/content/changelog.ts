@@ -46,7 +46,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Rausschmiss',
         items: [
           'Für die Plätze zählen jetzt zuerst die Figuren im Ziel und nur bei Gleichstand die gelaufenen Felder. Eine Figur daheim schlägt also zwei kurz davor.',
-          'Rausschmiss hat jetzt eigene Klänge und eigene Musik. Beim Rauswurf hörst du den Tritt und beim Heimkommen den Plumps in den Sessel.',
+          'Rausschmiss hat jetzt eigene Klänge und eigene Musik. Beim Rauswurf hörst du den Tritt und beim Heimkommen den Plumps aufs Sofa.',
           'Für den Stubenhocker steht jetzt ein gemaltes Sofa bereit. Am Ende bekommt er sein eigenes kleines Lied, zum Trost oder zum Ärgern.',
         ],
       },

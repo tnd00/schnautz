@@ -42,7 +42,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Ludo',
         items: [
           'Places now go by pieces home first, and only a tie comes down to spaces moved. So one piece home beats two that almost made it.',
-          'Ludo now has its own sounds and its own music. Get kicked out and you hear the boot, make it home and you flop into the armchair.',
+          'Ludo now has its own sounds and its own music. Get kicked out and you hear the boot, make it home and you flop onto the sofa.',
           'There is now a painted sofa waiting for the Homebody. At the end they get their own little tune, to cheer them up or wind them up.',
         ],
       },
