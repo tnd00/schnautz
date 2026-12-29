@@ -6,12 +6,16 @@
   /* Am PC gibt es --u aus fit.css nicht. Auf niedrigen Fenstern und unter einer Hand in zwei Reihen wird die Mitte
    * kleiner, sonst ragt die Ablage in den eigenen Platz: Höhe ohne alles andere, geteilt durch 28 * 0,8 * 1,4 */
   @media (min-width: 961px) {
-    --u: clamp(2.4px, (100vh - 605px) / 31.4, 6px);
+    --u: clamp(2.4px, (100vh - 617px) / 31.4, 6px);
     &:has(.mmhand .hbr) {
-      --u: clamp(2.4px, (100vh - 650px) / 31.4, 6px);
+      --u: clamp(2.4px, (100vh - 662px) / 31.4, 6px);
     }
     & .mmhand .card.r2 {
       margin-top: calc(var(--hw) * -0.95);
+    }
+    /* Das Schild mit der Runde ragt nach oben, die Kartenzahl der Kacheln nach unten */
+    & .center {
+      margin-top: 12px;
     }
   }
 

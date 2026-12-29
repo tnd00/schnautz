@@ -128,7 +128,7 @@ const tischFunde = (page: Page): Promise<string[]> =>
         for (const b of alle(unten)) if (cut(box(a), box(b))) out.push(`${heisst(a)} liegt auf ${heisst(b)}`);
     };
     auf('#center :is(.mmwish, .mmpen)', '#center :is(.cap, .cnt), #opps > .opp');
-    auf('#center .cap', '#center :is(.mmtop, .mmpile .card)');
+    auf('#center .cap', '#center :is(.mmtop, .mmpile .card), #opps > .opp > .val');
     auf('#center .card', '#opps > .opp, #me');
     auf('#me .mmhand .card', '#me .actions .btn, #me .mehead .pill');
     auf('#me .mehead .pill', '.fab');

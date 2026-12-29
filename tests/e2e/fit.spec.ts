@@ -830,7 +830,8 @@ const SHEET_JUMP = {
   gier: 'gi-lose',
   glocke: 'gl-lose',
   raus: 'ra-lose',
-  bunt: 'bu-lose',
+  // Nicht `bu-lose`: Nur jede achte Partie passt, auf langsamen Rechnern reichte die Suchzeit nicht
+  bunt: 'bu-round',
 } as const;
 
 for (const v of LOOKS)

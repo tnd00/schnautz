@@ -293,8 +293,8 @@ test('Startseite C: Leiste der Spiele, Beitreten mit Code fragt im Bogen nur den
   await ctx.addInitScript(() => localStorage.setItem('schnautz:name', '"Lena"'));
   const page = errors.watch(await ctx.newPage(), 'gast');
   await page.goto(START);
-  // Seit 2.41.0 mit Rausschmiss: elf Spiele, dazu die Gruppe Brett
-  await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(11);
+  // Seit 2.44.0 mit Bunt: zwölf Spiele in drei Gruppen
+  await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(12);
   await expect(page.locator('#st-games .st-cat-l')).toHaveText(['Karten', 'Würfel', 'Brett']);
   await expect(page.locator('.playbtn')).toContainText('2 bis 8 Leute, ohne Anmeldung');
   // Halber Code: kein Bogen, das Feld wackelt
