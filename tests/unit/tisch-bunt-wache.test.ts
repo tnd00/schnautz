@@ -456,9 +456,67 @@ describe('Bunt am nativen Tisch', () => {
     expect(blick(st, 'p1').hinweis).toEqual({ text: 'Mia überlegt, mit wem getauscht wird.' });
     ok(st, { type: 'buswap', p: 'p2' });
     s = blick(st, 'h', 'tausch-nachher');
+    expect((s.kino as J).schritte).toMatchObject([
+      { von: 'h:hand', nach: 'p2:hand' },
+      { von: 'p2:hand', nach: 'h:hand' },
+    ]);
     expect(hand(s, 'h').teile.map((t) => t.id)).toEqual(['hand:u41:0', 'hand:u42:0']);
     expect(JSON.stringify(blick(st, 'p1'))).not.toMatch(/u[24][0-9]/);
     expect(plaetze(s).some((p) => (p as unknown as Teil).tap)).toBe(false);
+  });
+
+  it('Händetausch: Die Szene nennt jede wandernde Hand, nie ihre Karten', () => {
+    const wand = (von: string, nach: string, beiMs = 0): J => ({
+      ...{ art: 'bewegen', beiMs, dauerMs: 700, teile: [], von: `${von}:hand`, nach: `${nach}:hand` },
+    });
+    const legt = (c: string, von: string): J => ({
+      ...{ art: 'bewegen', beiMs: 0, dauerMs: 340, teile: [`pile:u${c}:0`], bild: [`u${c}`] },
+      ...{ von: `${von}:hand`, nach: 'pile' },
+    });
+    // Zwei andere mit gleich vielen Karten: Ohne Kino gleicht die Szene der vorigen
+    let st = lage(['21 22 23', '17 31 32', '41 42'], { am: 'p1' }, { swap: true });
+    leg(st, '17');
+    blick(st, 'h', 'tausch-andere-vorher');
+    ok(st, { type: 'buswap', p: 'p2' });
+    let s = blick(st, 'h', 'tausch-andere-nachher');
+    expect(s.kino).toEqual({ dauerMs: 700, schritte: [wand('p1', 'p2'), wand('p2', 'p1')] });
+    expect(JSON.stringify(s)).not.toMatch(/u[34][0-9]/);
+    // Es gilt nur für den Schub, danach steht der Tisch still
+    expect(blick(st, 'h').kino).toBeUndefined();
+    // Reihum nach einer 0, auch gegen die Richtung
+    for (const rev of [false, true]) {
+      st = lage(['21 22 23', '10 31 32 33', '41 42'], { am: 'p1', ...(rev ? { rev } : {}) }, { swap: true });
+      blick(st, 'h', rev ? '' : 'weitergeben-vorher');
+      leg(st, '10');
+      s = blick(st, 'h', rev ? '' : 'weitergeben-nachher');
+      const ring = rev ? ['h p2', 'p1 h', 'p2 p1'] : ['h p1', 'p1 p2', 'p2 h'];
+      expect(s.kino).toEqual({
+        dauerMs: 1040,
+        schritte: [legt('10', 'p1'), ...ring.map((x) => wand(x.split(' ')[0], x.split(' ')[1], 340))],
+      });
+    }
+    // Zu zweit tauscht die 7 im selben Schub
+    st = lage(['17 21 22', '31 32'], {}, { swap: true });
+    blick(st, 'p1');
+    leg(st, '17');
+    s = blick(st, 'p1');
+    expect(s.kino).toEqual({ dauerMs: 1040, schritte: [legt('17', 'h'), wand('h', 'p1', 340), wand('p1', 'h', 340)] });
+    // Kam gleich noch ein Zug, stimmen Anzahl und Richtung nicht mehr
+    st = lage(['10 21 22', '1r 31 32', '41 42'], {}, { swap: true });
+    blick(st, 'h');
+    leg(st, '10');
+    ok(st, { type: 'budraw' });
+    expect(blick(st, 'h').kino).toBeUndefined();
+  });
+
+  it('Offene Hand nach der Runde: Eine kurze liest sich vor, eine lange nennt ihre Anzahl', () => {
+    const st = lage(['17', '21 22', '11 12 13 14 16 18 19 23 24 26 27 28 29'], {}, { rounds: 3 });
+    leg(st, '17');
+    expect(st.phase).toBe('end');
+    const s = blick(st, 'h');
+    expect(hand(s, 'p1').sag).toBe('Übrige Karten, Gelb 1, Blitz, Gelb 2, Blitz');
+    expect(hand(s, 'p2')).toMatchObject({ sag: 'Hand, 13 Karten', anzahl: 13 });
+    expect(hand(s, 'p2').teile).toHaveLength(13);
   });
 
   it('Gezogen und passt: Sie ist gewählt, ein Tipp auf die Ablage legt sie. Andere sehen nur, dass jemand zog', () => {
