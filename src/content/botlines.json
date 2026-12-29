@@ -1,15 +1,14 @@
 {
   "lines": {
     "greet": [
-      "Na, wer mischt?",
       "Moin zusammen. Ich hab Zeit mitgebracht.",
       "Ist hier noch ein Platz frei?",
       "So, jetzt wird's ernst. Also halb ernst.",
       "Hallo in die Runde 👋",
       "Ich bin nur zum Gewinnen hier.",
-      "Seid nett zu mir, ich bin eingerostet.",
-      "Karten her, ich bin bereit!"
+      "Seid nett zu mir, ich bin eingerostet."
     ],
+    "greetCards": ["Na, wer mischt?", "Karten her, ich bin bereit!"],
     "knock": [
       "Klopf, klopf. Letzte Runde!",
       "Ich klopf mal. Viel Glück euch.",
