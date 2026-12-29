@@ -36,6 +36,7 @@ import {
   MM_TWO_DECKS,
   MM_WISH_SECS,
   OPEN_SEATS_MAX,
+  openSeats,
   PA_BONUS,
   PA_BONUS_AT,
   PA_DICE,
@@ -1084,7 +1085,7 @@ function rulesBunt(r: Rules): Secs {
     sec(
       'Worum es geht',
       'Werd deine Karten los, bevor es jemand anderes schafft. Du legst eine nach der anderen ab, immer passend zur obersten. Und wenn nur noch eine übrig ist, sag es laut!',
-      `Gespielt wird mit 108 Karten in vier Farben. Dabei sind ${MIN_SEATS} bis ${MAX_SEATS.bunt} Leute, an offenen Tischen höchstens ${OPEN_SEATS_MAX}.`,
+      `Gespielt wird mit 108 Karten in vier Farben. Dabei sind ${MIN_SEATS} bis ${MAX_SEATS.bunt} Leute, an offenen Tischen höchstens ${openSeats('bunt')}.`,
     ),
     sec(
       'Aufbau',

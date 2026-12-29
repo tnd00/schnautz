@@ -247,6 +247,8 @@ export const openTurnSecs = (g: GameKind): readonly number[] =>
 export const OPEN_RULES_MAX = 3;
 /** An offenen Tischen sitzen höchstens so viele, in der Party gilt MAX_SEATS (Entscheidung des Users, 26.12.2026) */
 export const OPEN_SEATS_MAX = 6;
+/** Dieselbe Zahl je Spiel, bei Bunt eins weniger (Vorgabe für Coins, 29.12.2026) */
+export const openSeats = (g: GameKind): number => (g === 'bunt' ? 5 : OPEN_SEATS_MAX);
 /** W37: Grundeinsätze an offenen Tischen, 100 mal 1 bis 32 (docs/konzept-geld.md der App) */
 export const STAKES: readonly number[] = [100, 200, 400, 800, 1600, 3200];
 
