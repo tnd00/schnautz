@@ -28,6 +28,7 @@ describe('Landung der Wurfdinge', () => {
         'bombe',
         'becher',
         'wolle',
+        'koffer',
       ].sort(),
     );
     expect(ART.crown).toBe('aufsetzen');
@@ -50,6 +51,7 @@ describe('Landung der Wurfdinge', () => {
       bombe: 3400,
       becher: 3200,
       wolle: 3000,
+      koffer: 3000,
     };
     for (const [it, ms] of Object.entries(dur)) {
       const b = bodyOf(it as never, 1, false)!;

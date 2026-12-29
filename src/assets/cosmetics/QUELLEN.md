@@ -142,6 +142,8 @@ AW3 Runde 3 (15.12.2026, Wahl des Users auf wahl-20 und wahl-21, lieferung/aw3/H
 | wurf/wolle.webp              | Seedream 5.5 über ElevenLabs, Generation MS0Iz5SrTsFIyewc2K7X, Wahl des Users 27.12.2026                                                               | ball of yarn with a loose end (episch, Meister Mau-Mau)              |
 | rolle/wolle.webp             | aus wurf/wolle.webp ausgeschnitten, ohne Fadenende, damit es beim Rollen nicht eiert                                                                   | ball of yarn, rolling                                                |
 | aufschlag/wolle.webp         | Seedream 5.5 über ElevenLabs, Generation IPEOH5jvxS33hUMBlxTj, Wahl des Users 27.12.2026                                                               | ball of yarn, landed                                                 |
+| wurf/koffer.webp             | Seedream 5.5 über ElevenLabs, Generation XhvxwkzvSUTlNLG6HREe, Wahl des Users 29.12.2026                                                               | closed leather suitcase (episch, Meister Rausschmiss)                |
+| aufschlag/koffer.webp        | Seedream 5.5 über ElevenLabs, Generation S5CkicVRR9Wg9Z6d8B00, vom User angesehen 29.12.2026                                                           | leather suitcase burst open with clothes                             |
 
 Kreisfarben der Figuren neu (14.12.2026, 14:26, lieferung/avatare/LIEFERUNG.md): 31 Avatare per Skript aus den Rohbildern umgefärbt, Figuren und Dateinamen unverändert, im Repo getauscht am 15.12.
 

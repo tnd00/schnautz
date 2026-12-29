@@ -55,4 +55,11 @@ export const TOSS_APP_TEXT: Readonly<Record<TossApp, TossText>> = {
     btn: 'Wollknäuel rollen',
     on: 'Wollknäuel zu',
   },
+  koffer: {
+    hit: 'wirft einen Koffer auf dich',
+    title: 'Koffer von',
+    ask: 'Koffer auf wen?',
+    btn: 'Koffer werfen',
+    on: 'Koffer auf',
+  },
 };
