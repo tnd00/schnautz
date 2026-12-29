@@ -6,7 +6,8 @@
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import type { BuRules, BuState } from '../../src/game/bunt-typen';
-import { BU_CALL } from '../../src/content/texts/bunt-namen';
+import { BU_CALL as RUF_DE } from '../../src/content/texts/bunt-namen';
+import { BU_CALL as RUF_EN } from '../../src/content/texts/bunt-namen.en';
 import { drag, dragIdle, dragReady, GUARD_MS } from './drag';
 import {
   chooseGame,
@@ -28,6 +29,8 @@ test.describe.configure({ mode: 'parallel' });
 const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640', '320x568'];
 const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.BUNT_SHOTS;
+/** PW_LANG=en baut den englischen Tisch */
+const [RUF, GRUEN] = process.env.PW_LANG === 'en' ? [RUF_EN, 'Green'] : [RUF_DE, 'Grün'];
 
 /** Bis zu seiner Version (`since`) bietet die Seite das Spiel nur mit dem Dev-Schalter an */
 const imBau = async (ctx: BrowserContext): Promise<BrowserContext> => {
@@ -427,7 +430,7 @@ test('Bunt per Tippen mit Gast: legen, Farbe wünschen, tauschen, Ruf in der Fri
   await expect.poll(async () => (await S(host)).pick).toBe(true);
   await druck(gast, 'buwishc');
   await expect.poll(async () => (await S(host)).wish).toBe(3);
-  for (const p of [host, gast]) await expect(p.locator('#center .buwish')).toContainText('Grün');
+  for (const p of [host, gast]) await expect(p.locator('#center .buwish')).toContainText(GRUEN);
 
   // Nach einer 7 tippt der Gast auf den Platz des Gastgebers, die Hände wechseln. Der Gastgeber hält vier Karten
   await stelle(host, { ich, hand: ['u17:0', 'u31:0', 'u32:0'], pile: ['u19:0'], regeln: { swap: true } });
@@ -451,7 +454,7 @@ test('Bunt per Tippen mit Gast: legen, Farbe wünschen, tauschen, Ruf in der Fri
   expect(nach.late).toEqual([]);
   expect(nach.P[ich]).toEqual(['u13:0']);
   expect(await vergessen()).toBe(0);
-  await expect(host.locator(`#opps .opp[data-pid="${ich}"] .tag`)).toContainText(BU_CALL);
+  await expect(host.locator(`#opps .opp[data-pid="${ich}"] .tag`)).toContainText(RUF);
 
   // Ohne Ruf kommen nach der Frist zwei Karten dazu
   await frist(host, 0.1);

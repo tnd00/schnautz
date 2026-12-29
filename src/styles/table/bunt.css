@@ -130,6 +130,8 @@
   & .opp:has(> .bupick) > :is(.tag, .val) {
     z-index: 4;
     pointer-events: none;
+    /* In Legacy sind sie halb durchsichtig */
+    backdrop-filter: blur(6px);
   }
 
   /* ---------- Vorderseite, vorläufig: volle Farbe, großes Zeichen, Wert in der Ecke ---------- */
