@@ -466,8 +466,9 @@ export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
   if (e.k === 'cbend' && !ff) KINO?.crownWait(v, gen);
   if (e.k === 'szend' && !ff) KINO?.sinkWait(v, e.down ?? [], gen);
   if (scored) KINO?.outWait(look.leadMs);
-  // Rausschmiss: erst rollt der Würfel aus und die letzte Figur kommt heim
-  if (e.k === 'raend' && !ff) KINO?.outWait(lead);
+  // Rausschmiss: erst rollt der Würfel aus und die letzte Figur kommt heim. Klingelstreich: erst fliegt der letzte
+  // Haufen, nach „Du bist raus!“ liegt er schon
+  if ((e.k === 'raend' || e.k === 'glend') && !ff) KINO?.outWait(lead);
   const m = message(v, e, look);
   announce({
     icon: look.mark,
