@@ -43,7 +43,7 @@ import { boardSfx, SOUND_META } from '../ui/soundboard';
 import { LS } from '../ui/storage';
 import { playToss } from '../ui/toss';
 import { armBackHint, BUILD, reloadApp, showBackHint } from '../ui/update';
-import { spool, spoolCheck, type Spooled, type SpoolGoal, type SpoolWant } from './spool';
+import { finish, spool, spoolCheck, type Spooled, type SpoolGoal, type SpoolWant } from './spool';
 
 interface Jump {
   id: string;
@@ -598,7 +598,7 @@ function land(r: Spooled): void {
   setTimeout(() => {
     BOTS.hold = false;
     if (H.st !== st || App.role !== 'host') return;
-    const e = act(st, last.pid, last.a);
+    const e = finish(st, last);
     if (e) {
       dlog('dev', `Letzter Zug abgelehnt, ${rejectLog(e, ctxOfState(st, last.pid))}`);
       toast('Der letzte Zug ging nicht mehr, es geht normal weiter.');

@@ -7,7 +7,7 @@ import { botDecide } from '../bots/index';
 import { act } from '../game/actions';
 import { betPart, hasBets, shCanBet } from '../game/bets';
 import { addLog } from '../game/state';
-import type { Action, GameKind, Rng, State } from '../game/types';
+import type { Action, ActResult, GameKind, Rng, State } from '../game/types';
 import { GL_GATE, glIn } from '../game/glocke';
 import { viewFor } from '../game/view';
 import { unreachable } from '../game/games';
@@ -20,6 +20,8 @@ export type SpoolWant = 'any' | 'lose' | 'win';
 export interface Move {
   pid: string;
   a: Action;
+  /** Stelle des Zufalls direkt vor diesem Zug, für `finish` */
+  at: number;
 }
 
 export interface Spooled {
@@ -32,41 +34,46 @@ export interface Spooled {
 const MAX_MOVES = 20000;
 const COSMETIC = new Set(['chat', 'emote', 'toss', 'sound']);
 
-/** Reproduzierbarer Zufall, damit der zweite Durchlauf genau wie der erste spielt. */
-function seeded(seed: number): Rng {
+/** Reproduzierbarer Zufall, damit der zweite Durchlauf genau wie der erste spielt. `seeded(r.at())` setzt `r` fort. */
+type Seeded = Rng & { at: () => number };
+function seeded(seed: number): Seeded {
   let s = seed >>> 0;
-  return () => {
+  const next = (): number => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
+  return Object.assign(next, { at: () => s });
 }
 
+/** Zug versuchen, null heißt abgelehnt. Die KI hat vorher schon Zufall verbraucht, deshalb zählt die Stelle erst hier */
+function play(st: State, pid: string, a: Action, rng: Seeded): Move | null {
+  const at = rng.at();
+  return act(st, pid, a, rng) ? null : { pid, a, at };
+}
+
+/**
+ * Den letzten Zug am Tisch spielen, mit demselben Zufall wie in der Suche. Mit neuem fiele der Wurf oder die Karte
+ * anders, dann ginge die Partie oft weiter oder jemand anderes gewänne
+ */
+export const finish = (st: State, m: Move): ActResult => act(st, m.pid, m.a, seeded(m.at));
+
 /** Ein Zug wie am Tisch: Partie starten, 4er-Sperre lösen oder der erste Platz, dessen KI etwas tun darf. */
-function step(st: State, rng: Rng): Move | null {
-  if (st.phase === 'lobby') {
-    const m: Move = { pid: st.host, a: { type: 'start' } };
-    return act(st, m.pid, m.a, rng) ? null : m;
-  }
-  if (st.game === 'shithead' && st.sh?.win?.lock) {
-    const m: Move = { pid: st.host, a: { type: 'shunlock', id: st.sh.win.id } };
-    return act(st, m.pid, m.a, rng) ? null : m;
-  }
-  if (st.dk?.end) {
-    const m: Move = { pid: st.host, a: { type: 'dkunlock', id: st.dk.end.id } };
-    return act(st, m.pid, m.a, rng) ? null : m;
-  }
+function step(st: State, rng: Seeded): Move | null {
+  if (st.phase === 'lobby') return play(st, st.host, { type: 'start' }, rng);
+  if (st.game === 'shithead' && st.sh?.win?.lock) return play(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+  if (st.dk?.end) return play(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
   // Klingelstreich: Um die Fünf geht es sonst in src/net/glocke.ts, hier entscheidet der Zufall
   if (st.phase === 'play' && st.gl?.five !== undefined) {
     const da = glIn(st.gl);
     const v = { win: da[Math.floor(rng() * da.length)], ms: 500 + Math.floor(rng() * 900) };
-    const m: Move = { pid: st.host, a: { type: 'gljudge', v } };
-    return act(st, m.pid, m.a, rng) ? null : m;
+    return play(st, st.host, { type: 'gljudge', v }, rng);
   }
   for (const p of st.players) {
     // Auch für Menschen mit ihrem eigenen Wissen, die Kopie verlässt den Host nie
     const a = botDecide(viewFor(st, p.id, true), rng, 'normal');
     if (!a || COSMETIC.has(a.type)) continue;
-    if (!act(st, p.id, a, rng)) return { pid: p.id, a };
+    const m = play(st, p.id, a, rng);
+    if (m) return m;
   }
   return null;
 }
@@ -112,7 +119,7 @@ function wanted(want: SpoolWant, st: State, me: string): boolean {
 }
 
 /** Spielt bis zum Ziel. Gibt die Zahl der Züge davor zurück oder -1, wenn das Ziel nicht kam oder nicht passt. */
-function run(st: State, rng: Rng, goal: SpoolGoal, want: SpoolWant, me: string): number {
+function run(st: State, rng: Seeded, goal: SpoolGoal, want: SpoolWant, me: string): number {
   for (let k = 0; k < MAX_MOVES; k++) {
     const ph = st.phase;
     if (!step(st, rng)) return -1;

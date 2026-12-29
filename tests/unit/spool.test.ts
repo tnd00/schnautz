@@ -3,7 +3,7 @@ import { act } from '../../src/game/actions';
 import { shCanBet } from '../../src/game/bets';
 import { addBot, newState } from '../../src/game/state';
 import type { GameKind, State } from '../../src/game/types';
-import { spool, spoolCheck, type Spooled } from '../../src/dev/spool';
+import { finish, spool, spoolCheck, type Spooled } from '../../src/dev/spool';
 import { rngF } from './helpers';
 
 /** Host mit KIs in der Lobby. */
@@ -33,7 +33,7 @@ describe('Zeitraffer im Dev-Menü', () => {
     expect(r.st.log.at(-1)).toMatchObject({ k: 'chat', p: 'h' });
     expect(r.st.log.at(-1)!.n).toBe(r.st.n);
     expect(r.last).not.toBeNull();
-    expect(act(r.st, r.last!.pid, r.last!.a)).toBeNull();
+    expect(finish(r.st, r.last!)).toBeNull();
     expect(r.st.phase).toBe('over');
     expect(r.st.result).toMatchObject({ reason: 'shithead', shithead: 'h' });
     expect(r.st.log.map((e) => e.k).slice(-2)).toEqual(['shdone', 'shend']);
@@ -42,9 +42,9 @@ describe('Zeitraffer im Dev-Menü', () => {
   it('Shithead: ich gewinne, auch aus einer laufenden Partie', () => {
     const st0 = table('shithead', 3);
     const r0 = ok(spool(st0, 'h', 'end', 'any', 3));
-    act(r0.st, r0.last!.pid, r0.last!.a);
+    finish(r0.st, r0.last!);
     const r = ok(spool(r0.st, 'h', 'end', 'win', 21));
-    act(r.st, r.last!.pid, r.last!.a);
+    finish(r.st, r.last!);
     expect(r.st.phase).toBe('over');
     expect(r.st.sh!.finished[0]).toBe('h');
     expect(r.st.games).toBe(r0.st.games + 1);
@@ -56,7 +56,7 @@ describe('Zeitraffer im Dev-Menü', () => {
     expect(r.st.phase).toBe('play');
     expect(shCanBet(r.st, 'h')).toBe(true);
     const over = ok(spool(table('shithead', 3), 'h', 'end', 'any', 6));
-    act(over.st, over.last!.pid, over.last!.a);
+    finish(over.st, over.last!);
     expect(over.st.phase).toBe('over');
     const next = ok(spool(over.st, 'h', 'done', 'any', 7));
     expect(next.st.games).toBe(over.st.games + 1);
@@ -67,25 +67,40 @@ describe('Zeitraffer im Dev-Menü', () => {
     for (const game of ['schnautz', 'cabo', 'romme', 'maumau', 'gier'] as const) {
       const round = ok(spool(table(game, 2), 'h', 'round', 'any', 8));
       expect(['choose', 'play'], game).toContain(round.st.phase);
-      act(round.st, round.last!.pid, round.last!.a);
+      finish(round.st, round.last!);
       expect(['end', 'over'], game).toContain(round.st.phase);
     }
     for (const want of ['win', 'lose'] as const) {
       const g = ok(spool(table('glocke', 3), 'h', 'end', want, 9));
-      expect(act(g.st, g.last!.pid, g.last!.a)).toBeNull();
+      expect(finish(g.st, g.last!)).toBeNull();
       expect(g.st.phase).toBe('over');
       expect(want === 'win' ? g.st.winner : g.st.reigns?.glocke?.lose).toBe('h');
     }
     for (const want of ['win', 'lose'] as const) {
       const r = ok(spool(table('raus', 3), 'h', 'end', want, 9));
-      expect(act(r.st, r.last!.pid, r.last!.a)).toBeNull();
+      expect(finish(r.st, r.last!)).toBeNull();
       expect(r.st.phase).toBe('over');
       expect(want === 'win' ? r.st.winner : r.st.reigns?.raus?.lose).toBe('h');
     }
     const end = ok(spool(table('schnautz', 2), 'h', 'end', 'win', 9));
-    act(end.st, end.last!.pid, end.last!.a);
+    finish(end.st, end.last!);
     expect(end.st.phase).toBe('over');
     expect(end.st.winner).toBe('h');
+  });
+
+  it.each(['schocken', 'gier'] as const)('%s: Der letzte Zug geht am Tisch aus wie in der Suche', (game) => {
+    // Hier entscheiden erst die Würfel oder die Karte des letzten Zugs. Am 29.12.2026 ging die Partie danach oft weiter
+    let sonst = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const r = ok(spool(table(game, 3), 'h', 'end', 'win', seed * 1000, 60_000));
+      const anders = structuredClone(r.st);
+      expect(finish(r.st, r.last!), `${seed}`).toBeNull();
+      expect([r.st.phase, r.st.winner], `${seed}`).toEqual(['over', 'h']);
+      // Gegenprobe: Mit anderem Zufall ginge manche dieser Partien anders aus, sonst prüfte die Zeile darüber nichts
+      act(anders, r.last!.pid, r.last!.a, rngF(seed));
+      if (anders.phase !== 'over' || anders.winner !== 'h') sonst++;
+    }
+    expect(sonst).toBeGreaterThan(0);
   });
 
   it('sagt, wenn etwas nicht geht', () => {
@@ -101,11 +116,11 @@ describe('Zeitraffer im Dev-Menü', () => {
 describe('Zeitraffer bei Durak', () => {
   it('spult bis vor das Ende, ich werde Durak oder gewinne, oder bis ich tippen darf', () => {
     const lose = ok(spool(table('durak', 3), 'h', 'end', 'lose', 41));
-    expect(act(lose.st, lose.last!.pid, lose.last!.a)).toBeNull();
+    expect(finish(lose.st, lose.last!)).toBeNull();
     expect(lose.st.result).toMatchObject({ reason: 'durak', durak: 'h' });
     expect(lose.st.log.at(-1)).toMatchObject({ k: 'dkend', p: 'h' });
     const win = ok(spool(table('durak', 3), 'h', 'end', 'win', 42));
-    act(win.st, win.last!.pid, win.last!.a);
+    finish(win.st, win.last!);
     expect(win.st.dk!.finished[0]).toBe('h');
     const done = ok(spool(table('durak', 4), 'h', 'done', 'any', 43));
     expect(shCanBet(done.st, 'h')).toBe(true);
