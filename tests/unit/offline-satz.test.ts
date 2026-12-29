@@ -43,27 +43,31 @@ const NAMEN = ['Jo', 'Jonas', 'Mia', 'Ben'];
 
 /** Auf wen die Partie gerade wartet, unabhängig von der Uhr */
 function haelt(st: State): string[] {
+  if (st.phase === 'swap') return st.players.filter((p) => !p.ready).map((p) => p.id);
   if (st.game === 'durak') return dkWaiting(st);
   if (st.game === 'cabo') return cbWaiting(st);
   const i = st.phase === 'choose' ? st.dealer : st.phase === 'play' ? st.turn : -1;
   return st.players[i] ? [st.players[i].id] : [];
 }
 
-/** Zählt, wie oft der Satz am Web-Tisch und in der App stand */
-function partie(game: GameKind, seed: number, secs: number): { web: number; app: number } {
+/** Wie oft der Satz stand, je Phase, dazu wie oft bei Durak mehrere zugleich aufhielten */
+type Zahl = Record<string, number>;
+
+function partie(game: GameKind, seed: number, secs: number, n: Zahl): void {
   const rng = rngF(seed);
   const st = newState('h', NAMEN[0]);
   act(st, 'h', { type: 'game', game }, rng);
   act(st, 'h', { type: 'rules', rules: { seats: 4, turnSecs: secs } }, rng);
   for (let i = 1; i < 4; i++) addPlayer(st, `p${i}`, NAMEN[i]);
   expect(act(st, 'h', { type: 'start' }, rng), game).toBeNull();
-  const n = { web: 0, app: 0 };
   let seen = -1;
   const schau = (): void => {
-    if (st.n === seen || st.n % 3) return;
+    // Tauschen und Ansehen dauern nur wenige Einträge, dort jeden Stand
+    if (st.n === seen || (st.phase === 'play' && st.n % 3)) return;
     seen = st.n;
-    const weg = st.players.find((p) => p.id === haelt(st)[0]);
-    if (!weg || weg.bot) return;
+    const wartet = haelt(st);
+    const weg = st.players.find((p) => p.id === wartet[0]);
+    if (!weg) return;
     weg.online = false;
     for (const p of st.players) {
       if (p.id === weg.id) continue;
@@ -73,8 +77,10 @@ function partie(game: GameKind, seed: number, secs: number): { web: number; app:
       const web = `${s.main} ${s.sub}`.replace(/<[^>]+>/g, '');
       const hinweis = String((SPIEL[game].build(App.view!).szene.hinweis as J | undefined)?.text ?? '');
       const satz = offlineWait(weg.name, secs);
-      if (web.includes(satz)) n.web++;
-      if (hinweis === satz) n.app++;
+      const zaehl = (k: string): void => void (n[k] = (n[k] ?? 0) + 1);
+      if (web.includes(satz)) zaehl(`web ${st.phase}`);
+      if (hinweis === satz) zaehl(`app ${st.phase}`);
+      if (hinweis === satz && wartet.length > 1) zaehl('app mehrere');
       expect(web + hinweis, wo).not.toContain(offlineWait(weg.name, secs ? 0 : 20));
       // Nur wo wirklich eine Uhr für die Person läuft, darf die KI versprochen werden
       if (secs && (web + hinweis).includes(satz)) expect(clockTurn(st).ids, wo).toContain(weg.id);
@@ -82,7 +88,6 @@ function partie(game: GameKind, seed: number, secs: number): { web: number; app:
     weg.online = true;
   };
   playOut(st, rng, () => (schau(), false));
-  return n;
 }
 
 beforeEach(async () => {
@@ -92,14 +97,28 @@ beforeEach(async () => {
   await Promise.all([import('../../src/ui/shithead/kino'), import('../../src/ui/schnautz/kino')]);
 });
 
+it('beide Sprachen: mit Zugzeit die KI, ohne das Warten', () => {
+  expect(offlineWait('Mia', 20)).toMatch(/^(Gleich spielt die KI für|The AI is about to play for) Mia\.$/);
+  expect(offlineWait('Mia', 0)).toMatch(/^Mia .+ (Das Spiel wartet|The game is waiting)\.$/);
+});
+
+/** Phasen, in denen der Satz stehen muss. Beim Tauschen warten alle auf alle, dort nennt ihn niemand */
+const PHASEN: Partial<Record<GameKind, string[]>> = {
+  cabo: ['peek', 'play'],
+  schnautz: ['choose', 'play'],
+  durak: ['play', 'mehrere'],
+};
+
 it.each(PLAYABLE)(
   '%s: mit Zugzeit spielt gleich die KI, ohne wartet das Spiel',
   (game) => {
     for (const secs of [20, 0]) {
-      const n = partie(game, 5, secs);
+      const n: Zahl = {};
+      for (let seed = 1; seed <= 4; seed++) partie(game, seed, secs, n);
+      if (process.env.ZAEHLUNG) console.log(game, secs, JSON.stringify(n));
       // Ohne einen einzigen Satz hätte der Test nichts geprüft
-      expect(n.web, `Web, ${secs} s`).toBeGreaterThan(2);
-      expect(n.app, `App, ${secs} s`).toBeGreaterThan(2);
+      expect(n['web play'], `Web, ${secs} s`).toBeGreaterThan(2);
+      for (const p of PHASEN[game] ?? ['play']) expect(n[`app ${p}`], `App, ${p}, ${secs} s`).toBeGreaterThan(2);
     }
   },
   60_000,
