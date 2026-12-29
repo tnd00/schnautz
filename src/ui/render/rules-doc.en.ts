@@ -5,10 +5,10 @@
 import { SC_NAME } from '../../content/texts/common';
 import {
   AUTO_NEXT_MS,
-  BU_BRAKE,
   BU_HAND,
   BU_PICK_SECS,
   BU_RUF_MS,
+  buTurns,
   CB_HAND,
   CB_KAMI,
   CB_PENALTY,
@@ -1125,7 +1125,7 @@ function rulesBunt(r: Rules): Secs {
     sec(
       'When the deck runs out',
       'The top card of the discard pile stays, the rest is shuffled again.',
-      `If nobody can play or draw anymore, the round ends and you count. The same happens when it takes too long: with two people after ${num(BU_BRAKE[2])} turns each, with three after ${num(BU_BRAKE[3])}, with four after ${num(BU_BRAKE[4])}, otherwise after ${num(BU_BRAKE[5])}.`,
+      `If nobody can play or draw anymore, the round ends and you count. The same happens when it takes too long: with two people after ${num(buTurns(2, R.draw))} turns each, with three after ${num(buTurns(3, R.draw))}, with four after ${num(buTurns(4, R.draw))}, otherwise after ${num(buTurns(5, R.draw))}.`,
     ),
     sec('The AI', "The AI doesn't cheat. It only sees its own cards and what lies face up on the table."),
     sec(

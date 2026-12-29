@@ -109,7 +109,7 @@ function partie(n: number, R: Partial<BuRules>, seed: number, wahl: Wahl, zug = 
       if (a === 'auto' && st.phase === 'play' && bu(st).t <= t) throw new Error('auto lässt den Zug offen');
     }
     pruef(st, vor);
-    if (bu(st).n > buMoves(n)) throw new Error('Notbremse greift nicht');
+    if (bu(st).n > buMoves(n, st.rules.bu)) throw new Error('Notbremse greift nicht');
     ab = merk(st, ab);
   }
   return st;

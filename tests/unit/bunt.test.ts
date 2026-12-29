@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buBestColor, buHandPts, buLogic, buMoves, buStart } from '../../src/game/bunt';
 import { buCards } from '../../src/game/bunt-karten';
 import type { BuAction, BuColor } from '../../src/game/bunt-typen';
+import { DEFAULT_RULES } from '../../src/game/constants';
 import { buDropOf } from '../../src/game/drop/bunt';
 import type { State } from '../../src/game/types';
 import { rngF } from './helpers';
@@ -247,7 +248,9 @@ describe('Ziehkarten stapeln und letzte Karte', () => {
   });
 
   it('H10: Die letzte Karte im letzten Zug vor der Notbremse gewinnt', () => {
-    expect([2, 3, 4, 5, 6, 7, 8].map(buMoves)).toEqual([200, 165, 160, 175, 210, 245, 280]);
+    const zuege = (draw: boolean) => [2, 3, 4, 5, 6, 7, 8].map((n) => buMoves(n, { ...DEFAULT_RULES.bu, draw }));
+    expect(zuege(false)).toEqual([200, 165, 160, 175, 210, 245, 280]);
+    expect(zuege(true)).toEqual([400, 330, 320, 350, 420, 490, 560]);
     const st = lage(['16', '28 29', '36 37'], { n: 164, ruf: ['h'] });
     leg(st, '16');
     expect(st.winner).toBe('h');
@@ -730,6 +733,19 @@ describe('Wertung und Ende', () => {
     expect(drei.phase).toBe('over');
     expect(plaetze(drei)).toEqual([3, 1, 1]);
     expect(drei.winner).toBeNull();
+  });
+
+  it('R13: Mit „Ziehen, bis es passt“ greift die Notbremse erst nach doppelt so vielen Zügen, auch mit Händetausch', () => {
+    for (const [n, regeln, ende] of [
+      [164, {}, true],
+      [164, { draw: true }, false],
+      [328, { draw: true, swap: true }, false],
+      [329, { draw: true, swap: true }, true],
+    ] as const) {
+      const st = lage(['16 21 22', '31 32', '41 42 43'], { pile: '18', n }, regeln);
+      leg(st, '16');
+      expect(arten(st).includes('bustop'), `${n} ${JSON.stringify(regeln)}`).toBe(ende);
+    }
   });
 
   it('H39: Bei der Notbremse verfällt eine offene Pflicht, gezählt wird die Hand', () => {

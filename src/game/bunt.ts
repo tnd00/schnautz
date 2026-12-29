@@ -16,7 +16,7 @@
 import { BU_COLORS, buCards, buKind } from './bunt-karten';
 import type { BuAction, BuColor, BuRules, BuState, BuView } from './bunt-typen';
 import { rnd, shuffle } from './cards';
-import { BU_BRAKE, BU_FORGOT, BU_HAND, DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
+import { BU_FORGOT, BU_HAND, buTurns, DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
 import { reignOf, setReign } from './games';
 import type { GameLogic } from './lazy-games';
 import { phaseReject, rj, type Reject, type RejectArgs, type RejectCode } from './reject';
@@ -41,7 +41,7 @@ export const buRules = (t: Pick<Table, 'rules'>): BuRules => t.rules.bu ?? DEFAU
 const no = (e: Extract<RejectCode, `bu.${string}`>, a?: RejectArgs): Reject => rj(e, a);
 
 /** Notbremse: nach so vielen Zügen aller zusammen wird die Runde gezählt (R13) */
-export const buMoves = (people: number): number => people * BU_BRAKE[Math.min(people, BU_BRAKE.length - 1)];
+export const buMoves = (people: number, R: BuRules): number => people * buTurns(people, R.draw);
 
 /** Punkte einer Hand (R10) */
 export const buHandPts = (h: readonly Card[]): number => h.reduce((s, c) => s + buKind(c).pts, 0);
@@ -287,7 +287,7 @@ function turn(st: State, S: BuState, to: string): void {
   S.t++;
   S.n++;
   st.turn = pIdx(st, to);
-  if (S.n >= buMoves(ids(st, S).length)) stop(st, S, 'brake');
+  if (S.n >= buMoves(ids(st, S).length, buRules(st))) stop(st, S, 'brake');
 }
 
 /** Die Frist beginnt mit der vorletzten Karte, bei Farbwahl und +4 nach dem Wunsch (R8) */

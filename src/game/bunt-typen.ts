@@ -60,7 +60,7 @@ export interface BuState {
   r: number;
   /** Zählt die Züge der Partie, Schlüssel der Uhr. Wunsch, Tausch, Ruf und Strafe zählen nie */
   t: number;
-  /** Züge dieser Runde von allen zusammen, für die Notbremse (BU_BRAKE) */
+  /** Züge dieser Runde von allen zusammen, für die Notbremse (buTurns) */
   n: number;
   /** Züge hintereinander, in denen niemand legen oder ziehen konnte */
   stuck: number;

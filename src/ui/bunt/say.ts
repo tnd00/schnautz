@@ -2,7 +2,8 @@
  * Bunt: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts). Legen und Ziehen klingen nur
  * (flights.ts). Am Partieende nennt hier nichts Punkte oder das Schlusslicht.
  */
-import { buMoves } from '../../game/bunt';
+import { buRules } from '../../game/bunt';
+import { buTurns } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
 import { buColor, buWord } from '../../content/texts/bunt-namen';
 import { BU_LINE, BU_SAY } from '../../content/texts/bunt-say';
@@ -115,7 +116,7 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
         sfx: 'jout_rm',
       });
     case 'bustop':
-      return say({ text: e.how === 'brake' ? BU_SAY.brake(buMoves(people) / people) : BU_SAY.stuck });
+      return say({ text: e.how === 'brake' ? BU_SAY.brake(buTurns(people, buRules(c.v).draw)) : BU_SAY.stuck });
     case 'buscore': {
       // Pech klingt nur, wo ich hinten liege, erst nach „Alles weg“ und am Partieende nie (Enthüllung)
       const most = Math.max(...Object.values(e.pts));
