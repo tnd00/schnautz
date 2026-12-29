@@ -472,6 +472,37 @@ describe('match.own, die Zusage dieses Geräts', () => {
     expect(own()).toBe(true);
   });
 
+  it('Q36: stakers zählt, wer gesetzt hat, und fehlt, solange es nicht sicher ist', async () => {
+    const { st, App, see } = await table();
+    const { toBot, unpaidSeat } = await import('../../src/game/flow');
+    const zahl = async (): Promise<unknown> => (await see(), br.bridgeState().match?.stakers);
+    // Der Server hat noch nicht alle Einsätze bestätigt
+    play(st, 'pot');
+    expect(await zahl()).toBeUndefined();
+    st.phase = 'play';
+    expect(await zahl()).toBeUndefined();
+    st.paid = st.evening!.starts;
+    expect(await zahl()).toBe(3);
+    // Wer geht, hat trotzdem gesetzt, außer der Einsatz kam nie an
+    toBot(st, 'k');
+    expect(await zahl()).toBe(3);
+    unpaidSeat(st, 'k');
+    expect(await zahl()).toBe(2);
+    // Einem Gast sagt es niemand, abbrechen kann er auch nicht
+    App.role = 'guest';
+    expect(await zahl()).toBeUndefined();
+    App.role = 'host';
+    // Spielt niemand mehr dagegen, gewinnt beim Abbruch auch niemand
+    toBot(st, 'g');
+    expect(await zahl()).toBeUndefined();
+    st.phase = 'over';
+    expect(await zahl()).toBeUndefined();
+    // Die nächste Partie ist noch nicht geprüft
+    st.players.forEach((p) => delete p.bot);
+    play(st);
+    expect(await zahl()).toBeUndefined();
+  });
+
   it('ein Gast glaubt dem Gastgeber nicht, dass die Partie ohne Einsatz läuft', async () => {
     const { st, see } = await ben();
     await see();

@@ -73,6 +73,7 @@ import { designOf, setCosmLook, setDeck, setLook, type Design } from '../ui/look
 import { callSecs, nextSecs } from '../ui/nextround';
 import { loadGuard, openCmd } from '../ui/open';
 import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
+import { stakersOf } from '../ui/render/result';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, seenAt, SS } from '../ui/storage';
@@ -376,9 +377,10 @@ export interface BridgeState {
   stake?: number;
   /**
    * W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby. W100: `own` nur mit
-   * Einsatz, true, wenn an diesem Gerät jemand für diese Partie zugesagt hat (`noteYes`). Nur dann setzt die App
+   * Einsatz, true, wenn an diesem Gerät jemand für diese Partie zugesagt hat (`noteYes`). Nur dann setzt die App.
+   * Q36: `stakers` nur beim Gastgeber, so viele haben gesetzt, auch wer seitdem ging. Fehlt, solange es nicht sicher ist
    */
-  match?: { table: string; n: number; own?: boolean };
+  match?: { table: string; n: number; own?: boolean; stakers?: number };
   /** W94: nur auf dem Startbildschirm und nur, wenn es einen Tisch zum Zurückkehren gibt */
   saved?: BridgeSaved;
 }
@@ -743,7 +745,7 @@ export function bridgeState(): BridgeState {
     ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
     ...(f.view?.rules.stake ? { stake: f.view.rules.stake } : {}),
     ...(f.view && f.view.phase !== 'lobby' && f.code
-      ? { match: { ...matchOf(f.view, f.code), ...ownYes(f.view) } }
+      ? { match: { ...matchOf(f.view, f.code), ...ownYes(f.view), ...stakers(f.view) } }
       : {}),
     ...(saved ? { saved } : {}),
   };
@@ -1342,6 +1344,14 @@ const soloAt = (v: View, n: number): boolean => App.role === 'host' && v.solo ==
 function ownYes(v: View): { own?: boolean } {
   const { n } = matchOf(v, App.code);
   return v.rules.stake ? { own: !soloAt(v, n) && isYes(v, n) } : {};
+}
+
+/** Q36: Sicher ist die Zahl erst, wenn der Server alle Einsätze bestätigt hat (`paid`, src/net/unpaid.ts) */
+function stakers(v: View): { stakers?: number } {
+  const st = App.role === 'host' ? H.st : null;
+  if (!st?.rules.stake || !abortable(v) || v.phase === 'pot' || st.paid !== st.evening?.starts) return {};
+  const n = stakersOf(v);
+  return n ? { stakers: n } : {};
 }
 
 /** Jeder eigene Tipp, bevor er hinausgeht. „Neu starten“ mitten in der Partie sagt schon für die nächste zu */
