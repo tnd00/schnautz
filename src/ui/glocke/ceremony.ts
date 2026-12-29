@@ -11,7 +11,7 @@ Object.assign(LAZY_SCREEN, glTaunts.screen);
 export const glPlan: Stage = {
   kind: 'crown',
   endKind: 'glend',
-  // Vor `glend` steht nur der letzte Haufen, und der ist längst zu sehen
+  // Vor `glend` steht nur der letzte Haufen, auf ihn wartet `leadMs`
   doneKind: null,
   mark: '👑',
   what: ZER_UI.what.schnautz,
