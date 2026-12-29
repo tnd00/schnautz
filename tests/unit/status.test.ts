@@ -287,7 +287,7 @@ describe('Statuszeile Shithead', () => {
     App.role = 'guest';
     const guest = statusFor(st, others[1]);
     expect(guest.s.quick).toBeUndefined();
-    expect(guest.text).toBe(`${actor.name} ist dran. | Gleich spielt die KI für ${actor.name}.`);
+    expect(guest.text).toBe(`${actor.name} ist dran. | ${actor.name} ist offline. Gleich spielt die KI.`);
   });
 
   it('KI am Zug heißt „KI Name“, kein „Danach bist du dran.“', () => {

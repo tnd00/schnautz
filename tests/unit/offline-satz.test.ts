@@ -98,7 +98,9 @@ beforeEach(async () => {
 });
 
 it('beide Sprachen: mit Zugzeit die KI, ohne das Warten', () => {
-  expect(offlineWait('Mia', 20)).toMatch(/^(Gleich spielt die KI für|The AI is about to play for) Mia\.$/);
+  expect(offlineWait('Mia', 20)).toMatch(
+    /^Mia (ist offline\. Gleich spielt die KI|is offline\. The AI is about to play)\.$/,
+  );
   expect(offlineWait('Mia', 0)).toMatch(/^Mia .+ (Das Spiel wartet|The game is waiting)\.$/);
 });
 

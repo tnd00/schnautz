@@ -72,7 +72,7 @@ export const offline = (name: string): string => `${name} ist gerade offline.`;
  * (src/net/clock.ts), nur ohne wartet das Spiel wirklich
  */
 export const offlineWait = (name: string, secs: number): string =>
-  secs ? `Gleich spielt die KI für ${name}.` : `${offline(name)} Das Spiel wartet.`;
+  secs ? `${name} ist offline. Gleich spielt die KI.` : `${offline(name)} Das Spiel wartet.`;
 export const playFor = (name: string): string => `Für ${name} spielen`;
 
 /**

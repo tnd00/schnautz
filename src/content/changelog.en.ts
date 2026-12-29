@@ -15,7 +15,8 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'At the table',
         items: [
-          'When someone is offline and turns are timed, the table now says that the AI is about to play. It used to say the game is waiting, which was only true without a turn timer.',
+          'When someone is offline and turns are timed, the app now says that the AI is about to play. It used to say the game is waiting, which was only true without a turn timer.',
+          'If you were away for a while, it no longer says that the AI played for you just once.',
           'When someone challenges you to a rematch after your win, your button still says “New game”. Tap it and you accept.',
         ],
       },

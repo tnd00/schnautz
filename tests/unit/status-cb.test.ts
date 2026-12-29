@@ -274,7 +274,7 @@ describe('Statuszeile Cabo', () => {
     expect(host.s.quick).toContain('class="qlbl"');
     const guest = statusFor(st, other(st), 'guest');
     expect(guest.s.quick).toBeUndefined();
-    expect(guest.text).toBe(`${cur.name} ist dran. | Gleich spielt die KI für ${cur.name}.`);
+    expect(guest.text).toBe(`${cur.name} ist dran. | ${cur.name} ist offline. Gleich spielt die KI.`);
   });
 
   it('wer noch ansehen muss, liest seinen Hinweis, auch wenn jemand offline ist', () => {
@@ -370,7 +370,7 @@ describe('Statuszeile Cabo', () => {
     expect(strip(host.s.quick ?? '')).toBe('Für Anna spielen');
     const guest = statusFor(st, 'b', 'guest');
     expect(guest.s.quick).toBeUndefined();
-    expect(guest.text).toBe('Karten ansehen | Gleich spielt die KI für Anna.');
+    expect(guest.text).toBe('Karten ansehen | Anna ist offline. Gleich spielt die KI.');
   });
 });
 

@@ -152,7 +152,7 @@ describe('Statuszeile Schnautz', () => {
     App.role = 'guest';
     const g = statusFor(st, watcher);
     expect(g.s.quick).toBeUndefined();
-    expect(g.text).toBe(`${now.name} ist dran. | Gleich spielt die KI für ${now.name}.`);
+    expect(g.text).toBe(`${now.name} ist dran. | ${now.name} ist offline. Gleich spielt die KI.`);
   });
 
   it('raus und nur noch KIs: Vorspulen steht statt der Unterzeile', () => {

@@ -249,7 +249,7 @@ describe('Statuszeile Durak', () => {
     App.role = 'guest';
     const guest = statusFor(st, 'b');
     expect(guest.s.quick).toBeUndefined();
-    expect(guest.text).toBe('Lena verteidigt, Tina darf nachlegen. | Gleich spielt die KI für Lena.');
+    expect(guest.text).toBe('Lena verteidigt, Tina darf nachlegen. | Lena ist offline. Gleich spielt die KI.');
     // Alles geschlagen, Tom ist offline, ich darf selbst nachlegen: meine Zeile bleibt
     st.players.find((p) => p.id === 'a')!.online = true;
     st.players.find((p) => p.id === 'b')!.online = false;

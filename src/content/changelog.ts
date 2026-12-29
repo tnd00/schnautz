@@ -17,7 +17,8 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Am Tisch',
         items: [
-          'Ist jemand offline und die Zugzeit läuft, steht jetzt da, dass gleich die KI spielt. Bisher hieß es immer, dass das Spiel wartet. Das stimmt nur ohne Zugzeit.',
+          'Ist jemand offline und die Zugzeit läuft, steht in der App jetzt, dass gleich die KI spielt. Bisher hieß es immer, dass das Spiel wartet. Das stimmt nur ohne Zugzeit.',
+          'Warst du länger weg, heißt es nicht mehr, dass die KI nur einmal für dich gespielt hat.',
           'Fordert dich nach deinem Sieg jemand zur Revanche, heißt dein Knopf weiter „Neue Partie“. Mit einem Tipp darauf nimmst du an.',
         ],
       },
