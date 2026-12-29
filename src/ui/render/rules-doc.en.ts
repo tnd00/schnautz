@@ -244,7 +244,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'maumau':
       return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : "If you've already drawn, you keep the card. "}Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'bunt':
-      return `Every turn has ${s} seconds, and you get ${BU_PICK_SECS} more when there's something to pick. When time runs out, you automatically draw${(r.bu ?? DEFAULT_RULES.bu).draw ? ' until a card fits' : ' a card'} or the whole penalty. Cards are never played for you. If you didn't pick a color, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+      return `Every turn has ${s} seconds, and you get ${BU_PICK_SECS} more when there's something to pick. When time runs out, you automatically draw${(r.bu ?? DEFAULT_RULES.bu).draw ? ' until a card fits' : ' a card'} or the whole penalty. Cards are only played for you when Coins are on the line. If you didn't pick a color, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
       return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Every turn has ${s} seconds` : `You have ${s} seconds for every card`}. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
@@ -1077,6 +1077,7 @@ function rulesBunt(r: Rules): Secs {
       "If you can't or don't want to, draw " +
         (R.draw ? 'until a card fits.' : 'a card. If it fits,') +
         (R.draw ? ' You may play that one right away or keep it.' : ' you may play it right away or keep it.'),
+      'When Coins are on the line, you have to play if you can, even the card you just drew.',
     ),
     jsec(
       'Symbols',
