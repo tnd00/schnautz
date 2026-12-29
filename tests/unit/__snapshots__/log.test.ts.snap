@@ -62,6 +62,390 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "<b>Lena</b> ist zurück und spielt wieder selbst.",
   ],
+  "budeal {"k":"budeal","r":2,"start":"b","top":"u17:0"} aus Sicht von a (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "budeal {"k":"budeal","r":2,"start":"b","top":"u17:0"} aus Sicht von b (shithead)": [
+    "round",
+    "Runde 2 · Du fängst an",
+  ],
+  "budeal {"k":"budeal","r":2,"start":"b","top":"u17:0"} aus Sicht von o (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":0} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> hast Glück, es gibt keine Karten mehr zum Ziehen.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":0} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> hat Glück, es gibt keine Karten mehr zum Ziehen.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":0} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> hat Glück, es gibt keine Karten mehr zum Ziehen.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst eine Karte.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht eine Karte.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht eine Karte.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":6,"must":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst 6 Karten.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":6,"must":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht 6 Karten.",
+  ],
+  "budraw {"k":"budraw","p":"a","cnt":6,"must":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht 6 Karten.",
+  ],
+  "buend {"k":"buend","p":"a","w":"b","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "🔦 <b>Du</b> bist das Schlusslicht! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "buend {"k":"buend","p":"a","w":"b","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "🔦 <b>Lena</b> ist das Schlusslicht! 👑 <b>Du</b> verteidigst die Krone.",
+  ],
+  "buend {"k":"buend","p":"a","w":"b","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "🔦 <b>Lena</b> ist das Schlusslicht! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "buend {"k":"buend","p":"a","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "🔦 <b>Du</b> bist das Schlusslicht! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "buend {"k":"buend","p":"a","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "🔦 <b>Lena</b> ist das Schlusslicht! 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "buend {"k":"buend","p":"a","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "🔦 <b>Lena</b> ist das Schlusslicht! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "buend {"k":"buend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "🔦 <b>Du</b> bist das Schlusslicht! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "buend {"k":"buend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "🔦 <b>Lena</b> ist das Schlusslicht! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "buend {"k":"buend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "🔦 <b>Lena</b> ist das Schlusslicht! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "buend {"k":"buend","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, ein Schlusslicht gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "buend {"k":"buend","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, ein Schlusslicht gibt es diesmal nicht. 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "buend {"k":"buend","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, ein Schlusslicht gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "buend {"k":"buend"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, ein Schlusslicht gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "buend {"k":"buend"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, ein Schlusslicht gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "buend {"k":"buend"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, ein Schlusslicht gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":0} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> hast das Rufen vergessen, aber es ist keine Karte mehr da.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":0} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> hat das Rufen vergessen, aber es ist keine Karte mehr da.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":0} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> hat das Rufen vergessen, aber es ist keine Karte mehr da.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":1} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> hast das Rufen vergessen und ziehst eine Strafkarte.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":1} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> hat das Rufen vergessen und zieht eine Strafkarte.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":1} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> hat das Rufen vergessen und zieht eine Strafkarte.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":2} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> hast das Rufen vergessen und ziehst zwei Strafkarten.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":2} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> hat das Rufen vergessen und zieht zwei Strafkarten.",
+  ],
+  "buforgot {"k":"buforgot","p":"a","cnt":2} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> hat das Rufen vergessen und zieht zwei Strafkarten.",
+  ],
+  "bugive {"k":"bugive","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "Alle geben ihre Hand weiter.",
+  ],
+  "bugive {"k":"bugive","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "Alle geben ihre Hand weiter.",
+  ],
+  "bugive {"k":"bugive","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "Alle geben ihre Hand weiter.",
+  ],
+  "bumix {"k":"bumix","cnt":20} aus Sicht von a (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt.",
+  ],
+  "bumix {"k":"bumix","cnt":20} aus Sicht von b (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt.",
+  ],
+  "bumix {"k":"bumix","cnt":20} aus Sicht von o (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt.",
+  ],
+  "buout {"k":"buout","p":"a","four":true} aus Sicht von a (shithead)": [
+    "big",
+    "Alles weg! <b>Du</b> hast keine Karten mehr, die letzte war eine Farbwahl +4.",
+  ],
+  "buout {"k":"buout","p":"a","four":true} aus Sicht von b (shithead)": [
+    "big",
+    "Alles weg! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
+  ],
+  "buout {"k":"buout","p":"a","four":true} aus Sicht von o (shithead)": [
+    "big",
+    "Alles weg! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
+  ],
+  "buout {"k":"buout","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "Alles weg! <b>Du</b> hast keine Karten mehr.",
+  ],
+  "buout {"k":"buout","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "Alles weg! <b>Lena</b> hat keine Karten mehr.",
+  ],
+  "buout {"k":"buout","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "Alles weg! <b>Lena</b> hat keine Karten mehr.",
+  ],
+  "bupass {"k":"bupass","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst nichts und ziehst nichts.",
+  ],
+  "bupass {"k":"bupass","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt nichts und zieht nichts.",
+  ],
+  "bupass {"k":"bupass","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt nichts und zieht nichts.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u17:0"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst Rot 7 (Flamme).",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u17:0"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt Rot 7 (Flamme).",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u17:0"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt Rot 7 (Flamme).",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u2r:0","rev":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst Gelb Richtung (Blitz) und drehst die Richtung.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u2r:0","rev":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt Gelb Richtung (Blitz) und dreht die Richtung.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u2r:0","rev":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt Gelb Richtung (Blitz) und dreht die Richtung.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u3s:0","auto":true} aus Sicht von a (shithead)": [
+    "",
+    "Zeit um. <b>Du</b> legst Grün Aussetzen (Blatt).",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u3s:0","auto":true} aus Sicht von b (shithead)": [
+    "",
+    "Zeit um. <b>Lena</b> legt Grün Aussetzen (Blatt).",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u3s:0","auto":true} aus Sicht von o (shithead)": [
+    "",
+    "Zeit um. <b>Lena</b> legt Grün Aussetzen (Blatt).",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u4p:1","pen":4} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst Blau +2 (Tropfen), die Strafe steht bei 4.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u4p:1","pen":4} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt Blau +2 (Tropfen), die Strafe steht bei 4.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u4p:1","pen":4} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt Blau +2 (Tropfen), die Strafe steht bei 4.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"uw4:3","pen":4,"last":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst Farbwahl +4, die Strafe steht bei 4.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"uw4:3","pen":4,"last":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt Farbwahl +4, die Strafe steht bei 4.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"uw4:3","pen":4,"last":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt Farbwahl +4, die Strafe steht bei 4.",
+  ],
+  "buruf {"k":"buruf","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> rufst „Letzte!“",
+  ],
+  "buruf {"k":"buruf","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> ruft „Letzte!“",
+  ],
+  "buruf {"k":"buruf","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> ruft „Letzte!“",
+  ],
+  "buscore {"k":"buscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von a (shithead)": [
+    "",
+    "Du 0, Tom &amp; Jo 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "buscore {"k":"buscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von b (shithead)": [
+    "",
+    "Lena 0, Du 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "buscore {"k":"buscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von o (shithead)": [
+    "",
+    "Lena 0, Tom &amp; Jo 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "buscore {"k":"buscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von a (shithead)": [
+    "",
+    "Du 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "buscore {"k":"buscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von b (shithead)": [
+    "",
+    "Lena 5, Du 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "buscore {"k":"buscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von o (shithead)": [
+    "",
+    "Lena 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "busit {"k":"busit","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> setzt aus.",
+  ],
+  "busit {"k":"busit","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> setzt aus.",
+  ],
+  "busit {"k":"busit","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> setzt aus.",
+  ],
+  "bustop {"k":"bustop","how":"brake"} aus Sicht von a (shithead)": [
+    "",
+    "Genug Züge für eine Runde, jetzt wird gezählt.",
+  ],
+  "bustop {"k":"bustop","how":"brake"} aus Sicht von b (shithead)": [
+    "",
+    "Genug Züge für eine Runde, jetzt wird gezählt.",
+  ],
+  "bustop {"k":"bustop","how":"brake"} aus Sicht von o (shithead)": [
+    "",
+    "Genug Züge für eine Runde, jetzt wird gezählt.",
+  ],
+  "bustop {"k":"bustop","how":"stuck"} aus Sicht von a (shithead)": [
+    "",
+    "Niemand kann mehr legen oder ziehen, jetzt wird gezählt.",
+  ],
+  "bustop {"k":"bustop","how":"stuck"} aus Sicht von b (shithead)": [
+    "",
+    "Niemand kann mehr legen oder ziehen, jetzt wird gezählt.",
+  ],
+  "bustop {"k":"bustop","how":"stuck"} aus Sicht von o (shithead)": [
+    "",
+    "Niemand kann mehr legen oder ziehen, jetzt wird gezählt.",
+  ],
+  "buswap {"k":"buswap","p":"a","to":"b"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> tauschst die Hand mit Tom &amp; Jo.",
+  ],
+  "buswap {"k":"buswap","p":"a","to":"b"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> tauscht die Hand mit dir.",
+  ],
+  "buswap {"k":"buswap","p":"a","to":"b"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> tauscht die Hand mit Tom &amp; Jo.",
+  ],
+  "buswap {"k":"buswap","p":"b","to":"a","auto":true} aus Sicht von a (shithead)": [
+    "",
+    "Zeit um. <b>Tom &amp; Jo</b> tauscht die Hand mit dir.",
+  ],
+  "buswap {"k":"buswap","p":"b","to":"a","auto":true} aus Sicht von b (shithead)": [
+    "",
+    "Zeit um. <b>Du</b> tauschst die Hand mit Lena.",
+  ],
+  "buswap {"k":"buswap","p":"b","to":"a","auto":true} aus Sicht von o (shithead)": [
+    "",
+    "Zeit um. <b>Tom &amp; Jo</b> tauscht die Hand mit Lena.",
+  ],
+  "buwish {"k":"buwish","p":"a","f":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> wünschst dir Rot (Flamme).",
+  ],
+  "buwish {"k":"buwish","p":"a","f":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> wünscht sich Rot (Flamme).",
+  ],
+  "buwish {"k":"buwish","p":"a","f":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> wünscht sich Rot (Flamme).",
+  ],
+  "buwish {"k":"buwish","p":"a","f":4,"auto":true} aus Sicht von a (shithead)": [
+    "",
+    "Zeit um. <b>Du</b> wünschst dir Blau (Tropfen).",
+  ],
+  "buwish {"k":"buwish","p":"a","f":4,"auto":true} aus Sicht von b (shithead)": [
+    "",
+    "Zeit um. <b>Lena</b> wünscht sich Blau (Tropfen).",
+  ],
+  "buwish {"k":"buwish","p":"a","f":4,"auto":true} aus Sicht von o (shithead)": [
+    "",
+    "Zeit um. <b>Lena</b> wünscht sich Blau (Tropfen).",
+  ],
   "cbblind {"k":"cbblind","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2,"king":true} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> tauschst nach dem Ansehen eine Karte mit <b>Tom &amp; Jo</b>.",

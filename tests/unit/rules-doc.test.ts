@@ -16,9 +16,7 @@ import { CABO_KING_HTML } from '../../src/ui/helpers';
 import { rulesDoc, rulesDocOf, type RulesDoc } from '../../src/ui/render/rules-doc';
 import { rulesDocOf as rulesDocEn } from '../../src/ui/render/rules-doc.en';
 import { rulesHTML } from '../../src/ui/render/rules';
-import { leererKern, rngF } from './helpers';
-
-leererKern();
+import { rngF } from './helpers';
 
 /** Je Spiel eine Abweichung vom Standard, dazu überall 45 Sekunden Zeitlimit */
 const CHANGED: Record<GameKind, Partial<Rules>> = {

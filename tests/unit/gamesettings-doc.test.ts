@@ -14,9 +14,7 @@ import type { GameKind, Rules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { gameSettingsDoc, gameSettingsDocFor } from '../../src/ui/render/gamesettings-doc';
 import { bodyHTML } from '../../src/ui/render/gamesettings-sheet';
-import { imBau, leererKern, rngF } from './helpers';
-
-leererKern();
+import { rngF } from './helpers';
 
 /** Tisch zu dritt: Mia (Gastgeber), Ben (Gast) und eine KI, Spiel `g`, Regeln `rules` aus der Lobby */
 function table(g: GameKind, rules: Record<string, unknown> = {}): State {
@@ -132,7 +130,7 @@ describe('gameSettingsDoc', () => {
       expect(guest).toEqual({ ...host, editable: false });
     });
 
-    it.skipIf(imBau(g))('läuft die Partie, ist alles gesperrt, mit Grund', () => {
+    it('läuft die Partie, ist alles gesperrt, mit Grund', () => {
       const st = table(g);
       expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
       for (const me of ['h', 'a']) {

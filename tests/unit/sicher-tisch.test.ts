@@ -155,7 +155,7 @@ describe('Partie festfahren', () => {
     expect(C.t).toBeGreaterThan(t);
   });
 
-  it.each(['schnautz', 'cabo', 'pasch', 'maumau', 'gier'] as const)(
+  it.each(['schnautz', 'cabo', 'pasch', 'maumau', 'gier', 'bunt'] as const)(
     '%s: Gehen und Wiederkommen mitten im eigenen Zug gibt keine neue volle Zeit',
     async (game) => {
       tisch();
@@ -164,7 +164,9 @@ describe('Partie festfahren', () => {
       await partie(game);
       bisDran(BEN);
       const lage = () =>
-        [st.phase, st.turn, st.round, st.last?.n, st.cb?.t, st.pa?.t, st.pa?.roll, st.mm?.t, st.gi?.t].join('|');
+        [st.phase, st.turn, st.round, st.last?.n, st.cb?.t, st.pa?.t, st.pa?.roll, st.mm?.t, st.gi?.t, st.bu?.t].join(
+          '|',
+        );
       const vorher = lage();
       // Neun Zeitlimits lang: kurz vor Ablauf gehen und auf einer neuen Leitung mit dem eigenen Schlüssel zurückkommen
       for (let i = 0; i < 12 && lage() === vorher; i++) {

@@ -48,7 +48,8 @@ function keyFindings(x: unknown, keys: string[], where: string): string[] {
 }
 
 const revealed = (phase: Phase, game: GameKind): boolean =>
-  phase === 'over' || ((game === 'cabo' || game === 'romme' || game === 'maumau') && phase === 'end');
+  phase === 'over' ||
+  ((game === 'cabo' || game === 'romme' || game === 'maumau' || game === 'bunt') && phase === 'end');
 
 /** Felder der Ansicht: Fremdes und Verdecktes nur als Anzahl. */
 function fieldFindings(v: View, st: State, pid: string, human: boolean): string[] {
@@ -109,6 +110,17 @@ function fieldFindings(v: View, st: State, pid: string, human: boolean): string[
         if (id !== pid && typeof h !== 'number') out.push(`mm.P.${id} zeigt fremde Karten`);
       });
   }
+  if (v.bu) {
+    // Stapel und Ablage unter den obersten drei bleiben auch nach dem Aufdecken der Hände verdeckt
+    if (typeof v.bu.deck !== 'number') out.push('bu: Stapel nicht verdeckt');
+    if (v.bu.pile.length > 3) out.push('bu: Ablage zeigt mehr als die obersten drei');
+    if (v.bu.drew && v.bu.drew !== true && st.players[st.turn]?.id !== pid)
+      out.push('bu.drew zeigt die gezogene Karte eines anderen');
+    if (!open)
+      Object.entries(v.bu.P).forEach(([id, h]) => {
+        if (id !== pid && typeof h !== 'number') out.push(`bu.P.${id} zeigt fremde Karten`);
+      });
+  }
   return out;
 }
 
@@ -161,6 +173,12 @@ function hiddenRefs(st: State, pid: string): Ref[] {
     const under = st.mm.pile.length - 3;
     st.mm.pile.forEach((_, i) => i < under && refs.push({ o: st.mm!.pile as unknown as Ref['o'], k: i }));
     if (!open) Object.entries(st.mm.P).forEach(([id, h]) => id !== pid && arr(h));
+  }
+  if (st.bu) {
+    arr(st.bu.deck);
+    const under = st.bu.pile.length - 3;
+    st.bu.pile.forEach((_, i) => i < under && refs.push({ o: st.bu!.pile as unknown as Ref['o'], k: i }));
+    if (!open) Object.entries(st.bu.P).forEach(([id, h]) => id !== pid && arr(h));
   }
   return refs;
 }

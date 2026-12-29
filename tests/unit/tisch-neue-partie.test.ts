@@ -39,7 +39,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-it.each(['pasch', 'maumau', 'gier'] as const)(
+it.each(['pasch', 'maumau', 'gier', 'bunt'] as const)(
   '%s: abgebrochen vor dem ersten Zug und neu gestartet, die Szene kommt wieder',
   async (game) => {
     const st: State = newState('h', 'Tina');

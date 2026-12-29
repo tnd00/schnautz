@@ -1,0 +1,240 @@
+/* tb: offen */
+/*
+ * Bunt-Tisch, lädt nur mit dem Stück Bunt (src/ui/bunt/index.ts). In der Mitte liegen Stapel und Ablage groß, die
+ * Ablage größer. Auf der Ablage steht der Wunsch, auf dem Stapel, wie viele Karten gerade weitergereicht werden.
+ */
+#table[data-game='bunt'] {
+  /* Am PC gibt es --u aus fit.css nicht. Auf niedrigen Fenstern und unter einer Hand in zwei Reihen wird die Mitte
+   * kleiner, sonst ragt die Ablage in den eigenen Platz: Höhe ohne alles andere, geteilt durch 28 * 0,8 * 1,4 */
+  @media (min-width: 961px) {
+    --u: clamp(2.4px, (100vh - 617px) / 31.4, 6px);
+    &:has(.buhand .hbr) {
+      --u: clamp(2.4px, (100vh - 662px) / 31.4, 6px);
+    }
+    & .buhand .card.r2 {
+      margin-top: calc(var(--hw) * -0.95);
+    }
+    /* Das Schild mit der Runde ragt nach oben, die Kartenzahl der Kacheln nach unten */
+    & .center {
+      margin-top: 12px;
+    }
+  }
+
+  /* ---------- Mitte ---------- */
+  & .center {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    justify-items: center;
+    align-content: center;
+    gap: calc(var(--u) * 7);
+    /* Oben Platz für die Runde und darunter das Schild mit dem Wunsch, das über die Ablage ragt */
+    padding-block: 28px 26px;
+  }
+  & .center.bufly {
+    z-index: 5;
+  }
+  & .center .deck[data-k='deck'] {
+    justify-self: end;
+    --mw: calc(var(--u) * 22);
+  }
+  & .center .bupile {
+    justify-self: start;
+    --mw: calc(var(--u) * 28);
+  }
+  & .bupile .card:nth-child(n) {
+    left: 0;
+    top: 0;
+  }
+  & .buway {
+    display: inline-block;
+    font-size: 1.5em;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  & .buwish,
+  & .bupen {
+    position: absolute;
+    z-index: 2;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--tb-bubble-bg);
+    border: 2px solid var(--tb-accent);
+    color: var(--tb-bubble-text);
+    font-weight: 800;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  & .buwish {
+    top: -14px;
+    left: 50%;
+    translate: -50% 0;
+    font-size: 17px;
+  }
+  & .bupen {
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    font-size: 22px;
+  }
+
+  /* ---------- Knöpfe ---------- */
+  & .actions.slots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: min(520px, 100%);
+    margin-inline: auto;
+  }
+  & .actions.bucolors {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  & .actions .btn {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  /* Farbe über ihrem Namen, damit „Yellow“ auch am schmalen Handy in eine Spalte passt */
+  & .bucolor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    font-size: min(13px, 3.4vw);
+    line-height: 1.15;
+    & .busign {
+      font-size: 20px;
+      line-height: 1;
+    }
+  }
+  /* Selten: Ruf schon beim Wünschen. Dann eine eigene Zeile über den Farben */
+  & .bucolors .buruf {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  /* ---------- Tausch nach einer 7: Die ganze Kachel ist das Ziel ---------- */
+  & .bupick {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    box-shadow:
+      inset 0 0 0 2.5px var(--tb-accent),
+      inset 0 0 0 4px var(--tb-pick-line);
+    cursor: pointer;
+  }
+  /* Etikett und Kartenzahl ragen über den Rand, der Rahmen läuft dahinter, der Tipp geht hindurch */
+  & .opp:has(> .bupick) > :is(.tag, .val) {
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  /* ---------- Vorderseite, vorläufig: volle Farbe, großes Zeichen, Wert in der Ecke ---------- */
+  & .busign {
+    font-style: normal;
+  }
+  & .card.bk {
+    background: var(--bk, #221f2e);
+    color: #fff;
+    container-type: size;
+    overflow: hidden;
+    & .bkix {
+      position: absolute;
+      top: 4cqh;
+      left: 8cqw;
+      display: grid;
+      justify-items: center;
+      font-weight: 800;
+      font-size: 27cqw;
+      line-height: 1;
+      & i {
+        font-style: normal;
+        font-size: 18cqw;
+      }
+    }
+    & .bkbig {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 52cqw;
+      &::before {
+        content: attr(data-sign);
+        position: absolute;
+        font-size: 78cqw;
+        opacity: 0.28;
+      }
+    }
+  }
+  & .card.bk1 {
+    --bk: #e5323e;
+  }
+  & .card.bk2 {
+    --bk: #ffc21f;
+    color: #1c1b18;
+  }
+  & .card.bk3 {
+    --bk: #138a43;
+  }
+  & .card.bk4 {
+    --bk: #1f6fe5;
+  }
+
+  /* ---------- Offene Resthand ---------- */
+  & .bushow {
+    --gaps: 6;
+    --rest: 2px;
+    width: 100%;
+    container-type: inline-size;
+  }
+  & .bushow:has(.more) {
+    --gaps: 5;
+    --rest: 32px;
+  }
+  & .bushow .card {
+    --cw: min(var(--tw, 44px), 25cqi);
+  }
+  & .bushow .card + .card {
+    margin-left: calc(min(var(--cw) * 0.38, (100cqi - var(--cw) - var(--rest)) / var(--gaps)) - var(--cw));
+  }
+
+  /* ---------- Eigene Zeile ---------- */
+  & .mehead .pill {
+    white-space: nowrap;
+  }
+  /* Mit Krone, Avatar und Punkten passen die Wörter hier nicht mehr */
+  & .bushort {
+    display: none;
+  }
+  @media (max-width: 374px) {
+    & .bulong {
+      display: none;
+    }
+    & .bushort {
+      display: inline;
+    }
+  }
+
+  @media (max-width: 960px) {
+    /* Ohne Ruf zwei Knöpfe je halb breit, mit ihm drei und dann die kurze Beschriftung */
+    & .actions.bubar {
+      grid-template-columns: 1fr 1fr;
+      &:not(:has(> .bslot)) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        & .blong {
+          display: none;
+        }
+        & .bshort {
+          display: inline;
+        }
+      }
+    }
+    /* Nach dem Blatt liegt unten seine Knopfleiste, die eigene Zeile bleibt darüber */
+    body.peeking & .me {
+      margin-bottom: 64px;
+    }
+  }
+}

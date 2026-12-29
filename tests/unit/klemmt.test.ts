@@ -15,7 +15,7 @@ import { App, watch } from '../../src/ui/app';
 import { PLAYABLE, rngF } from './helpers';
 
 beforeAll(async () => {
-  for (const g of ['pasch', 'schocken', 'romme', 'maumau', 'gier', 'cabo', 'durak'] as const)
+  for (const g of ['pasch', 'schocken', 'romme', 'maumau', 'gier', 'bunt', 'cabo', 'durak'] as const)
     await import(`../../src/ui/${g}/index.ts`);
 });
 

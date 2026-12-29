@@ -1,4 +1,167 @@
 {
-  "screen": {},
-  "bot": {}
+  "screen": {
+    "buChainSelf": [
+      "{n} cards at once. Do you need a backpack?",
+      "Everyone piled on. You signed for it 📦",
+      "{n} cards! Your hand could use a hand.",
+      "Delivery for you, {n} items. No returns.",
+      "One draw card would have saved you. Now you have {n} others 🫠"
+    ],
+    "buChainOther": [
+      "{n} cards for {name}. Take your time sorting those.",
+      "Full load! {name} needs both hands for that fan 📦",
+      "{name} draws {n} cards and smiles. Almost convincing.",
+      "{n} in one go. {name} had nothing to put on top.",
+      "That's {n} cards for {name}. We all pitched in 😇"
+    ],
+    "buRufSelf": [
+      "Called it! Now everyone's staring at your card.",
+      "One to go. Stay calm, they can smell it 👀",
+      "Chin up, one card left. Now please, no draw card."
+    ],
+    "buRufOther": [
+      "{name} is down to one. Anyone got a draw card?",
+      "One card left for {name}. Now is not the time to be nice.",
+      "{name} is almost out. Somebody do something!"
+    ],
+    "buForgotSelf": [
+      "You forgot to call! Two cards for keeping quiet 🙀",
+      "Two little words. Two!",
+      "All you had to do was shout. Now you have time for it.",
+      "So close, and then you lost your voice."
+    ],
+    "buForgotOther": [
+      "{name} forgot to call. We all heard it. Nothing, that is 🙀",
+      "Two cards for {name}. Silence isn't golden here.",
+      "{name} was already busy celebrating.",
+      "Psst, {name}! Oh well, too late."
+    ],
+    "buSwapMe": [
+      "New hand, new luck. {name} may see it differently.",
+      "You and {name} really share everything now.",
+      "Swapped with {name}. No exchanges 🔀",
+      "One full swap, please. Thanks, {name}."
+    ],
+    "buOutSelf": [
+      "All gone! Empty hand, big grin.",
+      "There goes the last one. The others get to count.",
+      "Too soon for everyone but you 😎",
+      "Done! Your cards live somewhere else now."
+    ],
+    "buOutOther": [
+      "All gone for {name}! And you were just getting started.",
+      "{name} is done. Quick, who's still holding black cards?",
+      "No cards left for {name}. You've got a few more than that.",
+      "{name} is out and you'd better say nothing 😏"
+    ],
+    "buOutFourSelf": [
+      "Out with a +4! And the next person still has to draw 😈",
+      "A +4 to finish. Showing off, but nicely.",
+      "Last card, +4. You won't need friends today."
+    ],
+    "buOutFourOther": [
+      "{name} goes out with a +4. That was so planned 😈",
+      "A +4 to finish! {name} had it all along.",
+      "{name} doesn't need a color anymore. Just applause."
+    ],
+    "buLoserSelf": [
+      "You're the Straggler. At least you light up the back 🔦",
+      "Most points! Sadly, wrong game for that.",
+      "Everyone wanted to get rid of cards. You took them in.",
+      "Last place, but the most colorful fan at the table.",
+      "Saving those black cards for later, sure. Until the very end.",
+      "So many colors and none of them matched.",
+      "Straggler. Somebody has to enjoy the view.",
+      "Rematch? The batteries still work."
+    ],
+    "buLoserOther": [
+      "{name} is the Straggler. Please wait up 🔦",
+      "{name} got attached to the most cards.",
+      "{name} wanted to play. The cards wanted to stay.",
+      "Applause for {name}! Somebody has to turn off the lights.",
+      "{name} didn't throw anything away. Very sustainable.",
+      "Everyone ran low, only {name} was fully stocked.",
+      "{name} saw every color tonight. Mostly in hand.",
+      "Be nice to {name}. You were only one card away yourself."
+    ],
+    "buLoserAgain": [
+      "{name} is the Straggler again, {n} times now. The bulb is glowing 🔦",
+      "Straggler number {n} for {name}. It's getting bright back there.",
+      "Last place {n} times already. {name} knows every stone on the way.",
+      "{name} collects titles as well as cards. That makes {n}."
+    ],
+    "buWinSelf": [
+      "Won! And every color was watching 🏆",
+      "Victory! You delivered, always to the others.",
+      "Crown on. Your hands are free anyway 👑",
+      "Played it empty, called it loud, won it.",
+      "You win. The others are still sorting by color.",
+      "You did everything right. Even the shouting.",
+      "True colors shown, game won.",
+      "Won! Today everything just matches."
+    ],
+    "buWinOther": [
+      "{name} wins. And even remembered to call it.",
+      "Crown for {name}. Your +2 was one round late.",
+      "{name} has empty hands and plenty of confidence.",
+      "Victory for {name}. Who didn't stop them? It was your turn 🧐",
+      "{name} wins and you get to shuffle.",
+      "Congrats, {name}. We're calling a rematch. And Blue.",
+      "{name} was faster. We call it luck until it's our turn.",
+      "{name} wins with flying colors."
+    ]
+  },
+  "bot": {
+    "buPlus": [
+      "A little present. No receipt, sorry 😇",
+      "These are for you, I'm done with them.",
+      "I could have played something nice. Could have."
+    ],
+    "buSkip": ["Quick break for you. Coffee?", "Stay seated, I've got this.", "You look tired. Have a rest."],
+    "buWish": [
+      "I wish for a color. And world peace.",
+      "This color, please. I'm asking nicely.",
+      "Let's see who doesn't have it 👀"
+    ],
+    "buRuf": ["Last one! Just saying.", "One left. Please stay calm.", "Just one more. Everybody relax 😼"],
+    "buForgot": [
+      "Oh. Does it still count?",
+      "I thought it. Very loudly.",
+      "Artificial intelligence, they said. Oh well 🙀"
+    ],
+    "buSwap": [
+      "Thanks, I'll take those. You get my finest collection.",
+      "Shall we swap? That wasn't a question 🔀",
+      "Your hand just looked lighter."
+    ],
+    "buOut": ["All gone! Who's cleaning up?", "And goodbye, last card.", "Done. Anyone still got black? Oh, you."],
+    "buWin": [
+      "The crown, please. Thank you 👑",
+      "I only played what matched.",
+      "You draw, I win. Good teamwork.",
+      "At least I'm not color-blind."
+    ],
+    "buLose": [
+      "Straggler. At least I'm glowing 🔦",
+      "I was only keeping the cards safe for you.",
+      "The deck and I just get along.",
+      "Next time I'll wish for fewer cards."
+    ],
+    "mockBuChain": [
+      "Want me to take a few? No, wait. No.",
+      "Lovely fan. Is it drafty over there? 😂",
+      "You could build a house with that many cards."
+    ],
+    "mockBuForgot": [
+      "Two words. Just saying.",
+      "Did you say something? Exactly.",
+      "I would have reminded you. Would have 😇"
+    ],
+    "mockBuLose": [
+      "Well, little Straggler? 🔦",
+      "You just have too much room in that hand.",
+      "You could have let those black cards out now and then.",
+      "It's nice at the back, too."
+    ]
+  }
 }

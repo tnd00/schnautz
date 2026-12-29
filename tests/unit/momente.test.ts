@@ -30,7 +30,7 @@ import { addLog, addPlayer, migrate, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, PaCard, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
-import { imBau, rngF, glRace } from './helpers';
+import { rngF, glRace } from './helpers';
 
 beforeAll(() => {
   registerLogic('pasch', paLogic);
@@ -494,7 +494,7 @@ describe('Wem es gehört und wer es sieht', () => {
     expect(st.phase).toBe('over');
   };
 
-  it.each((Object.keys(WEGE) as GameKind[]).filter((g) => !imBau(g)))(
+  it.each(Object.keys(WEGE) as GameKind[])(
     '%s: über viele Partien nur bekannte Wege, nie vorher in einer Ansicht',
     (game) => {
       const gesehen = new Set<string>();

@@ -64,7 +64,7 @@ describe('Zeitraffer im Dev-Menü', () => {
   });
 
   it('Schnautz: Runde und Partie', () => {
-    for (const game of ['schnautz', 'cabo', 'romme', 'maumau', 'gier'] as const) {
+    for (const game of ['schnautz', 'cabo', 'romme', 'maumau', 'gier', 'bunt'] as const) {
       const round = ok(spool(table(game, 2), 'h', 'round', 'any', 8));
       expect(['choose', 'play'], game).toContain(round.st.phase);
       finish(round.st, round.last!);

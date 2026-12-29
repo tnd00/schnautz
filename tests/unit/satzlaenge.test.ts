@@ -29,6 +29,7 @@ import { durak } from '../../src/native/tisch/durak';
 import { gier } from '../../src/native/tisch/gier';
 import { glocke } from '../../src/native/tisch/glocke';
 import { maumau } from '../../src/native/tisch/maumau';
+import { bunt } from '../../src/native/tisch/bunt';
 import { pasch } from '../../src/native/tisch/pasch';
 import { raus } from '../../src/native/tisch/raus';
 import { romme } from '../../src/native/tisch/romme';
@@ -38,7 +39,7 @@ import { shithead } from '../../src/native/tisch/shithead';
 import { App } from '../../src/ui/app';
 import { playOut, PLAYABLE, REJECT_SAMPLES, rngF } from './helpers';
 
-const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, raus, romme, schnautz, schocken, shithead };
+const SPIEL = { bunt, cabo, durak, gier, glocke, maumau, pasch, raus, romme, schnautz, schocken, shithead };
 const MAX = 90;
 const NAMEN =
   'Wolfgang-Amadeus Maximiliane-Rosa Friedrich-Wilhel Hannelore-Gerdau Konstantin-Jakob Annemarie-Luisen Leopold-Ferdinan Christiane-Paula';

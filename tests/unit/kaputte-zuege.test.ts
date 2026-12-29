@@ -225,6 +225,7 @@ beforeAll(async () => {
   await import('../../src/ui/romme/index');
   await import('../../src/ui/maumau/index');
   await import('../../src/ui/gier/index');
+  await import('../../src/ui/bunt/index');
   // Auch die KI von Spicker und Durak lädt nach. Ohne sie gäbe es keinen echten Zug und kein Weiterkommen
   await import('../../src/ui/cabo/index');
   await import('../../src/ui/durak/index');

@@ -11,6 +11,7 @@ import { addLog, addPlayer, newState, sanitizeRules } from '../../src/game/state
 import { finishRound } from '../../src/game/schnautz';
 import type { Card, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { LS } from '../../src/ui/storage';
 import { ffwdInLog } from '../../src/net/pace';
 import { type J, sheetWaitMs } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
@@ -22,6 +23,7 @@ import { SZK } from '../../src/ui/render/schnautz';
 import '../../src/ui/cabo/index';
 import '../../src/ui/cabo/kino';
 import '../../src/ui/gier/index';
+import '../../src/ui/bunt/index';
 import '../../src/ui/maumau/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/schnautz/kino';
@@ -29,6 +31,7 @@ import '../../src/ui/schocken/index';
 import { PLAYABLE, rngF } from './helpers';
 import * as gier from './gier-tisch';
 import * as maumau from './maumau-tisch';
+import * as bunt from './bunt-tisch';
 import * as romme from './romme-tisch';
 
 vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
@@ -138,6 +141,10 @@ const FAELLE: Record<string, { lage(): State; zug(st: State): void }> = {
     lage: () => maumau.lage(['HK', 'C10 S7', 'D8 SA'], { pile: 'H9', r: 1 }, { rounds: 3 }),
     zug: (st) => maumau.leg(st, 'HK'),
   },
+  bunt: {
+    lage: () => bunt.lage(['17', '28 29', '36 37'], { r: 1, ruf: ['h'] }, { rounds: 3 }),
+    zug: (st) => bunt.leg(st, '17'),
+  },
   gier: {
     lage: () => {
       const st = gier.tisch(2, 'z5 z6');
@@ -240,6 +247,10 @@ it('kein Spiel mit Runden fehlt hier', () => {
 // Die Stücke der App laden sonst erst mit der ersten Szene, und dann steht die Uhr des Tests schon still
 beforeAll(async () => {
   for (const g of MIT_RUNDEN) await import(`../../src/native/tisch/${g}.ts`);
+  // Bunt bietet noch keine Version an (`since`), wie im Dev-Menü „Spiele im Bau zeigen“
+  const echt = LS.get.bind(LS);
+  vi.spyOn(LS, 'get').mockImplementation(((k: string, d: unknown) =>
+    k === 'allgames' ? true : echt(k, d as never)) as never);
 });
 beforeEach(() => {
   const ann = element();

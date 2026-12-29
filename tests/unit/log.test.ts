@@ -12,7 +12,7 @@ import { takeSeat } from '../../src/game/seats';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { logLine } from '../../src/ui/render/log';
-import { rngF, type LogImBau } from './helpers';
+import { rngF } from './helpers';
 
 /** Lena handelt, Tom ist das Ziel, Mia schaut zu. Zora hat den Tisch verlassen und steht nur noch im Eintrag. */
 const PEOPLE = [
@@ -40,7 +40,7 @@ function view(game: GameKind): View {
 type Sample<K extends LogKind> = Omit<Extract<LogEntry, { k: K }>, 'n'>;
 
 /** Beispiele für jede Logart. Kommt eine neue Art dazu, kompiliert der Test erst mit einem Beispiel dafür. */
-const SAMPLES: { [K in Exclude<LogKind, LogImBau>]: readonly Sample<K>[] } = {
+const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   join: [
     { k: 'join', p: 'a' },
     { k: 'join', p: 'a', bot: true },
@@ -367,6 +367,56 @@ const SAMPLES: { [K in Exclude<LogKind, LogImBau>]: readonly Sample<K>[] } = {
     { k: 'scend', p: 'a', w: 'b' },
     { k: 'scend', p: 'a', w: 'b', again: true },
     { k: 'scend', p: 'a' },
+  ],
+  budeal: [{ k: 'budeal', r: 2, start: 'b', top: 'u17:0' }],
+  buplay: [
+    { k: 'buplay', p: 'a', c: 'u17:0' },
+    { k: 'buplay', p: 'a', c: 'u4p:1', pen: 4 },
+    { k: 'buplay', p: 'a', c: 'u2r:0', rev: true },
+    { k: 'buplay', p: 'a', c: 'uw4:3', pen: 4, last: true },
+    { k: 'buplay', p: 'a', c: 'u3s:0', auto: true },
+  ],
+  buwish: [
+    { k: 'buwish', p: 'a', f: 1 },
+    { k: 'buwish', p: 'a', f: 4, auto: true },
+  ],
+  budraw: [
+    { k: 'budraw', p: 'a', cnt: 1 },
+    { k: 'budraw', p: 'a', cnt: 6, must: true },
+    { k: 'budraw', p: 'a', cnt: 0 },
+  ],
+  busit: [{ k: 'busit', p: 'a' }],
+  bupass: [{ k: 'bupass', p: 'a' }],
+  bumix: [{ k: 'bumix', cnt: 20 }],
+  buruf: [{ k: 'buruf', p: 'a' }],
+  buforgot: [
+    { k: 'buforgot', p: 'a', cnt: 2 },
+    { k: 'buforgot', p: 'a', cnt: 1 },
+    { k: 'buforgot', p: 'a', cnt: 0 },
+  ],
+  buswap: [
+    { k: 'buswap', p: 'a', to: 'b' },
+    { k: 'buswap', p: 'b', to: 'a', auto: true },
+  ],
+  bugive: [{ k: 'bugive', p: 'a' }],
+  buout: [
+    { k: 'buout', p: 'a' },
+    { k: 'buout', p: 'a', four: true },
+  ],
+  bustop: [
+    { k: 'bustop', how: 'brake' },
+    { k: 'bustop', how: 'stuck' },
+  ],
+  buscore: [
+    { k: 'buscore', r: 1, by: 'a', pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
+    { k: 'buscore', r: 1, pts: { a: 5, b: 23, c: 0 }, sum: { a: 5, b: 23, c: 0 } },
+  ],
+  buend: [
+    { k: 'buend', p: 'a', w: 'b' },
+    { k: 'buend', p: 'a', w: 'b', again: true },
+    { k: 'buend', w: 'b' },
+    { k: 'buend', p: 'a' },
+    { k: 'buend' },
   ],
   mmdeal: [{ k: 'mmdeal', r: 2, start: 'b', top: 'H9' }],
   mmplay: [

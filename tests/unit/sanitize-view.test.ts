@@ -64,7 +64,9 @@ function poison(x: unknown, key = '', name = `${BAD}Tom`): unknown {
   if (Array.isArray(x)) return x.map((y) => poison(y, '', name));
   if (!x || typeof x !== 'object' || SKIP.has(key)) return x;
   const o = x as Record<string, unknown>;
-  for (const k of Object.keys(o)) o[k] = NAMES.has(k) ? name : poison(o[k], k, name);
+  // Bunt: Eine falsche Farbe verwirft die Ansicht ganz (`im`), das prüft der Fall mit je einem Feld
+  const farbe = (k: string): boolean => k === 'wish' || (k === 'f' && o.k === 'buwish');
+  for (const k of Object.keys(o)) if (!farbe(k)) o[k] = NAMES.has(k) ? name : poison(o[k], k, name);
   if (key === 'names') for (const k of Object.keys(o)) o[k] = name;
   return o;
 }
