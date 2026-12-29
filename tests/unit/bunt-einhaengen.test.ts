@@ -16,7 +16,7 @@ import { addLog, addPlayer, migrate, newState, sanitizeRules } from '../../src/g
 import type { LogInput, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { asReject } from '../../src/net/protocol';
-import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
+import { BU_KINDS, sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { CARD_RE, cardHTML, cardName, OWN } from '../../src/ui/cards';
 
 // Bunt gibt es erst ab 2.44.0, sonst stünde es nicht auf dem Rad
@@ -115,6 +115,43 @@ describe('Ansicht', () => {
       { deck: c.slice(0, 3) },
     ])
       expect(sanitizeView(view(bu)), JSON.stringify(bu)).toBe(false);
+  });
+
+  it('nimmt der Gast mit jeder Logart unverändert an, krumme Werte darin nicht', () => {
+    const v = (...log: object[]): View => ({
+      ...JSON.parse(JSON.stringify(viewFor(tisch(), 'g'))),
+      log: log.map((e, i) => ({ n: i + 1, ...e })),
+    });
+    const alle = [
+      { k: 'budeal', r: 1, start: 'h', top: 'u15:0' },
+      { k: 'buplay', p: 'h', c: 'u1r:0', rev: true },
+      { k: 'buplay', p: 'h', c: 'uw4:3', pen: 6, last: true, auto: true },
+      ...[1, 2, 3, 4].map((f) => ({ k: 'buwish', p: 'g', f, auto: true })),
+      { k: 'budraw', p: 'g', cnt: 6, must: true },
+      { k: 'busit', p: 'g' },
+      { k: 'bupass', p: 'g' },
+      { k: 'bumix', cnt: 60 },
+      { k: 'buruf', p: 'h' },
+      { k: 'buforgot', p: 'h', cnt: 2 },
+      { k: 'buswap', p: 'h', to: 'g', auto: true },
+      { k: 'bugive', p: 'h' },
+      { k: 'buout', p: 'h', four: true },
+      { k: 'bustop', how: 'stuck' },
+      { k: 'buscore', r: 1, by: 'h', pts: { h: 0, g: 70 }, sum: { h: 0, g: 70 } },
+      { k: 'buend', p: 'g', w: 'h', again: true },
+    ];
+    expect([...new Set(alle.map((e) => e.k))].sort()).toEqual([...BU_KINDS].sort());
+    const s = v(...alle);
+    expect(sanitizeView(s)).toBe(true);
+    expect(s.log).toEqual(v(...alle).log);
+    for (const e of [
+      { k: 'buwish', p: 'g', f: 5 },
+      { k: 'buwish', p: 'g', f: 'n1' },
+      { k: 'buplay', p: 'g', c: 'H7' },
+      { k: 'budeal', r: 1, start: 'h', top: '<b>' },
+      { k: 'bustop', how: 'boese' },
+    ])
+      expect(sanitizeView(v(e)), JSON.stringify(e)).toBe(false);
   });
 
   it('gibt bei der Übergabe den ganzen Stand weiter', () => {

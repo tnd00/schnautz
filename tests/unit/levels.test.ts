@@ -673,6 +673,7 @@ describe('Rückmeldestufen (levels.ts)', () => {
       bitoTaunt: 6,
       roStuck: 60,
       mmChain: 4,
+      buChain: 6,
       mmRhyme: 5,
       giSatt: 25,
       giFrueh: 10,
