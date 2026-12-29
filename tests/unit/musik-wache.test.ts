@@ -205,3 +205,27 @@ it('T9: Lädt das Stück gar nicht, bleibt es bei wenigen Versuchen', async () =
   expect(holen.mock.calls.length).toBeGreaterThan(10);
   expect(holen.mock.calls.length).toBeLessThan(25);
 });
+
+it('T9: Scheitert ein altes Laden erst, wenn das neue schon spielt, bleibt das neue im Speicher', async () => {
+  const { App } = await import('../../src/ui/app');
+  const { musicStatus, sync } = await import('../../src/ui/music');
+  const alte: ((e: Error) => void)[] = [];
+  vi.stubGlobal('fetch', () => new Promise((_, weg) => void alte.push(weg)));
+  sync();
+  await warte(1, true);
+  const holen = vi.fn(geht);
+  vi.stubGlobal('fetch', holen);
+  await warte(8, true);
+  expect(musicStatus().cur).toBe('lobby');
+  const n = holen.mock.calls.length;
+  expect(alte.length).toBeGreaterThan(0);
+  for (const weg of alte) weg(new Error('zu spät'));
+  await warte(1, true);
+  App.muted = true;
+  sync();
+  App.muted = false;
+  sync();
+  await warte(1, true);
+  expect(musicStatus().cur).toBe('lobby');
+  expect(holen).toHaveBeenCalledTimes(n);
+});
