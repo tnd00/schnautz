@@ -25,7 +25,6 @@ vi.mock('../../src/ui/sound', async (o) => ({ ...(await o<object>()), sfx: vi.fn
 vi.mock('../../src/ui/feedback', async (o) => ({
   ...(await o<object>()),
   toast: vi.fn(),
-  showReject: vi.fn(),
   annLeft: () => 0,
 }));
 /** `da`: das Stück des gezogenen Spiels ist geladen, `fehlt`: Es lässt sich nicht laden */
@@ -113,7 +112,10 @@ beforeEach(async () => {
   speicher();
   Object.assign(stueck, { da: true, fehlt: false, geholt: [] });
   vi.stubGlobal('window', globalThis);
-  vi.stubGlobal('document', { querySelectorAll: () => [], body: { classList: { toggle: () => undefined } } });
+  vi.stubGlobal('document', {
+    querySelectorAll: () => [],
+    body: { classList: { toggle: () => undefined, contains: () => false } },
+  });
   posted = [];
   vi.stubGlobal('webkit', { messageHandlers: { schnautz: { postMessage: (m: never) => posted.push(m) } } });
   vi.stubGlobal('location', { search: '', hash: '', pathname: '/', hostname: 'localhost' });
