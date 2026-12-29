@@ -5,7 +5,7 @@
       "Everyone piled on. You signed for it 📦",
       "{n} cards! Your hand could use a hand.",
       "Delivery for you, {n} items. No returns.",
-      "One draw card would have saved you. Now you have {n} others 🫠"
+      "One draw card would have saved you. Now you have {n} other cards 🫠"
     ],
     "buChainOther": [
       "{n} cards for {name}. Take your time sorting those.",
@@ -57,11 +57,11 @@
     "buOutFourSelf": [
       "Out with a +4! And the next person still has to draw 😈",
       "A +4 to finish. Showing off, but nicely.",
-      "Last card, +4. You won't need friends today."
+      "Last card, +4. Everyone will remember that."
     ],
     "buOutFourOther": [
       "{name} goes out with a +4. That was so planned 😈",
-      "A +4 to finish! {name} had it all along.",
+      "A +4 to finish! {name} has some nerve.",
       "{name} doesn't need a color anymore. Just applause."
     ],
     "buLoserSelf": [
@@ -69,7 +69,7 @@
       "Most points! Sadly, wrong game for that.",
       "Everyone wanted to get rid of cards. You took them in.",
       "Last place, but the most colorful fan at the table.",
-      "Saving those black cards for later, sure. Until the very end.",
+      "Collecting cards is a hobby, too.",
       "So many colors and none of them matched.",
       "Straggler. Somebody has to enjoy the view.",
       "Rematch? The batteries still work."
@@ -80,7 +80,7 @@
       "{name} wanted to play. The cards wanted to stay.",
       "Applause for {name}! Somebody has to turn off the lights.",
       "{name} didn't throw anything away. Very sustainable.",
-      "Everyone ran low, only {name} was fully stocked.",
+      "Everyone wanted them gone, {name} started a collection.",
       "{name} saw every color tonight. Mostly in hand.",
       "Be nice to {name}. You were only one card away yourself."
     ],
@@ -104,7 +104,7 @@
       "{name} wins. And even remembered to call it.",
       "Crown for {name}. Your +2 was one round late.",
       "{name} has empty hands and plenty of confidence.",
-      "Victory for {name}. Who didn't stop them? It was your turn 🧐",
+      "Victory for {name}. Did nobody have a draw card? 🧐",
       "{name} wins and you get to shuffle.",
       "Congrats, {name}. We're calling a rematch. And Blue.",
       "{name} was faster. We call it luck until it's our turn.",
@@ -117,7 +117,7 @@
       "These are for you, I'm done with them.",
       "I could have played something nice. Could have."
     ],
-    "buSkip": ["Quick break for you. Coffee?", "Stay seated, I've got this.", "You look tired. Have a rest."],
+    "buSkip": ["Quick break for you. Coffee?", "Stay seated, I've got this.", "Skip a turn, take a breath."],
     "buWish": [
       "I wish for a color. And world peace.",
       "This color, please. I'm asking nicely.",
@@ -134,12 +134,12 @@
       "Shall we swap? That wasn't a question 🔀",
       "Your hand just looked lighter."
     ],
-    "buOut": ["All gone! Who's cleaning up?", "And goodbye, last card.", "Done. Anyone still got black? Oh, you."],
+    "buOut": ["All gone! Who's cleaning up?", "And goodbye, last card.", "Done. You may start counting."],
     "buWin": [
       "The crown, please. Thank you 👑",
       "I only played what matched.",
       "You draw, I win. Good teamwork.",
-      "At least I'm not color-blind."
+      "Colorful is just my color."
     ],
     "buLose": [
       "Straggler. At least I'm glowing 🔦",
@@ -158,9 +158,9 @@
       "I would have reminded you. Would have 😇"
     ],
     "mockBuLose": [
-      "Well, little Straggler? 🔦",
+      "Hey, Straggler. Nice and bright back there 🔦",
       "You just have too much room in that hand.",
-      "You could have let those black cards out now and then.",
+      "Cards are for playing. Just a tip.",
       "It's nice at the back, too."
     ]
   }

@@ -5,7 +5,7 @@
       "Alle haben draufgelegt. Du hast unterschrieben 📦",
       "{n} Karten! Deine Hand braucht jetzt eine zweite Hand.",
       "Lieferung für dich, {n} Stück. Rückgabe ausgeschlossen.",
-      "Eine Ziehkarte hätte gereicht. Du hattest keine, dafür jetzt {n} andere 🫠"
+      "Eine Ziehkarte hätte gereicht. Jetzt hast du {n} andere Karten 🫠"
     ],
     "buChainOther": [
       "{n} Karten für {name}. Bitte einmal in Ruhe sortieren.",
@@ -57,11 +57,11 @@
     "buOutFourSelf": [
       "Mit der +4 raus! Und die nächste Person zieht auch noch 😈",
       "Eine +4 zum Schluss. Angeberei, aber schöne.",
-      "Letzte Karte +4. Freunde brauchst du heute keine mehr."
+      "Letzte Karte +4. Das merken sich jetzt alle."
     ],
     "buOutFourOther": [
       "{name} geht mit der +4 raus. Das war doch geplant 😈",
-      "Die +4 zum Schluss! {name} hatte sie die ganze Zeit.",
+      "Die +4 zum Schluss! {name} hat Nerven.",
       "{name} wünscht sich keine Farbe mehr. Nur noch Applaus."
     ],
     "buLoserSelf": [
@@ -69,7 +69,7 @@
       "Die meisten Punkte! Leider das falsche Spiel dafür.",
       "Alle wollten Karten loswerden. Du hast sie aufgenommen.",
       "Letzter Platz, aber der bunteste Fächer am Tisch.",
-      "Die schwarzen Karten hebst du dir auf, klar. Bis ganz zum Schluss.",
+      "Karten sammeln ist auch ein Hobby.",
       "So viele Farben und keine hat gepasst.",
       "Schlusslicht. Wenigstens sieht man dich gut.",
       "Revanche? Die Batterie hält noch."
@@ -78,9 +78,9 @@
       "{name} ist das Schlusslicht. Bitte nicht blenden lassen 🔦",
       "{name} hat die meisten Karten lieb gewonnen.",
       "{name} wollte legen. Die Karten wollten bleiben.",
-      "Applaus für {name}! Einer muss ja das Licht ausmachen.",
+      "Applaus für {name}! Irgendwer muss ja das Licht ausmachen.",
       "{name} hat nichts weggeworfen. Sehr nachhaltig.",
-      "Alle leer, nur {name} war gut bestückt.",
+      "Alle wollten loswerden, {name} hat lieber gesammelt.",
       "Bei {name} war alles bunt. Vor allem die Hand.",
       "Seid lieb zu {name}. Bei dir lag es auch nur an einer Karte."
     ],
@@ -104,7 +104,7 @@
       "{name} gewinnt. Und hat sogar ans Rufen gedacht.",
       "Krone für {name}. Deine +2 kam eine Runde zu spät.",
       "{name} hat leere Hände und volles Selbstbewusstsein.",
-      "Sieg für {name}. Wer hat da nicht gestoppt? Du warst dran 🧐",
+      "Sieg für {name}. Hatte denn niemand eine Ziehkarte? 🧐",
       "{name} gewinnt und du darfst mischen.",
       "Glückwunsch, {name}. Wir wünschen uns jetzt Revanche. Und Blau.",
       "{name} war schneller. Wir nennen es Glück, bis wir dran sind.",
@@ -120,7 +120,7 @@
     "buSkip": [
       "Kurze Pause für dich. Kaffee?",
       "Bleib ruhig sitzen, ich mach das.",
-      "Du siehst müde aus. Ruh dich aus."
+      "Einmal aussetzen, einmal durchatmen."
     ],
     "buWish": [
       "Ich wünsche mir eine Farbe. Und Weltfrieden.",
@@ -142,12 +142,12 @@
       "Tauschen wir? Das war keine Frage 🔀",
       "Deine Hand sah einfach leichter aus."
     ],
-    "buOut": ["Alles weg! Wer räumt auf?", "Und tschüss, letzte Karte.", "Fertig. Hat noch jemand Schwarz? Oh, du."],
+    "buOut": ["Alles weg! Wer räumt auf?", "Und tschüss, letzte Karte.", "Fertig. Ihr dürft jetzt zählen."],
     "buWin": [
       "Die Krone, bitte. Danke 👑",
       "Ich hab nur gelegt, was gepasst hat.",
       "Ihr zieht, ich gewinne. Gute Arbeitsteilung.",
-      "Farbenblind bin ich jedenfalls nicht."
+      "Bunt ist einfach meine Farbe."
     ],
     "buLose": [
       "Schlusslicht. Immerhin leuchte ich 🔦",
@@ -162,9 +162,9 @@
     ],
     "mockBuForgot": ["Ein Wort. Ich sag ja nur.", "Hast du was gesagt? Eben.", "Ich hätte dich ja erinnert. Hätte 😇"],
     "mockBuLose": [
-      "Na, du kleines Schlusslicht? 🔦",
+      "Na, Schlusslicht? Schön hell bei dir 🔦",
       "Du hast einfach zu viel Platz auf der Hand.",
-      "Die schwarzen Karten hättest du ruhig mal rauslassen dürfen.",
+      "Karten sind zum Legen da. Nur so als Tipp.",
       "Hinten ist es doch auch schön."
     ]
   }
