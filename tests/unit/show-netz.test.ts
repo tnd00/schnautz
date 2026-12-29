@@ -25,6 +25,7 @@ vi.mock('../../src/ui/sound', async (o) => ({ ...(await o<object>()), sfx: vi.fn
 vi.mock('../../src/ui/feedback', async (o) => ({
   ...(await o<object>()),
   toast: vi.fn(),
+  showReject: vi.fn(),
   annLeft: () => 0,
 }));
 /** `da`: das Stück des gezogenen Spiels ist geladen, `fehlt`: Es lässt sich nicht laden */
