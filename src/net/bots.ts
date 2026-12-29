@@ -33,7 +33,7 @@ import { tauntsWanted } from '../content/taunt-pots';
 import { botTossReply } from '../bots/toss';
 import { botBet } from '../bots/bets';
 import { revealDelayOf } from '../ui/ceremony-plan';
-import { onlyBotsPlaying, szResult } from '../game/games';
+import { GAME_INFO, onlyBotsPlaying, szResult } from '../game/games';
 import { animFloor, fastDelay, fastOk, ffwdInLog, isLoop, type PaceIn } from './pace';
 
 // Karenz beim Cabo-Schnappen: Nur der Gastgeber rechnet Züge, er bringt die Uhr mit (src/game/cabo.ts)
@@ -732,7 +732,8 @@ export function botChatter(): void {
     setTimeout(
       () => {
         // Nach „Zur Lobby“ oder „Neue Partie“ kommt kein Spruch mehr zur alten Partie nach, nur Grüße gehören in die Lobby
-        if (!H.st || (H.st.phase === 'lobby' && cat !== 'greet') || pIdx(H.st, p.id) < 0 || !still(phase)) return;
+        if (!H.st || (H.st.phase === 'lobby' && !cat.startsWith('greet')) || pIdx(H.st, p.id) < 0 || !still(phase))
+          return;
         act(H.st, p.id, { type: 'chat', ...said, bot: true });
         hostCommit();
       },
@@ -1066,7 +1067,9 @@ export function botChatter(): void {
   fresh.forEach((e) => {
     switch (e.k) {
       case 'join':
-        if (e.bot) say(bot(e.p), 'greet', 0.7);
+        // Vom Mischen reden sie nur, wo es Karten gibt
+        if (e.bot)
+          say(bot(e.p), GAME_INFO[st.game].category === 'karten' && Math.random() < 0.25 ? 'greetCards' : 'greet', 0.7);
         break;
       case 'knock':
         snd(realBot(e.p), 'roll', 0.2);
