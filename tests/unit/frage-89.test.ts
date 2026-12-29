@@ -117,11 +117,12 @@ describe('Rückfragen', () => {
   });
 
   describe('Q36: Haben genau zwei gesetzt, gewinnt beim Abbruch die andere Person', () => {
-    const UM = { bot: true, gone: true };
+    const UM = { bot: true, gone: true, left: true };
     it.each([
       ['drei spielen', {}, false],
       ['zwei spielen, dazu eine KI', { bot: true }, true],
       ['drei haben gesetzt, eine Person ist gegangen', UM, false],
+      ['eine Person ging, bevor sie gesetzt hat', { bot: true, gone: true }, true],
     ])('%s', (_was, p2, zwei) => {
       const st = tisch('schnautz');
       Object.assign(st.players[2], p2);

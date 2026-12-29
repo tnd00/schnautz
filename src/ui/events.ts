@@ -51,7 +51,7 @@ import { renderEmotes } from './render/emotes';
 import { render } from './render/index';
 import { legendOn, renderLegend } from './legend';
 import { renderLog } from './render/log';
-import { abortQuestion, FFWD_ON_HTML, running, stakeDuel } from './render/result';
+import { abortQuestion, FFWD_ON_HTML, running, stakersOf } from './render/result';
 import { renderGame } from './render/schnautz';
 import { layoutSwapOpps, renderSh, shBtnTap, shMine, shSrc } from './render/shithead';
 import { barGuard } from './table/bar';
@@ -273,7 +273,7 @@ function leaveAsk(): [text: string, ok: string] {
       const rest = v.players.filter((p) => p.id !== App.me);
       const alone = rest.every((p) => p.bot) && rest.some((p) => p.gone);
       if (closesPot()) return [SEAT.closeStake, A.closeOk];
-      const lost = alone ? SEAT.closeStakeGone : stakeDuel(v) ? SEAT.closeStakeTwo : SEAT.closeStakeLost;
+      const lost = alone ? SEAT.closeStakeGone : stakersOf(v) === 2 ? SEAT.closeStakeTwo : SEAT.closeStakeLost;
       return [lost(mine), A.closeOk];
     }
     return [mine ? SEAT.leaveStakeTo(next.name, mine) : SEAT.leaveTo(next.name, v.phase !== 'lobby'), A.leaveOk];
