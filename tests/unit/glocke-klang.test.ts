@@ -15,7 +15,7 @@ import { resetCeremony } from '../../src/ui/ceremony';
 // Sonst lädt das Stück erst nach, hier ist die Uhr falsch
 import '../../src/ui/ceremony-kino';
 import { needUI } from '../../src/ui/game-ui';
-import { resetAnnouncements } from '../../src/ui/feedback';
+import { onCue, resetAnnouncements } from '../../src/ui/feedback';
 import '../../src/ui/glocke/index';
 import { bell, VERDICT_MS } from '../../src/ui/glocke/input';
 import './helpers';
@@ -155,9 +155,16 @@ it.each([
     wann[n] ??= Date.now() - los;
     return () => undefined;
   });
+  const gesagt: string[] = [];
+  const still = onCue((_c, m) => void gesagt.push([m.title, m.sub ?? m.text].filter(Boolean).join(' ')));
   expect(act(st, 'h', { type: 'gljudge', v: { win: 'h', ms: 400 } }, undefined, true)).toBeNull();
   expect(st.phase).toBe('over');
   zeig();
+  still();
+  // Kleine Meldungen warten auf große: Wer raus ist, läse den letzten Haufen sonst erst nach der Krone
+  const allein = gesagt.filter((x) => x.startsWith('klingelt und holt'));
+  const imAus = gesagt.filter((x) => /^Du bist raus! Mia klingelt und holt .+\.$/.test(x));
+  expect([allein.length, imAus.length]).toEqual(me === 'h' ? [1, 0] : [0, 1]);
   await vi.advanceTimersByTimeAsync(12_000);
   // Der Haufen fliegt gut eine halbe Sekunde
   expect(wann.jwin_rm - wann.gl_richtig).toBeGreaterThanOrEqual(520);
