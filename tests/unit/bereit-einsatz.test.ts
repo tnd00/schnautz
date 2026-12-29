@@ -191,14 +191,14 @@ describe('W100 Bereit nur mit Konto', () => {
     expect(bereit(free)).toEqual(['h']);
   });
 
-  it('eine Forderung macht bereit, der Sieger bleibt es um Coins, sonst nimmt er selbst an', () => {
+  it('eine Forderung macht bereit, und der Sieger bleibt es, mit und ohne Coins', () => {
     for (const stake of [400, undefined]) {
       const st = over();
       if (!stake) delete st.rules.stake;
       go(st, 'h', { type: 'ready' });
       st.reigns = { schnautz: { game: 'schnautz', win: 'h', lose: null } };
       go(st, ANNA, { type: 'rematch' });
-      expect(bereit(st)).toEqual(stake ? ['h', ANNA] : [ANNA]);
+      expect(bereit(st)).toEqual(['h', ANNA]);
       expect(st.rematchDuel).toMatchObject({ by: ANNA, vs: 'h' });
       expect(st.phase).toBe('over');
     }

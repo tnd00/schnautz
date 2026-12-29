@@ -16,7 +16,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'At the table',
         items: [
           'When someone is offline and turns are timed, the table now says that the AI is about to play. It used to say the game is waiting, which was only true without a turn timer.',
-          'When someone challenges you to a rematch after your win, your button still says “New game”. Tap it and you accept.',
+          'When someone challenges you to a rematch after your win, your button still says “New game”. If you already tapped it, you stay ready and the rematch counts as accepted.',
         ],
       },
     ],

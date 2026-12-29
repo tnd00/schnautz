@@ -390,7 +390,7 @@ function rulesSh(R: ShRules): Secs {
     ),
     sec(
       'Revanche',
-      'Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -493,7 +493,7 @@ function rulesDurak(R: DkRules): Secs {
     ),
     sec(
       'Revanche',
-      'Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -618,7 +618,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Spicker-König fordern. Das zählt als bereit, der König wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Spicker-König fordern. Das zählt als bereit, der König ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -680,7 +680,7 @@ function rulesSchnautz(r: Rules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer länger durchhält.',
+      'Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer länger durchhält.',
     ),
   ];
 }
@@ -800,7 +800,7 @@ function rulesPasch(R: PaRules): Secs {
     ),
     sec(
       'Revanche',
-      `Wer am Ende die ${R.low ? 'meisten' : 'wenigsten'} Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.`,
+      `Wer am Ende die ${R.low ? 'meisten' : 'wenigsten'} Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.`,
     ),
   ];
 }
@@ -884,7 +884,7 @@ function rulesSchocken(r: Rules): Secs {
     sec('Die KI', 'Die KI schummelt nicht. Was unter einem Becher liegt, weiß sie genauso wenig wie du.'),
     sec(
       'Revanche',
-      'Wer verliert, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer verliert, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -968,7 +968,7 @@ function rulesRomme(r: Rules): Secs {
     sec('Die KI', 'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt.'),
     sec(
       'Revanche',
-      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -1072,7 +1072,7 @@ function rulesMaumau(r: Rules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -1151,7 +1151,7 @@ function rulesBunt(r: Rules): Secs {
     sec('Die KI', 'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt.'),
     sec(
       'Revanche',
-      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -1239,7 +1239,7 @@ function rulesGier(r: Rules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -1302,7 +1302,7 @@ function rulesRaus(r: Rules): Secs {
     sec('Die KI', 'Die KI schummelt nicht. Den nächsten Wurf kennt auch sie nicht.'),
     sec(
       'Revanche',
-      'Wer am Ende hinten liegt, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer am Ende hinten liegt, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -1357,7 +1357,7 @@ function rulesGlocke(r: Rules): Secs {
     sec('Die KI', 'Die KI schummelt nicht. Auch sie muss erst zählen und verzählt sich dabei mal.'),
     sec(
       'Revanche',
-      'Wer am Ende die wenigsten Karten hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Wer am Ende die wenigsten Karten hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger ist dann herausgefordert. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
