@@ -49,7 +49,9 @@ export const SEAT = {
   close: 'Close the table? It closes for everyone.',
   closeStake: 'Close the table? It closes for everyone. All stakes come back, that can take up to two hours.',
   closeStakeLost: (n: number) =>
-    `Close the table? Your ${n.toLocaleString('en')} coin stake is gone then, and the table closes for everyone.`,
+    `Close the table? Your ${n.toLocaleString('en')} coin stake is gone then. Everyone still playing gets their stake back. The table closes for everyone.`,
+  closeStakeTwo: (n: number) =>
+    `Close the table? Your ${n.toLocaleString('en')} coin stake is gone then and the other person wins. The table closes for everyone.`,
   closeStakeGone: (n: number) =>
     `Close the table? Your ${n.toLocaleString('en')} coin stake is gone then. Play to the end and you win.`,
   handBtn: 'Make host',

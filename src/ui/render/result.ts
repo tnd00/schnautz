@@ -57,12 +57,21 @@ export function peekHTML(v: View, me: Player | null): string {
 /** Läuft gerade eine Partie, die ein Abbruch ohne Ergebnis beenden würde? */
 export const running = (v: View): boolean => v.phase !== 'lobby' && v.phase !== 'over';
 
+/**
+ * Q36: Haben genau zwei gesetzt und beide spielen noch? Dann gewinnt beim Abbruch die andere Person, sonst bekommt den
+ * Einsatz zurück, wer noch mitspielt. Fremde kommen mitten in einer Partie um Coins an keinen Platz
+ */
+export function stakeDuel(v: View): boolean {
+  const paid = v.players.filter((p) => (!p.bot || p.gone) && !p.late);
+  return paid.length === 2 && !paid.some((p) => p.gone);
+}
+
 /** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen, mit Einsatz den Verlust */
 export function abortQuestion(v: View): string {
   const A = UI_TEXT.ask;
   const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ` ${A.bets}` : '';
-  // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung, vor dem Geben bekommen alle zurück (W124)
-  if (v.rules.stake) return v.phase === 'pot' ? A.stakeBack : `${A.stake}${bets}`;
+  // Mit Einsatz verliert ihn, wer abbricht (Q36), vor dem Geben bekommen alle zurück (W124)
+  if (v.rules.stake) return v.phase === 'pot' ? A.stakeBack : `${stakeDuel(v) ? A.stakeTwo : A.stake}${bets}`;
   switch (v.game) {
     case 'shithead':
       return `${A.noShithead}${bets}`;

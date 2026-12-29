@@ -142,7 +142,8 @@ export const UI_TEXT = {
   ask: {
     cancel: 'Cancel',
     bets: 'Bets are void.',
-    stake: 'Bailing costs you your stake and puts you dead last. Still quit?',
+    stake: 'Bailing costs you your stake. Everyone still playing gets theirs back. Still quit?',
+    stakeTwo: 'Bailing costs you your stake and the other person wins. Still quit?',
     stakeBack: "The game hasn't started yet. All stakes come back, that can take up to two hours. Still quit?",
     noShithead: 'End the game without a Shithead?',
     noDurak: 'End the game without a Durak?',

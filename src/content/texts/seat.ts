@@ -67,7 +67,10 @@ export const SEAT = {
     'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann bis zu zwei Stunden dauern.',
   /** Um Coins, vom Geben bis zum Ergebnis: Auflösen zählt wie „Zur Lobby“ (Frage 89) */
   closeStakeLost: (n: number) =>
-    `Tisch auflösen? Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg und der Tisch ist für alle zu.`,
+    `Tisch auflösen? Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg. Wer noch mitspielt, bekommt den eigenen Einsatz zurück. Der Tisch ist für alle zu.`,
+  /** Q36: Haben genau zwei gesetzt, gewinnt dann die andere Person */
+  closeStakeTwo: (n: number) =>
+    `Tisch auflösen? Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg und dein Gegenüber gewinnt. Der Tisch ist für alle zu.`,
   /** Dasselbe, wenn alle anderen selbst gegangen sind */
   closeStakeGone: (n: number) =>
     `Tisch auflösen? Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg. Spielst du zu Ende, gewinnst du.`,

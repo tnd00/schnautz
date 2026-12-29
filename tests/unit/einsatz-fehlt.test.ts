@@ -437,6 +437,9 @@ describe('Texte', () => {
     const titles = (stake?: number) =>
       rulesDocOf('durak', { ...DEFAULT_RULES, ...(stake && { stake }) }, true).sections.map((s) => s.title);
     expect(titles(400)).toEqual([...titles(), 'Einsatz']);
+    // Q36: Was ein Abbruch kostet
+    const einsatz = rulesDocOf('durak', { ...DEFAULT_RULES, stake: 400 }, true).sections.at(-1)!;
+    expect(einsatz.paragraphs.join(' ')).toContain('Wer noch mitspielt, bekommt den vollen Einsatz zurück');
   });
 });
 
