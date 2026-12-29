@@ -11,7 +11,7 @@ import { LOSER_NAME, reignOf } from '../../game/games';
 import type { Reject } from '../../game/reject';
 import type { Action, Card, GameKind, LogEntry, Player, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
-import { offline, OFFLINE_WAIT, STATUS } from '../../content/texts/status';
+import { offline, offlineWait, STATUS } from '../../content/texts/status';
 import { TABLE } from '../../content/texts/table';
 import { TISCH } from '../../content/texts/tisch';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
@@ -28,7 +28,7 @@ import { nameOf, nextIsMe, pById, seatOrder } from '../../ui/helpers';
 import { nextMs } from '../../ui/nextround';
 import { cardsLeft } from '../../ui/render/bets';
 import { labeled, lateOut, loserCount } from '../../ui/render/marks';
-import { canChallenge, mustAccept, rematchLine } from '../../ui/render/rematch';
+import { canChallenge, rematchLine } from '../../ui/render/rematch';
 import { abortQuestion, newGame, sheetWaits, waitsFor, type Sheet, type SheetRow } from '../../ui/render/result';
 import type { Status, StatusTone } from '../../ui/status';
 import type { NewTable } from '../../ui/table/spec';
@@ -423,9 +423,10 @@ function offNote(v: View, st: Status): J | undefined {
   const lang = v.players.slice().sort((a, b) => b.name.length - a.name.length);
   const p = lang.find((q) => {
     const name = esc(q.name);
-    return !q.online && !q.bot && q.id !== App.me && (say.includes(plain(offline(name))) || skip.includes(plain(name)));
+    const sagt = [offline(name), offlineWait(name, v.rules.turnSecs)].some((t) => say.includes(plain(t)));
+    return !q.online && !q.bot && q.id !== App.me && (sagt || skip.includes(plain(name)));
   });
-  return p && { text: `${offline(p.name)} ${OFFLINE_WAIT}` };
+  return p && { text: offlineWait(p.name, v.rules.turnSecs) };
 }
 
 /** Q10: Ich bin als Nächstes dran. Zu zweit ist das immer so, dann sagt es nichts */
@@ -605,8 +606,7 @@ export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J
     if (host && !(v.rules.stake && v.phase === 'over') && v.players.some((p) => waitsFor(v, p)))
       btn('force', 'force', RESULT.force, 'neben', RESULT.forceShort);
   } else if (me) {
-    if (mustAccept(v)) btn('ready', 'ready', RESULT.rematchAccept, 'los');
-    else if (canChallenge(v)) {
+    if (canChallenge(v)) {
       btn('ready', 'ready', RESULT.newGame, 'neben', RESULT.again);
       btn('rematch', 'rematch', RESULT.rematch, 'los');
     } else btn('ready', 'ready', s.next === 'game' ? newGame(v) : RESULT.nextRound, 'los');

@@ -4,7 +4,7 @@
  */
 import type { View } from '../../game/types';
 import { MM_LINE } from '../../content/texts/maumau-say';
-import { offline, OFFLINE_WAIT, playFor, STATUS } from '../../content/texts/status';
+import { offline, offlineWait, playFor, STATUS } from '../../content/texts/status';
 import { App } from '../app';
 import { ceremonyOn } from '../ceremony';
 import { esc } from '../dom';
@@ -39,7 +39,7 @@ export function mmStatus(v: View): Status {
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
       quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;
 }

@@ -19,7 +19,7 @@ import { nextIn, WAIT_GO, WAIT_MARK, waitFor, waitForms } from '../../content/te
 import { nameOf } from '../helpers';
 import { callSecs, nextSecs } from '../nextround';
 import { closePick } from '../toss';
-import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
+import { canChallenge, rematchLine, rematchMark } from './rematch';
 import { ZER_TEXT } from '../../content/texts/ceremony';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
@@ -291,11 +291,6 @@ function sheetBtns(v: View, me: Player | null, s: Sheet): string {
       h += `<button class="btn ghost" data-act="force"><span class="blong">${RESULT.force}</span><span class="bshort">${RESULT.forceShort}</span></button>`;
     return h;
   }
-  if (mustAccept(v))
-    return (
-      h +
-      `<button class="btn primary rv" data-act="ready" aria-label="${RESULT.rematchAccept}"><span>${RESULT.rematch}${left}</span></button>`
-    );
   if (canChallenge(v))
     return (
       h +

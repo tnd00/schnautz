@@ -17,7 +17,7 @@ import { botsOnlyHTML, type Sheet, type SheetRow } from './result';
 import { taunt } from '../taunts';
 import { ceremonyOn } from '../ceremony';
 import { endMain, turnMain, whoHTML, type Status } from '../status';
-import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
+import { offlineWait, offline, playFor, STATUS } from '../../content/texts/status';
 import { SZ_SHEET, SZ_STATUS } from '../../content/texts/status-schnautz';
 import { SZ_TABLE } from '../../content/texts/table-sz';
 import { TABLE } from '../../content/texts/table';
@@ -420,7 +420,7 @@ export function szStatus(v: View): Status {
       const label =
         v.phase === 'choose' ? SZ_STATUS.skipKeep(nm) : v.rules.noPass ? playFor(nm) : SZ_STATUS.skipPass(nm);
       quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${label}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;
 }

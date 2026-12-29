@@ -30,7 +30,7 @@ import {
 import { LOSER_MARK, LOSER_NAME, reignOf, unreachable } from '../../game/games';
 import { type Reject, rj } from '../../game/reject';
 import { ctxOfView, rejectText } from '../../content/texts';
-import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
+import { offlineWait, offline, playFor, STATUS } from '../../content/texts/status';
 import { DK_SHEET, DK_STATUS } from '../../content/texts/status-dk';
 import { SUIT_NAME, TABLE } from '../../content/texts/table';
 import { DK_TABLE } from '../../content/texts/table-dk';
@@ -447,7 +447,7 @@ export function dkStatus(v: View): Status {
     if (App.role === 'host' && !quick) {
       if (role !== 'done') st = { ...st, main: offline(`<b>${nm}</b>`) };
       quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   // Schnelle Knöpfe ersetzen den Hinweis, die Zeile behält ihre Höhe
   return quick ? { ...st, quick } : st;

@@ -7,7 +7,7 @@ import { raFeld, raMoves, raOf, raRules } from '../../game/raus';
 import type { RaState } from '../../game/raus-typen';
 import type { Player, View } from '../../game/types';
 import { RA_LINE, RA_UI } from '../../content/texts/raus-say';
-import { offline, OFFLINE_WAIT, playFor, STATUS } from '../../content/texts/status';
+import { offline, offlineWait, playFor, STATUS } from '../../content/texts/status';
 import { TABLE } from '../../content/texts/table';
 import { reignOf } from '../../game/games';
 import { App } from '../app';
@@ -257,7 +257,7 @@ export function raStatus(v: View): Status {
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
       quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;
 }

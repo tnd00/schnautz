@@ -21,7 +21,7 @@ import { taunt } from '../taunts';
 import { betActionHTML, betsOnMeSub, betSub } from './bets';
 import { betResultHTML, botsOnlyHTML, type Sheet, type SheetRow } from './result';
 import { RESULT } from '../../content/texts/ui-docs';
-import { STATUS, SH_SHEET, SH_STATUS, OFFLINE_WAIT, offline, playFor, waitWho } from '../../content/texts/status';
+import { STATUS, SH_SHEET, SH_STATUS, offlineWait, offline, playFor, waitWho } from '../../content/texts/status';
 import { SH_TABLE } from '../../content/texts/table-sh';
 import { SH_UI } from '../../content/texts/ui-sz-sh';
 import { TABLE } from '../../content/texts/table';
@@ -453,7 +453,7 @@ export function shStatus(v: View): Status {
         ? ` aria-disabled="true" aria-description="${esc(whyText(rj('sh.winLock')) ?? '')}"`
         : '';
       quick = `<button class="btn ghost small" data-act="skip"${lock}><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   // Schnelle Knöpfe ersetzen den Hinweis, die Zeile behält ihre Höhe
   return quick ? { ...st, quick } : st;

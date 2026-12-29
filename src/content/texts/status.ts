@@ -67,7 +67,12 @@ export function waitForms(names: readonly string[]): string[] {
 
 /** „Lena ist gerade offline.“ */
 export const offline = (name: string): string => `${name} ist gerade offline.`;
-export const OFFLINE_WAIT = 'Das Spiel wartet.';
+/**
+ * Der Tisch wartet auf jemanden ohne Netz. Mit Zugzeit (`secs`) zieht die KI für die Person, sobald die Uhr abläuft
+ * (src/net/clock.ts), nur ohne wartet das Spiel wirklich
+ */
+export const offlineWait = (name: string, secs: number): string =>
+  secs ? `Gleich spielt die KI für ${name}.` : `${offline(name)} Das Spiel wartet.`;
 export const playFor = (name: string): string => `Für ${name} spielen`;
 
 /**

@@ -195,7 +195,7 @@ describe('Stand', () => {
     expect(br.bridgeState().party).not.toHaveProperty('hold');
   });
 
-  it('Am Knopf steht die Frist in jeder Fassung, auch neben der Revanche und beim Annehmen', async () => {
+  it('Am Knopf steht die Frist in jeder Fassung, auch neben der Revanche und beim Herausgeforderten', async () => {
     const { App, st, see } = await table('g');
     const { peekHTML, renderSheet } = await import('../../src/ui/render/result');
     Object.assign(st, { phase: 'over', winner: 'h', games: 1, reign: { schnautz: { win: 'h' } } });
@@ -213,11 +213,11 @@ describe('Stand', () => {
     st.rematch = { game: 1, can: ['g'], by: null };
     await see(call);
     expect(ready()).toEqual([expect.stringContaining(cd), expect.stringContaining(cd)]);
-    // Ben ist der Herausgeforderte
+    // Ben ist der Herausgeforderte, sein Knopf bleibt, wie er war (Party-Abend 29.12.2026, Punkt 9)
     st.rematch = { game: 1, can: ['h'], by: 'h' };
     st.rematchDuel = { by: 'h', vs: 'g', game: 2, n: 1 };
     await see(call);
-    expect(ready()).toEqual([expect.stringMatching(new RegExp(`Revanche annehmen.*${cd}`))]);
+    expect(ready()).toEqual([expect.stringMatching(new RegExp(`Neue Partie.*${cd}`))]);
     // Gastgeber mit Frist und Revanche: „Zur Lobby“ macht Platz (360 px), sonst steht es da
     const lobby = () => renderSheet(App.view!, SHEET).includes('data-act="lobbynow"');
     Object.assign(App, { role: 'host', me: 'g' });

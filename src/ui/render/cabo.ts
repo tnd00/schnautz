@@ -17,7 +17,7 @@ import { taunt } from '../taunts';
 import { reignHTML } from './marks';
 import { botsOnlyHTML, type Sheet, type SheetRow } from './result';
 import { CB_POWER } from '../../content/texts/common';
-import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
+import { offlineWait, offline, playFor, STATUS } from '../../content/texts/status';
 import {
   CB_STATUS,
   CB_UI,
@@ -642,7 +642,7 @@ export function cbStatus(v: View): Status {
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
       quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;
 }

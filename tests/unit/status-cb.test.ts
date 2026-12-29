@@ -264,7 +264,7 @@ describe('Statuszeile Cabo', () => {
     expect(CB_TABLE.points(-3)).toBe('\u22123 Punkte');
   });
 
-  it('offline am Zug: Gastgeber bekommt den Knopf, Gäste lesen, dass das Spiel wartet', () => {
+  it('offline am Zug: Gastgeber bekommt den Knopf, Gäste lesen, dass die KI einspringt', () => {
     const st = play();
     const cur = st.players[st.turn];
     cur.online = false;
@@ -274,7 +274,7 @@ describe('Statuszeile Cabo', () => {
     expect(host.s.quick).toContain('class="qlbl"');
     const guest = statusFor(st, other(st), 'guest');
     expect(guest.s.quick).toBeUndefined();
-    expect(guest.text).toBe(`${cur.name} ist dran. | ${cur.name} ist gerade offline. Das Spiel wartet.`);
+    expect(guest.text).toBe(`${cur.name} ist dran. | Gleich spielt die KI für ${cur.name}.`);
   });
 
   it('wer noch ansehen muss, liest seinen Hinweis, auch wenn jemand offline ist', () => {
@@ -359,7 +359,7 @@ describe('Statuszeile Cabo', () => {
     expect(guest.s.quick).not.toContain('data-act=');
   });
 
-  it('nach dem Ansehen mit jemandem offline: Gastgeber bekommt den Knopf, Gäste lesen, dass es wartet', () => {
+  it('nach dem Ansehen mit jemandem offline: Gastgeber bekommt den Knopf, Gäste lesen, dass die KI einspringt', () => {
     const st = table();
     act(st, 'h', { type: 'cblook', ids: st.cb!.P.h.slice(0, 2).map((s) => s.id) });
     act(st, 'b', { type: 'cblook', ids: st.cb!.P.b.slice(0, 2).map((s) => s.id) });
@@ -370,7 +370,7 @@ describe('Statuszeile Cabo', () => {
     expect(strip(host.s.quick ?? '')).toBe('Für Anna spielen');
     const guest = statusFor(st, 'b', 'guest');
     expect(guest.s.quick).toBeUndefined();
-    expect(guest.text).toBe('Karten ansehen | Anna ist gerade offline. Das Spiel wartet.');
+    expect(guest.text).toBe('Karten ansehen | Gleich spielt die KI für Anna.');
   });
 });
 
