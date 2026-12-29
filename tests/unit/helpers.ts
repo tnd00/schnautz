@@ -17,6 +17,7 @@ import type {
 import { viewFor } from '../../src/game/view';
 import { APP_VERSION, cmpVersion } from '../../src/content/version';
 import { GAME_SINCE, GAMES, szResult } from '../../src/game/games';
+import { registerLogic, type GameLogic } from '../../src/game/lazy-games';
 // Das Stück Pasch trägt Logik, KI und Oberfläche ein wie am Tisch, damit alle Unit-Tests Pasch durchspielen können
 import '../../src/ui/pasch/index';
 import '../../src/ui/schocken/index';
@@ -29,6 +30,7 @@ import { glIn } from '../../src/game/glocke';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
 import '../../src/ui/durak/index';
+import type { BuLog } from '../../src/game/bunt-typen';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
@@ -60,8 +62,18 @@ export function begin(st: State, rng?: Rng): ActResult {
   return err;
 }
 
+/**
+ * shortcut: Bunt hat bisher nur sein Gerüst. Mit Kern, Texten und Szene fallen diese Zeilen weg, dann zeigt der
+ * Compiler jede Stelle in den Tests, die noch etwas von Bunt braucht. `leererKern`: Wählen und Einstellen geht damit
+ * schon, spielen nicht
+ */
+export const imBau = (g: GameKind): boolean => g === 'bunt';
+export const codeImBau = (e: RejectCode): boolean => e.startsWith('bu.');
+export const leererKern = (): void => registerLogic('bunt', {} as GameLogic);
+export type LogImBau = BuLog['k'];
+
 /** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
-export const PLAYABLE: readonly GameKind[] = GAMES;
+export const PLAYABLE: readonly GameKind[] = GAMES.filter((g) => !imBau(g));
 
 /** Was es in dieser Version schon gibt, ohne Spiele im Bau */
 export const LIVE: readonly GameKind[] = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0);
@@ -314,6 +326,22 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'mm.mauDone': undefined,
   'mm.mauLate': undefined,
   'mm.empty': undefined,
+  'bu.noMatch': { top: 'u17:0' },
+  'bu.wish': { f: 2 },
+  'bu.penOnly': undefined,
+  'bu.penColor': { f: 2 },
+  'bu.penOff': undefined,
+  'bu.drawnOnly': undefined,
+  'bu.drawn': undefined,
+  'bu.noKeep': undefined,
+  'bu.pickColor': undefined,
+  'bu.noWish': undefined,
+  'bu.pickSeat': undefined,
+  'bu.noSwap': undefined,
+  'bu.early': undefined,
+  'bu.done': undefined,
+  'bu.late': undefined,
+  'bu.empty': undefined,
   'gi.empty': undefined,
   'gi.onlyPig': undefined,
   'gi.full': undefined,

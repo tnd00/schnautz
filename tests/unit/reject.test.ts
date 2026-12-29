@@ -16,7 +16,7 @@ import { asReject, readReject, rejectAct, wireReject } from '../../src/net/proto
 import { keepsInvite } from '../../src/net/guest';
 import { viewFor } from '../../src/game/view';
 import { TABLE_ACT } from '../../src/ui/reject-show';
-import { PLAYABLE, REJECT_SAMPLES, rngF, glRace } from './helpers';
+import { codeImBau, PLAYABLE, REJECT_SAMPLES, rngF, glRace } from './helpers';
 
 /** Hanna schaut zu, Lena ist p1. */
 const NAMES: Readonly<Record<string, string>> = { h: 'Hanna', p1: 'Lena' };
@@ -56,9 +56,9 @@ describe('Codeliste', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
       expect(e).toMatch(
-        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|ra|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
+        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|ra|bu|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
-    expect(REJECT_CODES.length).toBe(263);
+    expect(REJECT_CODES.length).toBe(279);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -80,11 +80,13 @@ describe('Codeliste', () => {
 
 describe('Katalog', () => {
   it('hat zu jedem Code eine Vorlage und keine übrigen', () => {
-    expect(Object.keys(REJECT_TEXT).sort()).toEqual([...REJECT_CODES].sort());
+    expect(Object.keys(REJECT_TEXT).sort()).toEqual(REJECT_CODES.filter((e) => !codeImBau(e)).sort());
   });
 
   it('zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste von 2.6 bleiben fest', () => {
-    const got = Object.fromEntries(REJECT_CODES.map((e) => [e, rejectText(sample(e), ctxFor('h'))]));
+    const got = Object.fromEntries(
+      REJECT_CODES.filter((e) => !codeImBau(e)).map((e) => [e, rejectText(sample(e), ctxFor('h'))]),
+    );
     // Neuer Wortlaut: Schnappschuss mit `npx vitest run -u tests/unit/reject.test.ts` erneuern und Diff ansehen
     expect(got).toMatchSnapshot();
     for (const [e, text] of Object.entries(OLD_GUEST_TEXT)) expect(got[e], e).toBe(text);
@@ -106,7 +108,7 @@ describe('Katalog', () => {
       const a = REJECT_SAMPLES[e] ?? {};
       for (const [k, v] of Object.entries(a)) {
         expect(k).not.toMatch(/key|secret|token/i);
-        expect(['p', 'on', 'g', 'n', 'min', 'max', 'c', 'a', 'top', 's']).toContain(k);
+        expect(['p', 'on', 'g', 'n', 'min', 'max', 'c', 'a', 'top', 's', 'f']).toContain(k);
         if (typeof v === 'string') expect(v.length).toBeLessThanOrEqual(40);
       }
     }
@@ -392,6 +394,8 @@ function ownAction(game: GameKind, type: string): boolean {
       return type.startsWith('ro');
     case 'maumau':
       return type.startsWith('mm');
+    case 'bunt':
+      return type.startsWith('bu');
     case 'gier':
       return type.startsWith('gi');
     case 'glocke':
@@ -405,6 +409,8 @@ function ownAction(game: GameKind, type: string): boolean {
 function everyAction(st: State, pid: string, rng: Rng): Action[] {
   const n = (max: number) => Math.floor(rng() * max);
   const someone = () => st.players[n(st.players.length)]?.id ?? 'h';
+  // Bunt nimmt keinen eigenen Zufall, sonst verschöben sich die Partien aller anderen Spiele
+  const next = st.players[st.n % st.players.length]?.id ?? 'h';
   const own: Card[] = [
     ...(st.dk?.P[pid] ?? []),
     ...(st.sh?.P[pid]?.hand ?? []),
@@ -485,6 +491,13 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'gidraw', t: rng() < 0.8 ? st.gi?.t : 0 },
     { type: 'gistop' },
     { type: 'gipick', to: someone() },
+    { type: 'buplay', card: st.bu?.P[pid]?.[st.n % 7] ?? 'uw:0' },
+    { type: 'budraw' },
+    { type: 'bukeep' },
+    { type: 'buwish', f: ([1, 2, 3, 4] as const)[st.n % 4] },
+    { type: 'buswap', p: next },
+    { type: 'buruf' },
+    { type: 'bulate', p: next },
     { type: 'glflip' },
     { type: 'raroll' },
     { type: 'rashake' },
@@ -529,6 +542,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['scshake', 'scthrow', 'schold', 'scturn', 'scstand'],
       ...['rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop', 'roknock'],
       ...['mmplay', 'mmdraw', 'mmkeep', 'mmsit', 'mmwish', 'mmmau', 'mmlate'],
+      ...['buplay', 'budraw', 'bukeep', 'buwish', 'buswap', 'buruf', 'bulate'],
       ...['gidraw', 'gistop', 'gipick'],
       ...['glflip', 'glhit', 'gljudge'],
       ...['raroll', 'rashake', 'ramove', 'rago'],
@@ -623,6 +637,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           schocken: 'sc.',
           romme: 'ro.',
           maumau: 'mm.',
+          bunt: 'bu.',
           gier: 'gi.',
           glocke: 'gl.',
           raus: 'ra.',

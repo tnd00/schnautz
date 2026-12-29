@@ -52,6 +52,7 @@ const KURZ = {
   schocken: 'sc',
   romme: 'ro',
   maumau: 'mm',
+  bunt: 'bu',
   gier: 'gi',
   glocke: 'gl',
   raus: 'ra',
@@ -99,7 +100,7 @@ function partie(game: GameKind, seed: number, leute: number): void {
     for (const id of new Set(['h', st.players[st.turn]?.id, st.players[(st.turn + 1) % leute]?.id])) {
       if (!id) continue;
       Object.assign(App, { me: id, role: id === 'h' ? 'host' : 'guest', view: viewFor(st, id), zerHide: '' });
-      const { szene } = SPIEL[game].build(App.view!);
+      const { szene } = SPIEL[game as keyof typeof SPIEL].build(App.view!);
       const n = merk(game, 'unter', (szene.status as J | undefined)?.unter);
       if (n > (best[game]?.n ?? 0)) best[game] = { n, szene: structuredClone(szene) };
       merk(game, 'hinweis', (szene.hinweis as J | undefined)?.text);

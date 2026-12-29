@@ -8,14 +8,13 @@ import { UI_TEXT } from '../../src/content/texts/ui-sheets';
 import { abortRanking } from '../../src/game/abort';
 import { act } from '../../src/game/actions';
 import { cbValAt } from '../../src/game/cabo';
-import { GAMES } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App, watch } from '../../src/ui/app';
 import { askLeave } from '../../src/ui/events';
 import { abortQuestion } from '../../src/ui/render/result';
-import { playOut, rngF } from './helpers';
+import { PLAYABLE, playOut, rngF } from './helpers';
 import '../../src/ui/pasch/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/schocken/index';
@@ -33,7 +32,7 @@ function tisch(game: GameKind, seed = 3): State {
 }
 
 describe('Form der Wertung', () => {
-  it.each(GAMES)('%s: Wer abbricht, steht allein ganz hinten und als gegangen, in jeder Phase', (game) => {
+  it.each(PLAYABLE)('%s: Wer abbricht, steht allein ganz hinten und als gegangen, in jeder Phase', (game) => {
     for (let seed = 1; seed <= 12; seed++) {
       const st = tisch(game, seed);
       const ziel = st.n + seed * 6;

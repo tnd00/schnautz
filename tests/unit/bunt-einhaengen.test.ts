@@ -8,7 +8,7 @@ import type { BuState } from '../../src/game/bunt-typen';
 import { clockTurn } from '../../src/game/clock';
 import { BU_CARD, BU_PICK_SECS, DEFAULT_RULES } from '../../src/game/constants';
 import { addPlayer, migrate, newState, sanitizeRules } from '../../src/game/state';
-import type { State } from '../../src/game/types';
+import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { asReject } from '../../src/net/protocol';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
@@ -90,7 +90,7 @@ describe('Ansicht', () => {
 
   it('nimmt der Gast mit bis zu 107 Karten auf einer Hand an, fremde Karten und Farben nicht', () => {
     const c = buCards();
-    const view = (bu: object): unknown => ({
+    const view = (bu: object): View => ({
       ...JSON.parse(JSON.stringify(viewFor(tisch(), 'g'))),
       bu: { ...tisch().bu, deck: 0, pile: [c[107]], piles: 1, P: { h: 3, g: c.slice(0, 107) }, ...bu },
     });

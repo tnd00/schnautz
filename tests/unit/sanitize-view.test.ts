@@ -51,6 +51,8 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   gier: giSheet,
   glocke: glSheet,
   raus: raSheet,
+  // Mit dem Tisch kommt buSheet dazu
+  bunt: () => null,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);

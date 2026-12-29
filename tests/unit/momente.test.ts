@@ -30,7 +30,7 @@ import { addLog, addPlayer, migrate, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, PaCard, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
-import { rngF, glRace } from './helpers';
+import { imBau, rngF, glRace } from './helpers';
 
 beforeAll(() => {
   registerLogic('pasch', paLogic);
@@ -55,6 +55,8 @@ const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
   schocken: ['aus', 'eins', 'rein'],
   romme: ['joker', 'anlegen', 'hand'],
   maumau: ['ladung', 'bube', 'trocken'],
+  // Die drei Momente zählen mit dem Kern (src/game/momente.ts)
+  bunt: [],
   gier: ['sieben', 'nachschlag', 'sauber'],
   glocke: ['fix', 'streich', 'letzte'],
   raus: ['tuer', 'rache', 'doppel'],
@@ -493,7 +495,7 @@ describe('Wem es gehört und wer es sieht', () => {
     expect(st.phase).toBe('over');
   };
 
-  it.each(Object.keys(WEGE) as GameKind[])(
+  it.each((Object.keys(WEGE) as GameKind[]).filter((g) => !imBau(g)))(
     '%s: über viele Partien nur bekannte Wege, nie vorher in einer Ansicht',
     (game) => {
       const gesehen = new Set<string>();

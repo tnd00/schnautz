@@ -14,7 +14,9 @@ import type { GameKind, Rules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { gameSettingsDoc, gameSettingsDocFor } from '../../src/ui/render/gamesettings-doc';
 import { bodyHTML } from '../../src/ui/render/gamesettings-sheet';
-import { rngF } from './helpers';
+import { imBau, leererKern, rngF } from './helpers';
+
+leererKern();
 
 /** Tisch zu dritt: Mia (Gastgeber), Ben (Gast) und eine KI, Spiel `g`, Regeln `rules` aus der Lobby */
 function table(g: GameKind, rules: Record<string, unknown> = {}): State {
@@ -97,6 +99,7 @@ const KEYS: Record<GameKind, string[]> = {
   ],
   romme: ['ro.rounds', 'ro.first40', 'ro.klopfen', 'ro.late', 'ro.around', 'ro.pure', 'turnSecs'],
   maumau: ['mm.rounds', 'mm.stack', 'mm.jack', 'mm.ace', 'mm.nine', 'mm.eight', 'mm.noplay', 'mm.noend', 'turnSecs'],
+  bunt: ['bu.rounds', 'bu.stack', 'bu.swap', 'bu.draw', 'turnSecs'],
   gier: ['gi.goal', 'gi.plain', 'gi.reihum', 'turnSecs'],
   glocke: ['gl.hauls', 'turnSecs'],
   raus: ['ra.figs', 'ra.zwang', 'ra.haus', 'ra.tor', 'ra.sechs', 'turnSecs'],
@@ -129,7 +132,7 @@ describe('gameSettingsDoc', () => {
       expect(guest).toEqual({ ...host, editable: false });
     });
 
-    it('läuft die Partie, ist alles gesperrt, mit Grund', () => {
+    it.skipIf(imBau(g))('läuft die Partie, ist alles gesperrt, mit Grund', () => {
       const st = table(g);
       expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
       for (const me of ['h', 'a']) {

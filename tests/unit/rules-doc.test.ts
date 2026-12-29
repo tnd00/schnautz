@@ -16,7 +16,9 @@ import { CABO_KING_HTML } from '../../src/ui/helpers';
 import { rulesDoc, rulesDocOf, type RulesDoc } from '../../src/ui/render/rules-doc';
 import { rulesDocOf as rulesDocEn } from '../../src/ui/render/rules-doc.en';
 import { rulesHTML } from '../../src/ui/render/rules';
-import { rngF } from './helpers';
+import { leererKern, rngF } from './helpers';
+
+leererKern();
 
 /** Je Spiel eine Abweichung vom Standard, dazu überall 45 Sekunden Zeitlimit */
 const CHANGED: Record<GameKind, Partial<Rules>> = {
@@ -28,6 +30,7 @@ const CHANGED: Record<GameKind, Partial<Rules>> = {
   schocken: { sc: { ...DEFAULT_RULES.sc, doof: !DEFAULT_RULES.sc.doof } },
   romme: { ro: { ...DEFAULT_RULES.ro, klopfen: true, rounds: 3 } },
   maumau: { mm: { ...DEFAULT_RULES.mm, stack: false, nine: true, rounds: 1 } },
+  bunt: { bu: { rounds: 3, stack: false, swap: true, draw: true } },
   gier: { gi: { goal: 100, plain: true, reihum: true } },
   glocke: { gl: { hauls: 5 } },
   raus: { ra: { figs: 4, zwang: true, haus: true, tor: true, sechs: true } },

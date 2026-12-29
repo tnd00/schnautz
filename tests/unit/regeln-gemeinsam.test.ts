@@ -6,12 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { act, fallbackMove } from '../../src/game/actions';
 import { betPart, shSettleBets } from '../../src/game/bets';
 import { clockTurn, countTimeout, noteTimeout } from '../../src/game/clock';
-import { GAMES } from '../../src/game/games';
 import { paTotal } from '../../src/game/pasch';
 import { settleDuel } from '../../src/game/rematch';
 import { addBot, addPlayer, newState, pIdx, statsOf } from '../../src/game/state';
 import type { Action, Card, GameKind, Player, Rules, State } from '../../src/game/types';
-import { codeOf, paSkipOpen, playOut, rngF } from './helpers';
+import { codeOf, paSkipOpen, PLAYABLE, playOut, rngF } from './helpers';
 
 const LOW: readonly Card[] = ['C7', 'S8', 'H9'];
 const HIGH: readonly Card[] = ['HA', 'HK', 'S9'];
@@ -73,7 +72,7 @@ function timeout(st: State, id: string): void {
 
 describe('Zeitlimit', () => {
   it('ohne Zeitlimit läuft in keinem Spiel eine Uhr, auch nicht beim Tauschen, Ansehen und Wählen', () => {
-    for (const game of GAMES)
+    for (const game of PLAYABLE)
       for (const turnSecs of [0, 20]) {
         const st = lobby(game, 3, { turnSecs });
         expect(act(st, 'h', { type: 'start' }, rngF(2))).toBeNull();
@@ -181,7 +180,7 @@ describe('Tippen', () => {
 
 describe('Revanche', () => {
   it('fordern darf, wen der Regeltext nennt, der Sieger nie', () => {
-    for (const game of GAMES)
+    for (const game of PLAYABLE)
       for (const seed of [1, 2]) {
         const st = newState('h', 'Host');
         st.game = game;
@@ -207,6 +206,7 @@ describe('Revanche', () => {
           schocken: (p) => p.id === st.reigns?.schocken?.lose,
           romme: (p) => st.ro!.sum[p.id] === Math.max(...Object.values(st.ro!.sum)),
           maumau: (p) => p.id === st.reigns?.maumau?.lose,
+          bunt: (p) => p.id === st.reigns?.bunt?.lose,
           gier: (p) => st.gi!.sum[p.id] === Math.min(...Object.values(st.gi!.sum)),
           glocke: (p) => p.place === Math.max(...st.players.map((q) => q.place ?? 0)),
           raus: (p) => p.place === Math.max(...st.players.map((q) => q.place ?? 0)),
