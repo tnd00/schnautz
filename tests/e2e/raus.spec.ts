@@ -393,6 +393,8 @@ const meldungFunde = (page: Page): Promise<string[]> =>
       ['meine Figur', `#center .rabrett > .rafig[data-fig^="${window.__schnautz!.App.me}:"][class*=" ralr"]`],
     ];
     for (const m of document.querySelectorAll<HTMLElement>(q)) {
+      // Beim Einblenden kommt sie von oben über die Kacheln, gemessen wird, wo sie danach steht
+      for (const a of m.getAnimations({ subtree: true })) a.currentTime = 340;
       const r = m.getBoundingClientRect();
       const wer = `${m.classList[0]} „${(m.textContent ?? '').slice(0, 30)}“`;
       if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`${wer} ragt heraus`);
@@ -436,8 +438,6 @@ for (const [art, sizes] of [
             w.hostCommit();
           }, l.wer);
         await expect(page.locator(MELDUNG).filter({ hasText: text }).first()).toBeVisible({ timeout: 8000 });
-        // Beim Einblenden rutscht sie noch, rund 200 ms lang
-        await page.waitForTimeout(300);
         const funde = await meldungFunde(page);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/meldung-${name}-${s}.png` });
         expect.soft(funde, `${name} ${s}`).toEqual([]);
