@@ -1,0 +1,126 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "bunt",
+  "data": {
+    "game": "bunt",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Sonderkarten auf einen Blick",
+      "rows": [
+        {
+          "label": "⊘",
+          "text": "**Aussetzen** Die nächste Person setzt einmal aus."
+        },
+        {
+          "label": "⇄",
+          "text": "**Richtung drehen** Ab jetzt geht es andersherum. Zu zweit bist du gleich noch mal dran."
+        },
+        {
+          "label": "+2",
+          "text": "**Zwei ziehen** Die nächste Person zieht zwei Karten oder legt selbst eine Ziehkarte drauf. Dann wird es mehr."
+        },
+        {
+          "label": "?",
+          "text": "**Farbe wünschen** Passt auf fast alles. Du wünschst dir eine Farbe."
+        },
+        {
+          "label": "+4",
+          "text": "**Wünschen und vier ziehen** Du wünschst dir eine Farbe und die nächste Person zieht vier Karten."
+        },
+        {
+          "label": "!",
+          "text": "**Letzte Karte** Vor deiner letzten Karte rufst du. Vergessen kostet zwei Karten."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Werd deine Karten los, bevor es jemand anderes schafft. Du legst eine nach der anderen ab, immer passend zur obersten. Und wenn nur noch eine übrig ist, sag es laut!",
+          "Gespielt wird mit 108 Karten in vier Farben. Dabei sind 2 bis 8 Leute, an offenen Tischen höchstens 6."
+        ]
+      },
+      {
+        "title": "Aufbau",
+        "paragraphs": [
+          "Alle bekommen 7 Karten. Eine Zahl liegt offen auf der Ablage, der Rest ist der Stapel.",
+          "Wer anfängt, entscheidet der Zufall."
+        ]
+      },
+      {
+        "title": "Dein Zug",
+        "jump": "Zug",
+        "paragraphs": [
+          "Leg eine Karte mit derselben Farbe, derselben Zahl oder demselben Zeichen wie die oberste.",
+          "Kannst oder willst du nicht, zieh eine Karte. Passt sie, darfst du sofort legen oder behalten."
+        ]
+      },
+      {
+        "title": "Aussetzen, Richtung und Farbe",
+        "jump": "Zeichen",
+        "paragraphs": [
+          "Nach dem Aussetzen ist die nächste Person einmal nicht dran. Nach der Richtung geht es andersherum weiter. Zu zweit bist du nach beiden gleich noch mal dran.",
+          "Die Farbwahl passt auf alles, außer jemand muss gerade ziehen. Du wünschst dir eine Farbe, auch die alte ist erlaubt."
+        ]
+      },
+      {
+        "title": "Ziehkarten",
+        "jump": "+2",
+        "paragraphs": [
+          "Nach einer +2 zieht die nächste Person zwei Karten und setzt aus. Die +4 passt auf alles, dazu wünschst du dir eine Farbe.",
+          "Wer ziehen müsste, darf selbst eine Ziehkarte drauflegen. Dann wandert die Strafe weiter und wächst. Eine +2 passt dabei auf jede +2, auf eine +4 nur in der gewünschten Farbe."
+        ]
+      },
+      {
+        "title": "Letzte Karte",
+        "jump": "Rufen",
+        "paragraphs": [
+          "Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast. Danach bleiben dir noch 4 Sekunden.",
+          "Wer es vergisst, bekommt zwei Strafkarten."
+        ]
+      },
+      {
+        "title": "Ende und Wertung",
+        "jump": "Ende",
+        "paragraphs": [
+          "Wer keine Karte mehr hat, gewinnt die Runde sofort. War es eine Ziehkarte, zieht die nächste Person noch, bevor gezählt wird.",
+          "Bei allen anderen zählt, was auf der Hand bleibt. Zahlen kosten ihren Wert, Aussetzen, Richtung und +2 je 20 Punkte, Farbwahl und +4 je 50.",
+          "Wer gewinnt, bekommt die Krone 👑. Dahinter geht es nach Punkten, je weniger, desto besser. Wer die meisten hat, ist das Schlusslicht.",
+          "Bei gleich vielen Punkten ist besser dran, wer weniger Karten hat. Ist auch das gleich, teilen sie sich den Platz. Teilen sich mehrere den letzten Platz, gibt es kein Schlusslicht."
+        ]
+      },
+      {
+        "title": "Wenn der Stapel leer ist",
+        "paragraphs": [
+          "Die oberste Karte der Ablage bleibt liegen, der Rest wird neu gemischt.",
+          "Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert, wenn es zu lange dauert: zu zweit nach 100 Zügen für jeden, zu dritt nach 55, zu viert nach 40, sonst nach 35."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": [
+          "Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 20 Sekunden, fürs Aussuchen gibt es 10 dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. Gelegt wird nie für dich. Hast du keine Farbe gewählt, gilt die, von der du am meisten hast. Danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst."
+        ]
+      }
+    ]
+  }
+}
