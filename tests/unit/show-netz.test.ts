@@ -45,6 +45,7 @@ import '../../src/ui/romme/index';
 import { LIVE } from './helpers';
 import '../../src/ui/maumau/index';
 import '../../src/ui/gier/index';
+import '../../src/ui/bunt/index';
 import '../../src/ui/cabo/index';
 import { APP_VERSION } from '../../src/content/version';
 import { quitPlayer } from '../../src/game/flow';

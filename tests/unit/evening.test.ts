@@ -267,6 +267,7 @@ describe('W33 Letzte je Spiel', () => {
           expect(last).toEqual([st.reigns!.schocken!.lose]);
           break;
         case 'maumau':
+        case 'bunt':
         case 'glocke':
         case 'raus':
         case 'gier': {

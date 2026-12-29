@@ -9,6 +9,7 @@ import { nextIsMe } from '../../src/ui/helpers';
 import * as gier from './gier-tisch';
 import { rngF } from './helpers';
 import * as maumau from './maumau-tisch';
+import * as bunt from './bunt-tisch';
 import * as romme from './romme-tisch';
 
 afterEach(() => (App.me = ''));
@@ -102,8 +103,21 @@ describe('nextIsMe', () => {
     }
   });
 
-  it('Rommé und Mau-Mau: Wer erst später dazukam, spielt die Runde nicht mit', () => {
-    for (const st of [romme.tisch(3), maumau.tisch(3)]) {
+  it('Bunt: mit gedrehter Richtung andersherum, und wer aussetzt, wird übersprungen', () => {
+    const st = bunt.lage(['1s 26', '28 29', '36 37', '46 47']);
+    expect(at(st, 'p1', 0)).toBe(true);
+    bunt.bu(st).rev = true;
+    expect(at(st, 'p1', 0)).toBe(false);
+    expect(at(st, 'p3', 0)).toBe(true);
+    delete bunt.bu(st).rev;
+    bunt.leg(st, '1s');
+    expect(st.players[st.turn].id).toBe('p2');
+    expect(at(st, 'p3', st.turn)).toBe(true);
+    expect(at(st, 'p1', st.turn)).toBe(false);
+  });
+
+  it('Rommé, Mau-Mau und Bunt: Wer erst später dazukam, spielt die Runde nicht mit', () => {
+    for (const st of [romme.tisch(3), maumau.tisch(3), bunt.tisch(3)]) {
       addPlayer(st, 'neu', 'Neu');
       expect(at(st, 'neu', 2)).toBe(false);
       expect(at(st, 'h', 2)).toBe(true);

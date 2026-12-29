@@ -40,6 +40,7 @@ function tables(g: GameKind): Rules[] {
   if (g === 'schocken') out.push({ ...clone(base), sc: { ...base.sc, halves: 1 } });
   if (g === 'romme') out.push({ ...clone(base), ro: { ...base.ro, rounds: 3 } });
   if (g === 'maumau') out.push({ ...clone(base), mm: { ...base.mm, rounds: 5 } });
+  if (g === 'bunt') out.push({ ...clone(base), bu: { ...base.bu, rounds: 3 } });
   if (g === 'gier') out.push({ ...clone(base), gi: { ...base.gi, goal: 300 } });
   if (g === 'cabo')
     out.push({ ...clone(base), cb: { ...base.cb, target: CB_TARGETS.find((t) => t !== base.cb.target)! } });

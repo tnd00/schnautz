@@ -16,7 +16,7 @@ import { asReject, readReject, rejectAct, wireReject } from '../../src/net/proto
 import { keepsInvite } from '../../src/net/guest';
 import { viewFor } from '../../src/game/view';
 import { TABLE_ACT } from '../../src/ui/reject-show';
-import { codeImBau, PLAYABLE, REJECT_SAMPLES, rngF, glRace } from './helpers';
+import { PLAYABLE, REJECT_SAMPLES, rngF, glRace } from './helpers';
 
 /** Hanna schaut zu, Lena ist p1. */
 const NAMES: Readonly<Record<string, string>> = { h: 'Hanna', p1: 'Lena' };
@@ -80,13 +80,11 @@ describe('Codeliste', () => {
 
 describe('Katalog', () => {
   it('hat zu jedem Code eine Vorlage und keine übrigen', () => {
-    expect(Object.keys(REJECT_TEXT).sort()).toEqual(REJECT_CODES.filter((e) => !codeImBau(e)).sort());
+    expect(Object.keys(REJECT_TEXT).sort()).toEqual([...REJECT_CODES].sort());
   });
 
   it('zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste von 2.6 bleiben fest', () => {
-    const got = Object.fromEntries(
-      REJECT_CODES.filter((e) => !codeImBau(e)).map((e) => [e, rejectText(sample(e), ctxFor('h'))]),
-    );
+    const got = Object.fromEntries([...REJECT_CODES].map((e) => [e, rejectText(sample(e), ctxFor('h'))]));
     // Neuer Wortlaut: Schnappschuss mit `npx vitest run -u tests/unit/reject.test.ts` erneuern und Diff ansehen
     expect(got).toMatchSnapshot();
     for (const [e, text] of Object.entries(OLD_GUEST_TEXT)) expect(got[e], e).toBe(text);
@@ -618,13 +616,14 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
         phases.add(st.phase);
         for (const pid of [...st.players.map((p) => p.id), 'p-weg']) probe(pid);
         expect([...problems]).toEqual([]);
-        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak, Pasch und Klingelstreich ohne Rundenende,
+        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak, Pasch, Klingelstreich und Bunt ohne Rundenende,
         // Schocken zu acht spielt nur eine Hälfte)
         const kurz =
           game === 'durak' ||
           game === 'pasch' ||
           game === 'glocke' ||
           game === 'raus' ||
+          game === 'bunt' ||
           (game === 'schocken' && seats > 6);
         expect(phases.size).toBeGreaterThanOrEqual(kurz ? 3 : 4);
         // Und es wurde wirklich abgelehnt, auch mit Gründen des eigenen Spiels

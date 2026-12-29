@@ -481,7 +481,8 @@ describe('Stapel leer und Zeit um', () => {
 describe('R20: Um Coins muss legen, wer legen kann', () => {
   const coins = (...a: Parameters<typeof lage>): State => {
     const st = lage(...a);
-    st.rules.stake = 100;
+    // Einsatz gibt es nur an offenen Tischen, sonst nimmt ihn der nächste Zug wieder weg
+    Object.assign(st.rules, { open: true, stake: 100 });
     return st;
   };
 
@@ -529,7 +530,7 @@ describe('R20: Um Coins muss legen, wer legen kann', () => {
   });
 
   it('Die Uhr legt eine passende Karte wie die KI, sonst zieht sie und legt die gezogene, wenn sie passt', () => {
-    const st = coins(['12 19 w 26', '28 29', '36 37']);
+    const st = coins(['12 19 w 26', '28 29 22', '36 37 38']);
     auto(st);
     expect(arten(st)).toEqual(['buplay']);
     expect(eintrag(st, 'buplay')).toMatchObject({ c: 'u19:0', auto: true });

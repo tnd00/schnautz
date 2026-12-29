@@ -83,7 +83,7 @@ const merk = (st: State, ab: number): number => {
 type Wahl = (st: State, id: string) => BuAction | 'auto';
 function partie(n: number, R: Partial<BuRules>, seed: number, wahl: Wahl, zug = act, stake = 0): State {
   const st = tisch(n, R, seed);
-  st.rules.stake = stake;
+  if (stake) Object.assign(st.rules, { open: true, stake });
   const rng = rngF(seed + 1000);
   let ab = 0;
   for (let i = 0; st.phase !== 'over'; i++) {
@@ -233,7 +233,7 @@ describe('Simulation', () => {
     console.log(JSON.stringify(kam));
     for (const k of [
       ...['bumix', 'buforgot', 'buruf', 'busit', 'buwish', 'buwish auto', 'buswap', 'buswap auto', 'bugive'],
-      ...['bustop brake', 'kette ab 8', 'letzte zieht'],
+      ...['bustop brake', 'kette ab 8', 'letzte zieht', 'buplay auto'],
     ])
       expect(kam[k] ?? 0, `${k} kam nie vor`).toBeGreaterThan(0);
   });

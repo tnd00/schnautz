@@ -36,8 +36,8 @@ describe('Einstiegsstück', () => {
 
   it('lädt nachgeladene Spiele nur über src/ui/game-ui.ts, nichts aus ihnen steht statisch im Einstieg', () => {
     // Dateien eines nachgeladenen Spiels dürfen sich gegenseitig importieren, alle anderen nur per import()
-    const own = (f: string) => /(?:^|\/)(?:pasch|schocken|romme|maumau|gier|raus)(?:[./-]|$)/.test(f);
-    const hits = staticImports(/(?:^|\/)(?:pasch|schocken|romme|maumau|gier|raus)(?:[./-]|$)/).filter(
+    const own = (f: string) => /(?:^|\/)(?:pasch|schocken|romme|maumau|gier|raus|bunt)(?:[./-]|$)/.test(f);
+    const hits = staticImports(/(?:^|\/)(?:pasch|schocken|romme|maumau|gier|raus|bunt)(?:[./-]|$)/).filter(
       (h) => !own(h.split(':')[0]!),
     );
     expect(hits).toEqual([]);

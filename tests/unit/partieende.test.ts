@@ -25,6 +25,7 @@ import { durak } from '../../src/native/tisch/durak';
 import { gier } from '../../src/native/tisch/gier';
 import { glocke } from '../../src/native/tisch/glocke';
 import { maumau } from '../../src/native/tisch/maumau';
+import { bunt } from '../../src/native/tisch/bunt';
 import { pasch } from '../../src/native/tisch/pasch';
 import { raus } from '../../src/native/tisch/raus';
 import { romme } from '../../src/native/tisch/romme';
@@ -39,6 +40,7 @@ import { playOut, PLAYABLE, rngF } from './helpers';
 import '../../src/ui/cabo/index';
 import '../../src/ui/durak/index';
 import '../../src/ui/gier/index';
+import '../../src/ui/bunt/index';
 import '../../src/ui/glocke/index';
 import '../../src/ui/raus/index';
 import '../../src/ui/maumau/index';
@@ -46,10 +48,10 @@ import '../../src/ui/pasch/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/schocken/index';
 
-const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, raus, romme, schnautz, schocken, shithead };
+const SPIEL = { bunt, cabo, durak, gier, glocke, maumau, pasch, raus, romme, schnautz, schocken, shithead };
 const VERLIERER: readonly GameKind[] = ['durak', 'shithead', 'schocken'];
 /** Hier hat der Letzte einen Titel, er steht klein unter dem Sieger */
-const MIT_LETZTEM: readonly GameKind[] = ['gier', 'glocke', 'maumau', 'romme'];
+const MIT_LETZTEM: readonly GameKind[] = ['bunt', 'gier', 'glocke', 'maumau', 'romme'];
 
 /** Ganze Partie, dazu der Stand direkt vor dem letzten Zug */
 function partie(game: GameKind, seed: number, leute: number): { st: State; prev: State } {

@@ -31,6 +31,7 @@ import { glPlan } from '../../src/ui/glocke/ceremony';
 import { raPlan } from '../../src/ui/raus/ceremony';
 import { roPlan } from '../../src/ui/romme/ceremony';
 import { mmPlan } from '../../src/ui/maumau/ceremony';
+import { buPlan } from '../../src/ui/bunt/ceremony';
 import { scPlan } from '../../src/ui/schocken/ceremony';
 
 // Das Drehbuch von Pasch steht in src/ui/pasch/ceremony.ts, das Stück trägt es beim Laden ein
@@ -78,6 +79,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       schocken: 'shame',
       romme: 'crown',
       maumau: 'crown',
+      bunt: 'crown',
       gier: 'crown',
       glocke: 'crown',
       raus: 'crown',
@@ -97,6 +99,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('schocken')).toEqual(['🎩', 'scend', null, 'jwin_sc', 'Deckelkopf']);
     expect(look('romme')).toEqual(['👑', 'roend', 'roscore', 'jwin_rm', 'Sieger']);
     expect(look('maumau')).toEqual(['👑', 'mmend', 'mmscore', 'jwin_mm', 'Sieger']);
+    expect(look('bunt')).toEqual(['👑', 'buend', 'buscore', 'jwin_rm', 'Sieger']);
     expect(look('gier')).toEqual(['👑', 'giend', 'giscore', 'jwin_gi', 'Sieger']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
@@ -135,6 +138,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       schocken: 'scLoserAgain',
       romme: undefined,
       maumau: undefined,
+      bunt: undefined,
       gier: undefined,
       glocke: undefined,
       raus: undefined,
@@ -202,6 +206,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
         schocken: scPlan.leadMs,
         romme: roPlan.leadMs,
         maumau: mmPlan.leadMs,
+        bunt: buPlan.leadMs,
         gier: giPlan.leadMs,
         glocke: glPlan.leadMs,
         raus: raPlan.leadMs,

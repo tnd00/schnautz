@@ -22,6 +22,7 @@ import { SZK } from '../../src/ui/render/schnautz';
 import '../../src/ui/cabo/index';
 import '../../src/ui/cabo/kino';
 import '../../src/ui/gier/index';
+import '../../src/ui/bunt/index';
 import '../../src/ui/maumau/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/schnautz/kino';
@@ -29,6 +30,7 @@ import '../../src/ui/schocken/index';
 import { PLAYABLE, rngF } from './helpers';
 import * as gier from './gier-tisch';
 import * as maumau from './maumau-tisch';
+import * as bunt from './bunt-tisch';
 import * as romme from './romme-tisch';
 
 vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
@@ -137,6 +139,10 @@ const FAELLE: Record<string, { lage(): State; zug(st: State): void }> = {
   maumau: {
     lage: () => maumau.lage(['HK', 'C10 S7', 'D8 SA'], { pile: 'H9', r: 1 }, { rounds: 3 }),
     zug: (st) => maumau.leg(st, 'HK'),
+  },
+  bunt: {
+    lage: () => bunt.lage(['17', '28 29', '36 37'], { r: 1, ruf: ['h'] }, { rounds: 3 }),
+    zug: (st) => bunt.leg(st, '17'),
   },
   gier: {
     lage: () => {
