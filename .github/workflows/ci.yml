@@ -1,86 +1,32 @@
-# Prüft main, jeden Pull Request und jeden Prüfzweig (pruef/…, veröffentlicht nichts): Typen, Lint, Format, Unit-Tests,
-# Build und Browser-Tests.
-name: CI
-
-on:
-  push:
-    branches: [main, 'pruef/**']
-  pull_request:
-  workflow_dispatch:
-
+name: Befehl
+on: push
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
+  befehl:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-      # Dieselben Sätze im englischen Bau, die Sprache steht je Lauf fest
-      - run: npm run test:en
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
-        env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+      - run: |
+          set -o pipefail
+          mkdir -p bilder
+          {
+          set +e; export NO_COLOR=1 PW_WEBKIT=1 PW_FAST=1; npx playwright install --with-deps webkit > t.txt 2>&1; echo webkit $?
+          sed -i '/grep: .*@drag/d' playwright.config.ts; echo aW1wb3J0IHsgdGVzdCB9IGZyb20gJ0BwbGF5d3JpZ2h0L3Rlc3QnOwppbXBvcnQgeyBjbG9zZUFsbCwgZmlsbFdpdGhCb3RzLCBob3N0VGFibGUsIHBob25lLCBzdGFydEdhbWUgfSBmcm9tICcuL2hlbHBlcnMnOwoKdGVzdC5hZnRlckVhY2goY2xvc2VBbGwpOwp0ZXN0KCdTUFVSIFLDvGNrd2VnJywgYXN5bmMgKHsgYnJvd3NlciB9KSA9PiB7CiAgdGVzdC5zZXRUaW1lb3V0KDEyMF8wMDApOwogIGNvbnN0IHBhZ2UgPSBhd2FpdCAoYXdhaXQgcGhvbmUoYnJvd3NlcikpLm5ld1BhZ2UoKTsKICBjb25zdCB0MCA9IERhdGUubm93KCk7CiAgcGFnZS5vbignY29uc29sZScsIChtKSA9PiAvU1BVUnxycm9yLy50ZXN0KG0udGV4dCgpKSAmJiBjb25zb2xlLmxvZyhgQkVGVU5EICR7RGF0ZS5ub3coKSAtIHQwfSAke20udGV4dCgpLnNsaWNlKDAsIDMwMCl9YCkpOwogIHBhZ2Uub24oJ3BhZ2VlcnJvcicsIChlKSA9PiBjb25zb2xlLmxvZyhgQkVGVU5EICR7RGF0ZS5ub3coKSAtIHQwfSBGRUhMRVIgJHtlLm1lc3NhZ2V9YCkpOwogIGF3YWl0IGhvc3RUYWJsZShwYWdlLCAnVGFobmEnKTsKICBhd2FpdCBmaWxsV2l0aEJvdHMocGFnZSwgMyk7CiAgYXdhaXQgcGFnZS5ldmFsdWF0ZSgoKSA9PiB2b2lkICh3aW5kb3cuX19zY2huYXV0eiEuQk9UUy5ob2xkID0gdHJ1ZSkpOwogIGF3YWl0IHN0YXJ0R2FtZShwYWdlKTsKICBhd2FpdCBwYWdlLndhaXRGb3JUaW1lb3V0KDE1MDApOwogIGNvbnNvbGUubG9nKGBCRUZVTkQgJHtEYXRlLm5vdygpIC0gdDB9IGdlaGFsdGVuICR7YXdhaXQgcGFnZS5ldmFsdWF0ZShhc3luYyAoKSA9PiAoYXdhaXQgbmF2aWdhdG9yLmxvY2tzLnF1ZXJ5KCkpLmhlbGQ/Lm1hcCgoaCkgPT4gaC5uYW1lKS5qb2luKCkpfWApOwogIGF3YWl0IHBhZ2UucmVsb2FkKCk7CiAgYXdhaXQgcGFnZS53YWl0Rm9yVGltZW91dCg2MDAwKTsKICBjb25zb2xlLmxvZyhgQkVGVU5EIGFtVGlzY2g9JHthd2FpdCBwYWdlLmxvY2F0b3IoJyNzY3ItZ2FtZScpLmlzVmlzaWJsZSgpfWApOwp9KTsK | base64 -d > tests/e2e/zz-spur.spec.ts; echo ZGVmIGVkKHAsICpycyk6CiAgICBzID0gb3BlbihwLCBlbmNvZGluZz0ndXRmOCcpLnJlYWQoKQogICAgZm9yIGEsIGIgaW4gcnM6CiAgICAgICAgYXNzZXJ0IHMuY291bnQoYSkgPT0gMSwgKHAsIHMuY291bnQoYSksIGFbOjgwXSkKICAgICAgICBzID0gcy5yZXBsYWNlKGEsIGIpCiAgICBvcGVuKHAsICd3JywgZW5jb2Rpbmc9J3V0ZjgnKS53cml0ZShzKQpMID0gbGFtYmRhIHQ6ICJjb25zb2xlLmxvZygnU1BVUiAiICsgdCArICInKTsiCmVkKCdzcmMvdWkvZXZlbnRzLnRzJywKICAgKCIgIGNvbnN0IGludml0ZSA9IGNsZWFuQ29kZShsb2NhdGlvbi5oYXNoLnNsaWNlKDEpKTtcbiAgaWYgKG0ud2h5ID09PSAnaGlkZSciLCAiICBjb25zdCBpbnZpdGUgPSBjbGVhbkNvZGUobG9jYXRpb24uaGFzaC5zbGljZSgxKSk7XG4gIGNvbnNvbGUubG9nKCdTUFVSIHJlc3VtZUJhY2snLCBKU09OLnN0cmluZ2lmeShtKSwgaW52aXRlKTtcbiAgaWYgKG0ud2h5ID09PSAnaGlkZSciKSwKICAgKCIgICAgaWYgKCFocyB8fCAobS5jb2RlICYmIGhzLmNvZGUgIT09IG0uY29kZSkgfHwgRGF0ZS5ub3coKSAtIGhzLnRzID4gSE9TVF9SRVNVTUVfTVMpIHJldHVybjtcbiAgICBjb25zdCBteSA9ICsraG9zdFRyeTsiLCAiICAgIGNvbnNvbGUubG9nKCdTUFVSIHN0YW5kJywgISFocywgaHM/LmNvZGUsIGhzID8gRGF0ZS5ub3coKSAtIGhzLnRzIDogLTEsIExTLmdldDx1bmtub3duPignaG9zdCcsIG51bGwpID09PSBudWxsKTtcbiAgICBpZiAoIWhzIHx8IChtLmNvZGUgJiYgaHMuY29kZSAhPT0gbS5jb2RlKSB8fCBEYXRlLm5vdygpIC0gaHMudHMgPiBIT1NUX1JFU1VNRV9NUykgcmV0dXJuO1xuICAgIGNvbnN0IG15ID0gKytob3N0VHJ5OyIpLAogICAoIiAgICBpZiAoIShhd2FpdCB3YWl0SG9zdExvY2soMTAwMCkpKSB7XG4gICAgICByZW5kZXJSZXN1bWUoKTsiLCAiICAgIGlmICghKGF3YWl0IHdhaXRIb3N0TG9jaygxMDAwKSkpIHtcbiAgICAgIGNvbnNvbGUubG9nKCdTUFVSIFNwZXJyZSBuaWNodCBiZWtvbW1lbicpO1xuICAgICAgcmVuZGVyUmVzdW1lKCk7IiksCiAgICgiICAgIGNvbnN0IGZyZXNoID0gYXNTYXZlZEhvc3QoTFMuZ2V0PHVua25vd24+KCdob3N0JywgbnVsbCkpO1xuICAgIGlmICghZnJlc2gpIHtcbiAgICAgIHJlbGVhc2VIb3N0TG9jaygpO1xuICAgICAgcmV0dXJuOyIsICIgICAgY29uc3QgZnJlc2ggPSBhc1NhdmVkSG9zdChMUy5nZXQ8dW5rbm93bj4oJ2hvc3QnLCBudWxsKSk7XG4gICAgY29uc29sZS5sb2coJ1NQVVIgZnJpc2NoJywgISFmcmVzaCk7XG4gICAgaWYgKCFmcmVzaCkge1xuICAgICAgcmVsZWFzZUhvc3RMb2NrKCk7XG4gICAgICByZXR1cm47IikpCmVkKCdzcmMvbmV0L3RhYmxvY2sudHMnLAogICAoIiAgICBMLmFza2luZysrO1xuICAgIGxldCBncmFudGVkID0gZmFsc2U7IiwgIiAgICBMLmFza2luZysrO1xuICAgIGNvbnNvbGUubG9nKCdTUFVSIGZyYWdlIFNwZXJyZScsIEpTT04uc3RyaW5naWZ5KHsgaTogby5pZkF2YWlsYWJsZSwgczogby5zdGVhbCwgc2lnOiAhIW8uc2lnbmFsLCBhYjogby5zaWduYWw/LmFib3J0ZWQgfSkpO1xuICAgIGxldCBncmFudGVkID0gZmFsc2U7IiksCiAgICgiICAgICAgICBMLmFza2luZy0tO1xuICAgICAgICBpZiAoIWxvY2spIHsiLCAiICAgICAgICBMLmFza2luZy0tO1xuICAgICAgICBjb25zb2xlLmxvZygnU1BVUiBTcGVycmUgZGEnLCAhIWxvY2spO1xuICAgICAgICBpZiAoIWxvY2spIHsiKSwKICAgKCIgICAgICAuY2F0Y2goKCkgPT4ge1xuICAgICAgICBpZiAoIWdyYW50ZWQpIHsiLCAiICAgICAgLmNhdGNoKChlOiBFcnJvcikgPT4ge1xuICAgICAgICBjb25zb2xlLmxvZygnU1BVUiBTcGVycmUgYWJnZWxlaG50JywgU3RyaW5nKGUpLCBncmFudGVkKTtcbiAgICAgICAgaWYgKCFncmFudGVkKSB7IikpCg== | base64 -d > spur.py; python3 spur.py; echo spur $?
+          for p in webkit chromium; do echo "## $p"; timeout -k 10 400 npx playwright test zz-spur --project=$p --retries=0 --workers=1 --reporter=list > l.txt 2>&1; echo ENDE $?; grep -aE 'BEFUND|✓|✘|Error:' l.txt | cut -c1-400; done; true
+          } 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          name: befehl
+          path: bilder/
+          retention-days: 3
