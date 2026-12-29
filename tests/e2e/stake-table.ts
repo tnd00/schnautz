@@ -153,7 +153,7 @@ export const results = async (p: Page): Promise<Result[]> =>
 export const lastMatch = async (p: Page) =>
   (await msgs(p))
     .filter((m) => m.e === 'state' || m.e === 'ready')
-    .map((m) => (m.state as { match?: { table: string; n: number; own?: boolean } }).match)
+    .map((m) => (m.state as { match?: { table: string; n: number; own?: boolean; stakers?: number } }).match)
     .filter((x) => !!x)
     .at(-1);
 export const frameSend = (p: Page, cmd: unknown) =>
@@ -212,9 +212,12 @@ export async function stakeTable(browser: Browser, query = '', ohne: string[] = 
   await expect.poll(async () => accOf(await mustView(guest), hid)).toBe(H_ACC);
   expect(accOf(await mustView(guest), gid)).toBe(G_ACC);
   for (const p of [host, guest]) await expect.poll(() => lastMatch(p)).toBeTruthy();
-  // Beide haben selbst zugesagt (W100), nur dann setzt die App. `result` trägt das Feld nicht
-  const { own, ...match } = (await lastMatch(host))!;
-  expect(own).toBe(true);
+  // Q36: Wie viele gesetzt haben, nennt nur der Gastgeber und erst, wenn alle Einsätze da sind
+  const paid = ohne.length ? undefined : 2;
+  await expect.poll(async () => (await lastMatch(host))?.stakers).toBe(paid);
+  // Beide haben selbst zugesagt (W100), nur dann setzt die App. `result` trägt beide Felder nicht
+  const { own, stakers, ...match } = (await lastMatch(host))!;
+  expect({ own, stakers }).toEqual({ own: true, stakers: paid });
   expect(await lastMatch(guest)).toEqual({ ...match, own });
   expect(match.n).toBeGreaterThan(0);
   expect(await results(host)).toEqual([]);
