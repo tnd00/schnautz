@@ -11,7 +11,6 @@ import { addLog, addPlayer, newState, sanitizeRules } from '../../src/game/state
 import { finishRound } from '../../src/game/schnautz';
 import type { Card, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { LS } from '../../src/ui/storage';
 import { ffwdInLog } from '../../src/net/pace';
 import { type J, sheetWaitMs } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
@@ -247,10 +246,6 @@ it('kein Spiel mit Runden fehlt hier', () => {
 // Die Stücke der App laden sonst erst mit der ersten Szene, und dann steht die Uhr des Tests schon still
 beforeAll(async () => {
   for (const g of MIT_RUNDEN) await import(`../../src/native/tisch/${g}.ts`);
-  // Bunt bietet noch keine Version an (`since`), wie im Dev-Menü „Spiele im Bau zeigen“
-  const echt = LS.get.bind(LS);
-  vi.spyOn(LS, 'get').mockImplementation(((k: string, d: unknown) =>
-    k === 'allgames' ? true : echt(k, d as never)) as never);
 });
 beforeEach(() => {
   const ann = element();

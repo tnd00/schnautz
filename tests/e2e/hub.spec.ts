@@ -25,6 +25,7 @@ test('Alle Spiele dieser Version sind ohne Dev-Schalter zu sehen', async ({ brow
     'maumau',
     'gier',
     'glocke',
+    'bunt',
     'pasch',
     'schocken',
     'raus',
