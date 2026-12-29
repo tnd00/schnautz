@@ -8,6 +8,20 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.45.0',
+    date: '2026-12-29',
+    title: 'The AI steps in',
+    groups: [
+      {
+        h: 'At the table',
+        items: [
+          'When someone is offline and turns are timed, the table now says that the AI is about to play. It used to say the game is waiting, which was only true without a turn timer.',
+          'When someone challenges you to a rematch after your win, your button still says “New game”. Tap it and you accept.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.44.0',
     date: '2026-12-29',
     title: 'Show your colors',

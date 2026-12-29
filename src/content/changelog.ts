@@ -10,6 +10,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.45.0',
+    date: '2026-12-29',
+    title: 'Die KI springt ein',
+    groups: [
+      {
+        h: 'Am Tisch',
+        items: [
+          'Ist jemand offline und die Zugzeit läuft, steht jetzt da, dass gleich die KI spielt. Bisher hieß es immer, dass das Spiel wartet. Das stimmt nur ohne Zugzeit.',
+          'Fordert dich nach deinem Sieg jemand zur Revanche, heißt dein Knopf weiter „Neue Partie“. Mit einem Tipp darauf nimmst du an.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.44.0',
     date: '2026-12-29',
     title: 'Bekenne Farbe',
