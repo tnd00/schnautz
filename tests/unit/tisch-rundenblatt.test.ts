@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
 import { scShowMs } from '../../src/game/clock';
-import { GAMES } from '../../src/game/games';
 import { addLog, addPlayer, newState, sanitizeRules } from '../../src/game/state';
 import { finishRound } from '../../src/game/schnautz';
 import type { Card, State } from '../../src/game/types';
@@ -27,7 +26,7 @@ import '../../src/ui/maumau/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/schnautz/kino';
 import '../../src/ui/schocken/index';
-import { rngF } from './helpers';
+import { PLAYABLE, rngF } from './helpers';
 import * as gier from './gier-tisch';
 import * as maumau from './maumau-tisch';
 import * as romme from './romme-tisch';
@@ -230,7 +229,7 @@ function gezeigtBis(): number {
 const blatt = () => scenes().find((s) => s.ergebnis);
 
 /** Jedes Spiel, dessen Kern zwischen zwei Runden anhält. Ein neues ohne Fall hier macht den Test rot */
-const MIT_RUNDEN = GAMES.filter((g) =>
+const MIT_RUNDEN = PLAYABLE.filter((g) =>
   /phase = 'end'/.test(readFileSync(new URL(`../../src/game/${g}.ts`, import.meta.url), 'utf8')),
 );
 it('kein Spiel mit Runden fehlt hier', () => {

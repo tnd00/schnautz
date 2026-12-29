@@ -226,7 +226,7 @@ it('neues Spiel, während das Stück des alten noch lädt: Es läuft das Stück 
   expect(quellen.map((q) => Math.round(q.loopEnd - q.loopStart))).toEqual([60]);
 });
 
-/** Länge der Schleife in Sekunden, daran ist das Stück zu erkennen. Klingelstreich leiht es von Schnautz */
+/** Länge der Schleife in Sekunden, daran ist das Stück zu erkennen. Klingelstreich leiht es von Schnautz, Bunt von Mau-Mau */
 const LANG: Record<GameKind, number> = {
   schnautz: 77,
   shithead: 77,
@@ -236,6 +236,7 @@ const LANG: Record<GameKind, number> = {
   schocken: 55,
   romme: 59,
   maumau: 56,
+  bunt: 56,
   gier: 34,
   glocke: 77,
   raus: 36,

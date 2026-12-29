@@ -10,7 +10,8 @@
  * (`halt`), bis der Gastgeber startet oder neu dreht. Nur das Rad selbst hält nach seiner Zeit an.
  */
 import { logAbort, setGame, startLobby, unready } from './actions';
-import { detachEvening, joinEvening, newEvening, rowOf, SHOW_OF, trimEvening } from './evening';
+import type { BuRules } from './bunt-typen';
+import { asBuRules, detachEvening, joinEvening, newEvening, rowOf, SHOW_OF, trimEvening } from './evening';
 import { toLobby } from './flow';
 import { GAMES } from './games';
 import { registerShow, type ShowLogic } from './lazy-games';
@@ -55,6 +56,8 @@ const WEGE = [
   'romme.anlegen',
   'maumau.ladung',
   'maumau.bube',
+  'bunt.kette',
+  'bunt.vier',
   'gier.sieben',
   'gier.nachschlag',
   'glocke.fix',
@@ -133,12 +136,16 @@ export function wheelOf(t: Table, no?: GameKind): [GameKind, number][] {
   return (neu.length ? neu : pool).map((g) => [g, 1 + votes.filter((x) => x === g).length]);
 }
 
-/** Schalter der kurzen Fassung („Vier Runden“, „Kurze Partie“), liefert den alten Stand. Andere Spiele haben keine */
-function kurz(st: State, g: GameKind | undefined, on: boolean): boolean | undefined {
-  const { cb, pa } = st.rules;
-  let old: boolean | undefined;
-  if (g === 'cabo') [old, cb.rounds] = [cb.rounds, on];
-  if (g === 'pasch') [old, pa.short] = [pa.short, on];
+/**
+ * Kurze Fassung an (`true`) oder zurück auf `to`, liefert den alten Stand. Spicker und Pasch haben dafür einen Schalter,
+ * Bunt spielt mit der Vorgabe (seine fünf Handkarten gibt der Kern). Andere Spiele haben keine
+ */
+function kurz(st: State, g: GameKind | undefined, to: boolean | BuRules): Show['keep'] {
+  const { bu, cb, pa } = st.rules;
+  let old: Show['keep'];
+  if (g === 'cabo') [old, cb.rounds] = [cb.rounds, to === true];
+  if (g === 'pasch') [old, pa.short] = [pa.short, to === true];
+  if (g === 'bunt') [old, st.rules.bu] = [bu, asBuRules(to)];
   return old;
 }
 

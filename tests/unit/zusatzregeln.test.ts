@@ -28,7 +28,7 @@ import { addPlayer, migrate, newState, sanitizeRules } from '../../src/game/stat
 import type { Action, GameKind, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
-import { rngF } from './helpers';
+import { imBau, rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
 registerBot('cabo', botCabo);
@@ -56,6 +56,7 @@ const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   schocken: ['sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'sc.halves=1', 'sc.halves=2'],
   romme: ['ro.first40', 'ro.klopfen', 'ro.late', 'ro.around', 'ro.pure', 'ro.rounds=3', 'ro.rounds=5'],
   maumau: ['mm.jack', 'mm.ace', 'mm.nine', 'mm.eight', 'mm.noplay', 'mm.noend', 'mm.rounds=1', 'mm.rounds=5'],
+  bunt: ['bu.swap', 'bu.draw', 'bu.rounds=3'],
   gier: ['gi.plain', 'gi.goal=100', 'gi.goal=300'],
   glocke: ['gl.hauls=5', 'gl.hauls=15'],
   raus: ['ra.zwang', 'ra.haus', 'ra.tor', 'ra.sechs', 'ra.figs=2', 'ra.figs=4'],
@@ -68,6 +69,7 @@ const SUB = {
   schocken: 'sc',
   romme: 'ro',
   maumau: 'mm',
+  bunt: 'bu',
   gier: 'gi',
   glocke: 'gl',
   raus: 'ra',
@@ -92,46 +94,49 @@ describe('Zusatzregeln', () => {
   beforeEach(() => void vi.useFakeTimers({ now: 1_700_000_000_000 }));
   afterEach(() => void vi.useRealTimers());
 
-  it.each(GAMES)('%s: jede Partie mit gemischten Regeln endet, Gäste nehmen jede Ansicht an', (game) => {
-    for (let seed = 1; seed <= 60; seed++) {
-      const rng = rngF(seed);
-      const wahl = rngF(seed + 5000);
-      const st: State = newState('h', 'Hanna');
-      expect(act(st, 'h', { type: 'game', game }, rng)).toBeNull();
-      const rules = { turnSecs: 0, seats: 8, ...gemischt(game, wahl) };
-      expect(act(st, 'h', { type: 'rules', rules }, rng)).toBeNull();
-      for (let i = 1; i < Math.min(MAX_SEATS[game], 2 + (seed % 7)); i++)
-        expect(addPlayer(st, `p${i}`, `Gast ${i}`)).toBeNull();
-      expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
-      const wo = `${game} ${seed} ${st.players.length} Leute ${ruleTags(st.rules, game).join(' ')}`;
-      let step = 0;
-      for (; st.phase !== 'over' && step < 6000; step++) {
-        if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
-        if (st.dk?.end) {
-          // Eigener Schritt: Damit kann die Partie zu Ende sein
-          act(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
-          continue;
-        }
-        let moved = false;
-        if (st.phase !== 'play' || wahl() > 0.1)
-          for (const p of st.players) {
-            const a = botDecide(viewFor(st, p.id), rng, 'normal');
-            if (!a) continue;
-            const err = act(st, p.id, a, rng);
-            expect(err, `${wo}: KI ${JSON.stringify(a)}`).toBeNull();
-            moved = true;
-            if (a.type !== 'ready') break;
+  it.each(GAMES.filter((g) => !imBau(g)))(
+    '%s: jede Partie mit gemischten Regeln endet, Gäste nehmen jede Ansicht an',
+    (game) => {
+      for (let seed = 1; seed <= 60; seed++) {
+        const rng = rngF(seed);
+        const wahl = rngF(seed + 5000);
+        const st: State = newState('h', 'Hanna');
+        expect(act(st, 'h', { type: 'game', game }, rng)).toBeNull();
+        const rules = { turnSecs: 0, seats: 8, ...gemischt(game, wahl) };
+        expect(act(st, 'h', { type: 'rules', rules }, rng)).toBeNull();
+        for (let i = 1; i < Math.min(MAX_SEATS[game], 2 + (seed % 7)); i++)
+          expect(addPlayer(st, `p${i}`, `Gast ${i}`)).toBeNull();
+        expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+        const wo = `${game} ${seed} ${st.players.length} Leute ${ruleTags(st.rules, game).join(' ')}`;
+        let step = 0;
+        for (; st.phase !== 'over' && step < 6000; step++) {
+          if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+          if (st.dk?.end) {
+            // Eigener Schritt: Damit kann die Partie zu Ende sein
+            act(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
+            continue;
           }
-        if (!moved) fallbackMove(st, st.players[st.turn]?.id ?? 'h', rng);
-        vi.advanceTimersByTime(1500);
-        if (step % 7) continue;
-        const me = st.players[step % st.players.length]!.id;
-        expect(sanitizeView(JSON.parse(JSON.stringify(viewFor(st, me)))), `${wo}: Ansicht`).toBeTruthy();
-        expect(sanitizeState(JSON.parse(JSON.stringify(st))), `${wo}: Stand`).toBeTruthy();
+          let moved = false;
+          if (st.phase !== 'play' || wahl() > 0.1)
+            for (const p of st.players) {
+              const a = botDecide(viewFor(st, p.id), rng, 'normal');
+              if (!a) continue;
+              const err = act(st, p.id, a, rng);
+              expect(err, `${wo}: KI ${JSON.stringify(a)}`).toBeNull();
+              moved = true;
+              if (a.type !== 'ready') break;
+            }
+          if (!moved) fallbackMove(st, st.players[st.turn]?.id ?? 'h', rng);
+          vi.advanceTimersByTime(1500);
+          if (step % 7) continue;
+          const me = st.players[step % st.players.length]!.id;
+          expect(sanitizeView(JSON.parse(JSON.stringify(viewFor(st, me)))), `${wo}: Ansicht`).toBeTruthy();
+          expect(sanitizeState(JSON.parse(JSON.stringify(st))), `${wo}: Stand`).toBeTruthy();
+        }
+        expect(st.phase, wo).toBe('over');
       }
-      expect(st.phase, wo).toBe('over');
-    }
-  });
+    },
+  );
 
   it('jeder Schlüssel passt ins Verzeichnis: höchstens 24 Zeichen, keiner doppelt, keiner fällt still weg', () => {
     for (const game of GAMES) {

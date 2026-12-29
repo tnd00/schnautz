@@ -105,6 +105,13 @@ const ANY: Record<string, string[]> = {
   mmwish: ['s'],
   mmmau: [],
   mmlate: ['p'],
+  buplay: ['card'],
+  budraw: [],
+  bukeep: [],
+  buwish: ['f'],
+  buswap: ['p'],
+  buruf: [],
+  bulate: ['p'],
   gidraw: ['t'],
   gistop: ['t'],
   gipick: ['to', 't'],
@@ -127,6 +134,7 @@ const OWN: Record<GameKind, RegExp> = {
   gier: /^gi/,
   glocke: /^gl/,
   raus: /^ra/,
+  bunt: /^bu/,
 };
 const GOOD: Record<string, unknown[]> = {
   from: ['hand', 'up', 'deck', 'pile', 'down'],

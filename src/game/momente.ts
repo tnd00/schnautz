@@ -25,6 +25,10 @@ const FUTSCH = 'futsch-';
 const GL_FIX_MS = 700;
 /** Rausschmiss: „Vor der Haustür“ heißt, so viele Schritte oder weniger fehlten noch bis ins Ziel */
 const RA_TUER = 6;
+/** Bunt: So viele Karten zieht jemand auf eine eigene Ziehkarte, und so voll war die Hand vor dem Sieg */
+const BU_KETTE = 8;
+const BU_VOLL = 15;
+const VOLL = 'voll-';
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';
 
@@ -195,6 +199,29 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       if (!own) return;
       if (e.jack) plus(M, own, 'bube');
       if (!m[ZOG + own] && !m[KI + own]) plus(M, own, 'trocken');
+      return;
+    // Bunt: `lead` hat die letzte Ziehkarte selbst gelegt, `pen` ist die Ziehpflicht danach. Mit Händetausch wäre eine
+    // volle Hand geschenkt, dann zählt `umgedreht` nicht
+    case 'budeal':
+      for (const k of Object.keys(m)) delete m[k];
+      return;
+    case 'buplay':
+      if (!e.pen) return;
+      m.lead = own ?? '';
+      m.pen = String(e.pen);
+      return;
+    case 'budraw':
+    case 'buforgot':
+      if ('must' in e && e.must) {
+        if (m.lead && Number(m.pen) >= BU_KETTE) plus(M, m.lead, 'kette');
+        delete m.lead;
+      }
+      if (!st.rules.bu.swap && (st.bu?.P[e.p]?.length ?? 0) >= BU_VOLL) m[VOLL + e.p] = '1';
+      return;
+    case 'buout':
+      if (!own) return;
+      if (e.four) plus(M, own, 'vier');
+      if (m[VOLL + own]) plus(M, own, 'umgedreht');
       return;
     // Gier: Karten beim Austeilen hat niemand genommen, sonst zählt jede fremde Entscheidung als KI (`sauber`)
     case 'giround':

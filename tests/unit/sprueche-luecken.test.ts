@@ -104,7 +104,7 @@ function partie(game: GameKind, seed: number): void {
       if (v.sh) versuch(() => betEffect(c, { n: v.n + 1, k: 'shbet', p: ids.find((x) => x !== id)!, on: id } as never));
       if (v.phase === 'end' || v.phase === 'over')
         for (const x of [v, oft(v)]) {
-          versuch(() => SCENE[game].build((App.view = x)));
+          versuch(() => SCENE[game as keyof typeof SCENE].build((App.view = x)));
           const look = planOf(game);
           for (const e of look.kind === 'none' ? [] : fresh.filter((y) => y.k === look.endKind))
             versuch(() => message(x, e as Parameters<typeof message>[1], look as Stage));

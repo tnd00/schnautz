@@ -125,8 +125,8 @@ export type BuAction =
 
 export type BuLog =
   | { k: 'budeal'; r: number; start: string; top: Card }
-  /** `pen` Ziehpflicht danach, `rev` hat gedreht, `last` war die letzte Karte */
-  | { k: 'buplay'; p: string; c: Card; pen?: number; rev?: true; last?: true }
+  /** `pen` Ziehpflicht danach, `rev` hat gedreht, `last` war die letzte Karte, `auto`: Um Coins legt die Uhr (R20) */
+  | { k: 'buplay'; p: string; c: Card; pen?: number; rev?: true; last?: true; auto?: true }
   /** `auto`: Die Zeit war um */
   | { k: 'buwish'; p: string; f: BuColor; auto?: true }
   /** `cnt` wirklich gezogene Karten (0, wenn keine mehr da ist), `must`: aus einer Ziehpflicht */

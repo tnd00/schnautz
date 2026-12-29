@@ -60,6 +60,8 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   gier: giSheet,
   glocke: glSheet,
   raus: raSheet,
+  // Mit dem Tisch kommt buSheet dazu
+  bunt: () => null,
 };
 const HTML = '<img src=x onerror=alert(1)>';
 /** Groß genug, um aufzufallen, klein genug, dass der Test ohne Schutz rot wird statt abzustürzen */

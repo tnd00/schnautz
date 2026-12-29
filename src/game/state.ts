@@ -24,7 +24,7 @@ import type { Evening, GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, R
 import { forCoins, GAME_SINCE, GAMES, isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
 import { dropLog } from './view';
-import { asEvening, countEvening, joinEvening, newEvening } from './evening';
+import { asBuRules, asEvening, countEvening, joinEvening, newEvening } from './evening';
 import { cosmFix } from './cosmetics';
 import { cut } from './names-filter';
 
@@ -536,11 +536,7 @@ export function migrate(st: State): void {
     if (typeof st.rules.ra[k] !== 'boolean') st.rules.ra[k] = DEFAULT_RULES.ra[k];
   });
   if (!RA_FIGS.includes(st.rules.ra.figs)) st.rules.ra.figs = DEFAULT_RULES.ra.figs;
-  if (!st.rules.bu || typeof st.rules.bu !== 'object') st.rules.bu = { ...DEFAULT_RULES.bu };
-  BU_BOOL_RULES.forEach((k) => {
-    if (typeof st.rules.bu[k] !== 'boolean') st.rules.bu[k] = DEFAULT_RULES.bu[k];
-  });
-  if (!BU_ROUNDS.includes(st.rules.bu.rounds)) st.rules.bu.rounds = DEFAULT_RULES.bu.rounds;
+  st.rules.bu = asBuRules(st.rules.bu);
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

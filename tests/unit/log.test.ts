@@ -12,7 +12,7 @@ import { takeSeat } from '../../src/game/seats';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { logLine } from '../../src/ui/render/log';
-import { rngF } from './helpers';
+import { rngF, type LogImBau } from './helpers';
 
 /** Lena handelt, Tom ist das Ziel, Mia schaut zu. Zora hat den Tisch verlassen und steht nur noch im Eintrag. */
 const PEOPLE = [
@@ -40,7 +40,7 @@ function view(game: GameKind): View {
 type Sample<K extends LogKind> = Omit<Extract<LogEntry, { k: K }>, 'n'>;
 
 /** Beispiele für jede Logart. Kommt eine neue Art dazu, kompiliert der Test erst mit einem Beispiel dafür. */
-const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
+const SAMPLES: { [K in Exclude<LogKind, LogImBau>]: readonly Sample<K>[] } = {
   join: [
     { k: 'join', p: 'a' },
     { k: 'join', p: 'a', bot: true },

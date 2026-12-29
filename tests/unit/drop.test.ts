@@ -101,6 +101,11 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'maumau', from: 'hand', card: 'H7' },
     { g: 'maumau', from: 'hand', card: 'HB:2' },
   ],
+  bunt: [
+    { g: 'bunt', from: 'deck' },
+    { g: 'bunt', from: 'hand', card: 'u17:0' },
+    { g: 'bunt', from: 'hand', card: 'uw4:3' },
+  ],
   gier: [
     { g: 'gier', from: 'deck' },
     { g: 'gier', from: 'card' },

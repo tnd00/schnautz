@@ -364,8 +364,8 @@ export interface Show {
   frei?: true;
   /** Spiele, die der Gastgeber vom Rad genommen hat */
   off?: GameKind[];
-  /** Was der Gastgeber vor der kurzen Fassung von `next` eingestellt hatte */
-  keep?: boolean;
+  /** Was der Gastgeber vor der kurzen Fassung von `next` eingestellt hatte, bei Bunt alle Regeln */
+  keep?: boolean | BuRules;
   /** Allein gegen die KI: Auch sie sammelt Sterne und Bonussterne und kann gewinnen. Fällt weg, sobald ein zweiter Mensch da ist */
   ki?: true;
   /** Zeilen der Ersten und Letzten im letzten Spiel, nur wer um Sterne spielt */

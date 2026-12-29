@@ -36,7 +36,7 @@ import { App } from '../../src/ui/app';
 import { logLine } from '../../src/ui/render/log';
 import { burnAnn } from '../../src/ui/shithead/sequence';
 import { taunt } from '../../src/ui/taunts';
-import { REJECT_SAMPLES } from './helpers';
+import { codeImBau, REJECT_SAMPLES, type LogImBau } from './helpers';
 
 // Spruchtöpfe wie nach dem Vorladen im Leerlauf (src/ui/lazy.ts)
 beforeAll(loadTaunts);
@@ -60,7 +60,7 @@ const TAUNT_FILES: readonly (readonly [string, { screen: Pots; bot: Pots }])[] =
   ['raus', tauntsRaus],
 ];
 /** Töpfe nachgeladener Spiele: nicht in TAUNTS (Einstiegsstück), ihr Stück lädt sie selbst */
-const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau', 'gier', 'glocke', 'raus']);
+const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau', 'gier', 'glocke', 'raus', 'bunt']);
 
 /** Regeln aus CLAUDE.md und dem Glossar, sie gelten für jeden sichtbaren Text */
 const RULES: readonly (readonly [string, RegExp])[] = [
@@ -131,7 +131,7 @@ function view(game: GameKind): View {
 }
 
 /** Beispiele für jede Logart. Kommt eine neue Art dazu, kompiliert der Test erst mit einem Beispiel dafür. */
-const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>[] } = {
+const SAMPLES: { [K in Exclude<LogKind, LogImBau>]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>[] } = {
   join: [
     { k: 'join', p: 'a' },
     { k: 'join', p: 'a', bot: true },
@@ -897,7 +897,8 @@ describe('Teil B: sichtbare Texte im Quelltext', () => {
     // Beispiele zeigen auf echte Plätze, damit Namen und „du“ wirklich eingesetzt werden
     const seat = (k: string, v: string | number) => (k === 'p' || k === 'on' ? 'b' : v);
     const hits: string[] = [];
-    for (const e of REJECT_CODES) {
+    const codes = REJECT_CODES.filter((e) => !codeImBau(e));
+    for (const e of codes) {
       const a = Object.fromEntries(Object.entries(REJECT_SAMPLES[e] ?? {}).map(([k, v]) => [k, seat(k, v)]));
       const r = rj(e, Object.keys(a).length ? a : undefined);
       for (const me of ['a', 'b', 'o']) {
@@ -907,7 +908,7 @@ describe('Teil B: sichtbare Texte im Quelltext', () => {
           hits.push(`${e} aus Sicht von ${me} ${rule}: „${t}“`);
       }
     }
-    expect(Object.keys(REJECT_TEXT).length).toBe(REJECT_CODES.length);
+    expect(Object.keys(REJECT_TEXT).length).toBe(codes.length);
     expect(hits).toEqual([]);
   });
 
@@ -1000,6 +1001,7 @@ const POT_GAME: readonly (readonly [GameKind, RegExp])[] = [
   ['pasch', /^(?:mock)?[Pp]a[A-Z]|[Pp]asch/],
   ['romme', /^(?:mock)?[Rr]o[A-Z]/],
   ['maumau', /^(?:mock)?[Mm]m[A-Z]/],
+  ['bunt', /^(?:mock)?[Bb]u[A-Z]/],
   ['gier', /^(?:mock)?[Gg]i[A-Z]/],
   ['glocke', /^(?:mock)?[Gg]l[A-Z]/],
 ];
