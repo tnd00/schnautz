@@ -82,6 +82,7 @@ export function abortQuestion(v: View): string {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':

@@ -8,6 +8,7 @@ import type { Reject } from './reject';
 import type { GiAction, GiLog, GiRules, GiState } from './gier-typen';
 import type { GlAction, GlLog, GlRules, GlState } from './glocke-typen';
 import type { RaAction, RaLog, RaRules, RaState } from './raus-typen';
+import type { BuAction, BuLog, BuRules, BuState, BuView } from './bunt-typen';
 import type { MmAction, MmLog, MmRules, MmState, MmView } from './maumau-typen';
 import type { RoAction, RoLog, RoRules, RoState, RoView } from './romme-typen';
 
@@ -18,7 +19,18 @@ export type Rank = string;
 export type Rng = () => number;
 
 export type GameKind =
-  'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier' | 'glocke' | 'raus';
+  | 'schnautz'
+  | 'shithead'
+  | 'durak'
+  | 'cabo'
+  | 'pasch'
+  | 'schocken'
+  | 'romme'
+  | 'maumau'
+  | 'gier'
+  | 'glocke'
+  | 'raus'
+  | 'bunt';
 /** `peek`: Cabo, alle sehen sich zu Beginn der Runde zwei eigene Karten an */
 /**
  * `pot` (W124): nur um Coins. Die Partie hat ihre Nummer, alle setzen, gegeben ist noch nichts, kein Spiel hat einen Stand
@@ -173,6 +185,7 @@ export interface Rules {
   gi: GiRules;
   gl: GlRules;
   ra: RaRules;
+  bu: BuRules;
 }
 
 /** Bilanz in einem Spiel, seit der Tisch offen ist. Wie oft jemand Shithead war, steht in `Player.shc`. */
@@ -1023,6 +1036,8 @@ export type LogEntry = LogBase &
     | GlLog
     /** Rausschmiss, alle in raus-typen.ts */
     | RaLog
+    /** Bunt, alle in bunt-typen.ts */
+    | BuLog
     // Nur der Host schreibt ihn direkt, es gibt keine Aktion dafür. Der Verlauf zeigt ihn nicht
     | { k: 'dev'; fx: DevFx; s?: string; to?: string }
   );
@@ -1071,6 +1086,8 @@ export interface State {
   gl?: GlState | null;
   /** Rausschmiss: nichts ist geheim, der ganze Stand geht an alle */
   ra?: RaState | null;
+  /** Bunt: Hände und Stapel. In die Ansicht kommt davon nur `BuView` */
+  bu?: BuState | null;
   /** Krone und Verlierer-Titel je Spiel, sie bleiben, bis dort jemand Neues gewinnt (src/game/games.ts) */
   reigns?: Partial<Record<GameKind, Reign>>;
   /** Nach der Partie: Revanche anbieten */
@@ -1116,7 +1133,7 @@ export interface ShView extends Omit<ShState, 'deck' | 'burned' | 'P'> {
 
 export interface View extends Omit<
   State,
-  'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb' | 'ro' | 'mm' | 'ban'
+  'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb' | 'ro' | 'mm' | 'bu' | 'ban'
 > {
   deck: number;
   discard: number;
@@ -1127,6 +1144,7 @@ export interface View extends Omit<
   cb?: CbView | null;
   ro?: RoView | null;
   mm?: MmView | null;
+  bu?: BuView | null;
   me: string;
   /** Zeitlimit: wer gerade die Uhr hat, Restzeit und volle Zeit in ms (beim Host auch das Ende als `at`) */
   clock?: { ids: string[]; left: number; total: number; at?: number } | null;
@@ -1160,7 +1178,7 @@ export type Action =
   | { type: 'sound'; s: string; bot?: boolean; quiet?: boolean }
   | {
       type: 'rules';
-      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc' | 'ro' | 'mm' | 'gi' | 'gl' | 'ra'>> & {
+      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc' | 'ro' | 'mm' | 'gi' | 'gl' | 'ra' | 'bu'>> & {
         sh?: Partial<ShRules>;
         dk?: Partial<DkRules>;
         cb?: Partial<CbRules>;
@@ -1171,6 +1189,7 @@ export type Action =
         gi?: Partial<GiRules>;
         gl?: Partial<GlRules>;
         ra?: Partial<RaRules>;
+        bu?: Partial<BuRules>;
       };
     }
   | { type: 'game'; game: GameKind }
@@ -1296,7 +1315,8 @@ export type Action =
   | MmAction
   | GiAction
   | GlAction
-  | RaAction;
+  | RaAction
+  | BuAction;
 
 export type ActionType = Action['type'];
 

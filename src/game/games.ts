@@ -117,6 +117,7 @@ export function livePlayers(t: Table): Player[] {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -178,6 +179,8 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
       return { ...base, gl: d.gl };
     case 'raus':
       return { ...base, ra: d.ra };
+    case 'bunt':
+      return { ...base, bu: d.bu };
     default:
       return unreachable(g);
   }

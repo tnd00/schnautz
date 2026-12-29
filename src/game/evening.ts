@@ -76,6 +76,8 @@ export function playedSeats(v: Table): Player[] {
       return keys(v.gi?.sum);
     case 'glocke':
       return keys(v.gl?.P);
+    case 'bunt':
+      return keys(v.bu?.P);
     case 'raus':
       return keys(v.ra?.P);
     default:

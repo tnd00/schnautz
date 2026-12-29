@@ -59,6 +59,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendRomme?.(rules) ?? [];
     case 'maumau':
       return legendMaumau(rules);
+    case 'bunt':
+      return legendBunt(rules);
     case 'gier':
       return legendGier(rules);
     case 'glocke':
@@ -347,6 +349,30 @@ function legendMaumau(rules: Rules): LegendItem[] {
   return it;
 }
 
+function legendBunt(rules: Rules): LegendItem[] {
+  const R = rules.bu ?? DEFAULT_RULES.bu;
+  const it: LegendItem[] = [
+    ['⊘', 'Skip', 'The next person misses one turn.'],
+    ['⇄', 'Reverse', 'Play now goes the other way. With two people you go again right away.'],
+    [
+      '+2',
+      'Draw two',
+      R.stack
+        ? 'The next person draws two cards or plays a draw card of their own on top. Then it adds up.'
+        : 'The next person draws two cards and misses a turn.',
+    ],
+    ['?', 'Pick a color', 'Goes on almost anything. You pick the color.'],
+    ['+4', 'Pick and draw four', 'You pick the color and the next person draws four cards.'],
+  ];
+  if (R.swap)
+    it.push(
+      ['7', 'Swap hands', 'You swap hands with a person of your choice.'],
+      ['0', 'Pass them on', 'Everyone passes their hand on in playing direction.'],
+    );
+  it.push(['!', 'Last card', 'Call out before your last card. Forgetting costs two cards.']);
+  return it;
+}
+
 function legendGier(rules: Rules): LegendItem[] {
   const R = rules.gi ?? DEFAULT_RULES.gi;
   const it: LegendItem[] = [
@@ -401,6 +427,7 @@ export function legendTitle(game: GameKind): string {
     case 'romme':
       return 'Melds and points';
     case 'maumau':
+    case 'bunt':
       return 'Special cards';
     case 'gier':
       return 'The cards';

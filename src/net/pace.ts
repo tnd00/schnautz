@@ -39,7 +39,7 @@ export const FAST = {
   paMove: 500,
   /** Rommé: Ziehen, Legen und Ablegen, je Schritt */
   roMove: 500,
-  /** Mau-Mau: Legen und Ziehen */
+  /** Mau-Mau und Bunt: Legen und Ziehen */
   mmMove: 450,
   /** Gier: eine Karte */
   giMove: 450,
@@ -78,6 +78,7 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
     case 'romme':
       return moved ? FAST.roMove : 0;
     case 'maumau':
+    case 'bunt':
       return moved ? FAST.mmMove : 0;
     case 'gier':
       return moved ? FAST.giMove + giShowMs(fresh) : 0;

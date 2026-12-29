@@ -462,6 +462,7 @@ function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): Act
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus': {
@@ -499,6 +500,7 @@ function plainMove(st: State, pid: string, rng?: Rng): void {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -550,6 +552,7 @@ function skipOffline(st: State, rng?: Rng): ActResult {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus': {

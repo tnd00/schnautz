@@ -107,6 +107,8 @@ function wanted(want: SpoolWant, st: State, me: string): boolean {
       return want === 'lose' ? st.reigns?.gier?.lose === me : st.winner === me;
     case 'glocke':
       return want === 'lose' ? st.reigns?.glocke?.lose === me : st.winner === me;
+    case 'bunt':
+      return want === 'lose' ? st.reigns?.bunt?.lose === me : st.winner === me;
     case 'raus':
       return want === 'lose' ? st.reigns?.raus?.lose === me : st.winner === me;
     case 'schnautz':
@@ -131,7 +133,7 @@ function run(st: State, rng: Seeded, goal: SpoolGoal, want: SpoolWant, me: strin
 }
 
 /** Spiele mit Rundenende (`end`) mitten in der Partie */
-const ROUNDS: readonly GameKind[] = ['schnautz', 'cabo', 'romme', 'maumau', 'gier'];
+const ROUNDS: readonly GameKind[] = ['schnautz', 'cabo', 'romme', 'maumau', 'gier', 'bunt'];
 
 /** Geht dieses Ziel an diesem Tisch überhaupt? Sonst die Erklärung. */
 export function spoolCheck(st: State, goal: SpoolGoal, me: string): string | null {

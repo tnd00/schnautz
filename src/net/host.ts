@@ -158,6 +158,8 @@ export const H = {
   showSync: null as ((st: State) => void) | null,
   /** Mau-Mau (src/net/mau.ts, trägt sich mit dem Spiel ein): Fristen zum Rufen, vor jedem Versand */
   mauSync: null as ((st: State) => void) | null,
+  /** Bunt: dasselbe für seinen Ruf, trägt sich mit dem Spiel ein */
+  buSync: null as ((st: State) => void) | null,
   /** Rausschmiss: die drei Sekunden bis zum einzigen Zug (src/net/raus.ts, ebenso), nach noteMemo */
   raSync: null as ((st: State) => void) | null,
   /** Gibt es gerade nur einen Zug? Dann überlegt die KI kürzer */
@@ -926,6 +928,7 @@ const STAT_KINDS = new Set([
   'giend',
   'glend',
   'raend',
+  'buend',
   'abort',
 ]);
 /** Lädt das Stück fürs Spiel-Log gerade? Dann ist ein Ladefehler still (vite:preloadError in main.ts lädt nicht neu) */
@@ -1021,6 +1024,7 @@ export function hostCommit(): void {
   }
   H.showSync?.(st);
   H.mauSync?.(st);
+  H.buSync?.(st);
   H.gl?.sync(st);
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;

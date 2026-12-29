@@ -62,6 +62,7 @@ export function settleDuel(st: State): void {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus': {

@@ -49,6 +49,9 @@ export type DragKey =
   /** Mau-Mau: eine Handkarte oder der Stapel */
   | { g: 'maumau'; from: 'hand'; card: Card }
   | { g: 'maumau'; from: 'deck' }
+  /** Bunt: ebenso */
+  | { g: 'bunt'; from: 'hand'; card: Card }
+  | { g: 'bunt'; from: 'deck' }
   /** Gier: der Stapel oder die Sonderkarte, die gerade zu verteilen ist */
   | { g: 'gier'; from: 'deck' | 'card' }
   /** Rausschmiss: eine eigene Figur, Index wie in `ra.P` */
@@ -123,6 +126,9 @@ export const DROP_SAY_CODES = [
   // Mau-Mau
   'mm.play',
   'mm.draw',
+  // Bunt
+  'bu.play',
+  'bu.draw',
   // Gier
   'gi.take',
   'gi.give',
@@ -174,6 +180,7 @@ export function canDrag(v: View, me: string, src: DragKey): boolean {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'raus':
       return lazyOf(src)?.canDrag(v, me, src) ?? false;
@@ -198,6 +205,7 @@ export function dropOf(v: View, me: string, src: DragKey, dst: DropKey): DropRes
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'raus':
       return lazyOf(src)?.dropOf(v, me, src, dst) ?? { ok: false, r: rj('net.loading') };
@@ -222,6 +230,7 @@ export function dropsFor(v: View, me: string, src: DragKey): DropKey[] {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'raus':
       return lazyOf(src)?.dropsFor(v, me, src) ?? [];

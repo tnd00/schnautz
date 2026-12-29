@@ -141,5 +141,18 @@
     "startTilt": -3,
     "loserMark": "🛋️",
     "loserName": "Homebody"
+  },
+  "bunt": {
+    "name": "Colors",
+    "aka": "",
+    "tag": "Match the color or the number",
+    "mark": "🌈",
+    "category": "karten",
+    "color": "#b06bff",
+    "since": "2.44.0",
+    "tilt": "st-l2",
+    "startTilt": 3,
+    "loserMark": "🔦",
+    "loserName": "Straggler"
   }
 }

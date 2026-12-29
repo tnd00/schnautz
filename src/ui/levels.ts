@@ -107,6 +107,7 @@ function ownTimeout(e: LogEntry, c: LevelCtx): Cue {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -131,6 +132,7 @@ function betCue(e: Extract<LogEntry, { k: 'shbet' }>, c: LevelCtx): Cue | null {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -283,7 +285,7 @@ function paBonusBy(e: Extract<LogEntry, { k: 'pascore' }>, c: LevelCtx): boolean
 function endCue(
   e: Extract<
     LogEntry,
-    { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' }
+    { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' | 'buend' }
   >,
   c: LevelCtx,
 ): Cue | null {
@@ -302,8 +304,9 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
 function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
-  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend') =>
-    c.fresh.some((x) => x.k === k);
+  const ending = (
+    k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' | 'buend',
+  ) => c.fresh.some((x) => x.k === k);
   const rhyme = e.n % SAY.mmRhyme === 0;
   switch (e.k) {
     // Kommen und Gehen: in der Lobby ein Toast (lobbyPeople), am Tisch klein
@@ -508,6 +511,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'giend':
     case 'glend':
     case 'raend':
+    case 'buend':
       return endCue(e, c);
     // Rommé: Bis zum Ablegen ist alles vorläufig und nur zu sehen. Ausmachen und Zählen kommen im selben Schub
     case 'rodeal':
@@ -562,6 +566,30 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return BEAT;
     case 'mmscore':
       return ending('mmend') ? null : BEAT;
+    // Bunt: wie Mau-Mau, noch ohne Sprüche. Tauschen betrifft alle, die dabei Karten abgeben
+    case 'budeal':
+    case 'bustop':
+      return BEAT;
+    case 'buplay':
+      return e.rev ? SMALL : null;
+    case 'buwish':
+      return mine ? (e.auto ? MID : null) : SMALL;
+    case 'budraw':
+      return e.must ? (mine ? MID : SMALL) : null;
+    case 'busit':
+      return mine ? MID : SMALL;
+    case 'bupass':
+    case 'bumix':
+      return SMALL;
+    case 'buruf':
+    case 'buforgot':
+    case 'buswap':
+    case 'bugive':
+      return MID;
+    case 'buout':
+      return MID;
+    case 'buscore':
+      return ending('buend') ? null : BEAT;
     // Gier: Karten sieht man fliegen. Gemeldet wird, wen es trifft und was die Runde beendet
     case 'giround':
       return BEAT;

@@ -32,7 +32,9 @@ export function lateOut(v: View, id: string): boolean {
 /** Schocken, Rommé, Mau-Mau, Gier und Klingelstreich: Wer die Partie verloren hat, steht am Ende allein auf dem letzten Platz */
 const loserOf = (v: View): string | undefined =>
   v.phase === 'over'
-    ? v.players.find((p) => p.place === Object.keys((v.ra ?? v.gl ?? v.gi ?? v.mm ?? v.ro ?? v.sc)?.P ?? {}).length)?.id
+    ? v.players.find(
+        (p) => p.place === Object.keys((v.bu ?? v.ra ?? v.gl ?? v.gi ?? v.mm ?? v.ro ?? v.sc)?.P ?? {}).length,
+      )?.id
     : undefined;
 
 /** Steht am Partieende im Etikett der Titel samt Zeichen? Verlierer bei Shithead und Durak, König bei Cabo. */
@@ -47,6 +49,7 @@ export function labeled(v: View, id: string): boolean {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -71,6 +74,7 @@ export function crownTitle(game: GameKind): string {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -93,6 +97,8 @@ export function loserCount(game: GameKind, p: Pick<Player, 'shc' | 'dkc' | 'stat
       return num(p.stats?.romme?.lost);
     case 'maumau':
       return num(p.stats?.maumau?.lost);
+    case 'bunt':
+      return num(p.stats?.bunt?.lost);
     case 'gier':
       return num(p.stats?.gier?.lost);
     case 'glocke':

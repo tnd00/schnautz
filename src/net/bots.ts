@@ -395,9 +395,15 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
     case 'mmkeep':
     case 'mmsit':
     case 'mmwish':
+    case 'buplay':
+    case 'budraw':
+    case 'bukeep':
+    case 'buwish':
+    case 'buswap':
       d = 900 + r * 900;
       break;
     case 'mmmau':
+    case 'buruf':
       d = 500 + r * 500;
       break;
     case 'gidraw':

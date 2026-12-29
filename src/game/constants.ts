@@ -68,6 +68,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   gi: { goal: 200, plain: false, reihum: false },
   gl: { hauls: 10 },
   ra: { figs: 3, zwang: false, haus: false, tor: false, sechs: false },
+  bu: { rounds: 1, stack: true, swap: false, draw: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -206,6 +207,7 @@ export const MAX_SEATS: Readonly<Record<GameKind, number>> = {
   gier: 8,
   glocke: 8,
   raus: 8,
+  bunt: 8,
 };
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
@@ -329,6 +331,18 @@ export const MM_BRAKE_FEW = 45;
 export const MM_BRAKE_TWO = 60;
 /** Mau-Mau: so viele Sekunden mehr fürs Aussuchen der Farbe */
 export const MM_WISH_SECS = 10;
+/** Bunt: Wahl der Runden, um Coins nur eine (sanitizeRules) */
+export const BU_ROUNDS: readonly number[] = [1, 3];
+export const BU_HAND = 7;
+/** Bunt: so lange nach der vorletzten Karte darf man noch rufen, sonst kostet es so viele Karten */
+export const BU_RUF_MS = 4000;
+export const BU_FORGOT = 2;
+/** Bunt, Notbremse: Züge je Platz nach Zahl der Leute, ab fünf gilt der letzte Wert. Gezählt werden alle zusammen */
+export const BU_BRAKE: readonly number[] = [0, 0, 100, 55, 40, 35];
+/** Bunt: so viele Sekunden mehr, um die Farbe oder die Person zum Tauschen auszusuchen */
+export const BU_PICK_SECS = 10;
+/** Bunt: genau die 108 Karten aus bunt-karten.ts (lädt nach), der Gast prüft damit jede Ansicht */
+export const BU_CARD = /^u(?:[1-4](?:0:0|[1-9srp]:[01])|w4?:[0-3])$/;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 /** Gier hat viele kurze Runden, dort geht es schneller weiter */
@@ -349,6 +363,7 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
     gi: { ...(r.gi ?? DEFAULT_RULES.gi) },
     gl: { ...(r.gl ?? DEFAULT_RULES.gl) },
     ra: { ...(r.ra ?? DEFAULT_RULES.ra) },
+    bu: { ...(r.bu ?? DEFAULT_RULES.bu) },
   };
 }
 

@@ -39,14 +39,14 @@ export const PA_STICH_MS = 1800;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
 export type EndKind =
-  'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend';
+  'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' | 'buend';
 
 /**
- * Wen die Zeremonie zeigt. Bei Rommé, Mau-Mau, Gier und Klingelstreich geht es ums Gewinnen (User, 28.12.2026): `w` hat
+ * Wen die Zeremonie zeigt. Bei Rommé, Mau-Mau, Gier, Klingelstreich und Bunt geht es ums Gewinnen (User, 28.12.2026): `w` hat
  * gewonnen, `p` ist der Letzte und steht nur im Blatt. Überall sonst steht die Hauptperson in `p`
  */
 export const heroOf = (e: LogEntry): string | undefined =>
-  e.k === 'roend' || e.k === 'mmend' || e.k === 'giend' || e.k === 'glend' ? e.w : e.p;
+  e.k === 'roend' || e.k === 'mmend' || e.k === 'giend' || e.k === 'glend' || e.k === 'buend' ? e.w : e.p;
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -55,7 +55,7 @@ export interface Stage {
   kind: 'shame' | 'crown';
   endKind: EndKind;
   /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS. Bei Rommé, Mau-Mau und Gier die Punkte der Runde, die verrieten es */
-  doneKind: 'shdone' | 'dkout' | 'roscore' | 'mmscore' | 'giscore' | null;
+  doneKind: 'shdone' | 'dkout' | 'roscore' | 'mmscore' | 'giscore' | 'buscore' | null;
   /** Was auf den Platz fällt */
   mark: string;
   /** Titel in der Meldung */
@@ -206,6 +206,7 @@ export function planOf(game: GameKind): CeremonyPlan {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -257,6 +258,7 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
     case 'roend':
     case 'mmend':
     case 'glend':
+    case 'buend':
       return seqMs + late + plan.leadMs;
     case 'raend':
       // Nach der Notbremse kann im letzten Zug noch jemand rausfliegen, das dauert länger als der Anlauf

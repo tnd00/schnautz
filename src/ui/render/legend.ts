@@ -60,6 +60,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendRomme?.(rules) ?? [];
     case 'maumau':
       return legendMaumau(rules);
+    case 'bunt':
+      return legendBunt(rules);
     case 'gier':
       return legendGier(rules);
     case 'glocke':
@@ -376,6 +378,30 @@ function legendMaumau(rules: Rules): LegendItem[] {
   return it;
 }
 
+function legendBunt(rules: Rules): LegendItem[] {
+  const R = rules.bu ?? DEFAULT_RULES.bu;
+  const it: LegendItem[] = [
+    ['⊘', 'Aussetzen', 'Die nächste Person setzt einmal aus.'],
+    ['⇄', 'Richtung drehen', 'Ab jetzt geht es andersherum. Zu zweit bist du gleich noch mal dran.'],
+    [
+      '+2',
+      'Zwei ziehen',
+      R.stack
+        ? 'Die nächste Person zieht zwei Karten oder legt selbst eine Ziehkarte drauf. Dann wird es mehr.'
+        : 'Die nächste Person zieht zwei Karten und setzt aus.',
+    ],
+    ['?', 'Farbe wünschen', 'Passt auf fast alles. Du wünschst dir eine Farbe.'],
+    ['+4', 'Wünschen und vier ziehen', 'Du wünschst dir eine Farbe und die nächste Person zieht vier Karten.'],
+  ];
+  if (R.swap)
+    it.push(
+      ['7', 'Hand tauschen', 'Du tauschst deine Hand mit jemandem deiner Wahl.'],
+      ['0', 'Alle geben weiter', 'Alle geben ihre Hand in Spielrichtung weiter.'],
+    );
+  it.push(['!', 'Letzte Karte', 'Vor deiner letzten Karte rufst du. Vergessen kostet zwei Karten.']);
+  return it;
+}
+
 function legendGier(rules: Rules): LegendItem[] {
   const R = rules.gi ?? DEFAULT_RULES.gi;
   const it: LegendItem[] = [
@@ -430,6 +456,7 @@ export function legendTitle(game: GameKind): string {
     case 'romme':
       return 'Figuren und Punkte';
     case 'maumau':
+    case 'bunt':
       return 'Sonderkarten';
     case 'gier':
       return 'Die Karten';

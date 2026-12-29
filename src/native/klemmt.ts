@@ -49,6 +49,7 @@ function wartetAuf(st: State): string[] {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -65,7 +66,7 @@ function wartetAuf(st: State): string[] {
 export function kiLage(st: State): string | null {
   const ids = wartetAuf(st);
   if (!ids.length || !ids.every((id) => st.players.find((p) => p.id === id)?.bot)) return null;
-  const { phase, turn, round, games, passes, hands, middle, sh, dk, cb, pa, sc, ro, mm, gi, gl, ra } = st;
+  const { phase, turn, round, games, passes, hands, middle, sh, dk, cb, pa, sc, ro, mm, gi, gl, ra, bu } = st;
   return JSON.stringify([
     ids,
     phase,
@@ -85,6 +86,7 @@ export function kiLage(st: State): string | null {
     gi,
     gl,
     ra,
+    bu,
   ]);
 }
 

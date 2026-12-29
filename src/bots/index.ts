@@ -29,6 +29,7 @@ export function botDecide(v: View | null, rng?: Rng, lvl: BotLevel = 'normal', l
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':

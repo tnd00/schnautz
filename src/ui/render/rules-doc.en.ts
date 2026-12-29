@@ -5,6 +5,10 @@
 import { SC_NAME } from '../../content/texts/common';
 import {
   AUTO_NEXT_MS,
+  BU_BRAKE,
+  BU_HAND,
+  BU_PICK_SECS,
+  BU_RUF_MS,
   CB_HAND,
   CB_KAMI,
   CB_PENALTY,
@@ -192,7 +196,7 @@ const HOME: Record<string, string[]> = {
   late: ['Your turn'],
   around: ['Runs and sets'],
   // Last Card, eight and nine are listed with Shithead, rounds with Sneak Peek
-  stack: ['The 7'],
+  stack: ['The 7', 'Draw cards'],
   jack: ['The Jack'],
   ace: ['The Ace'],
   noplay: ['Your turn'],
@@ -201,6 +205,9 @@ const HOME: Record<string, string[]> = {
   goal: ['Who wins'],
   plain: ['The cards'],
   reihum: ['A round'],
+  // Bunt
+  swap: ['The 7 and the 0'],
+  draw: ['Your turn'],
   // Ding Dong Ditch
   hauls: ['Who wins'],
   // Ludo
@@ -236,6 +243,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Every turn has ${s} seconds. When time runs out, unfinished melds go back to your hand. The AI then draws for you and discards a card, ${weiter}`;
     case 'maumau':
       return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : "If you've already drawn, you keep the card. "}Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+    case 'bunt':
+      return `Every turn has ${s} seconds, and you get ${BU_PICK_SECS} more when there's something to pick. When time runs out, you automatically draw${(r.bu ?? DEFAULT_RULES.bu).draw ? ' until a card fits' : ' a card'} or the whole penalty. Cards are never played for you. If you didn't pick a color, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
       return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Every turn has ${s} seconds` : `You have ${s} seconds for every card`}. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
@@ -278,6 +287,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesRomme(r);
     case 'maumau':
       return rulesMaumau(r);
+    case 'bunt':
+      return rulesBunt(r);
     case 'gier':
       return rulesGier(r);
     case 'glocke':
@@ -1037,6 +1048,83 @@ function rulesMaumau(r: Rules): Secs {
       'The AI',
       "The AI doesn't cheat. It only sees its own cards and what's face up on the table. And yes, it sometimes forgets to call, too.",
     ),
+    sec(
+      'Rematch',
+      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+    ),
+  ];
+}
+
+/** Bunt: vorläufig, Name und Wort für den Ruf wählt der User noch */
+function rulesBunt(r: Rules): Secs {
+  const R = r.bu ?? DEFAULT_RULES.bu;
+  const title = LOSER_NAME.bunt;
+  return [
+    sec(
+      "What it's about",
+      "Get rid of your cards before anyone else does. You play one after another, always matching the top one. And when you're down to one, say it out loud!",
+      `You play with 108 cards in four colors. ${MIN_SEATS} to ${MAX_SEATS.bunt} people can join, at open tables ${OPEN_SEATS_MAX} at most.`,
+    ),
+    sec(
+      'Setup',
+      `Everyone gets ${num(BU_HAND)} cards. A number lies face up on the discard pile, the rest is the deck.`,
+      'Chance decides who starts' + (R.rounds > 1 ? ', after that everyone takes a turn at starting.' : '.'),
+    ),
+    jsec(
+      'Turn',
+      'Your turn',
+      'Play a card with the same color, the same number or the same symbol as the top one.',
+      "If you can't or don't want to, draw " +
+        (R.draw ? 'until a card fits.' : 'a card. If it fits,') +
+        (R.draw ? ' You may play that one right away or keep it.' : ' you may play it right away or keep it.'),
+    ),
+    jsec(
+      'Symbols',
+      'Skip, reverse and color',
+      'After a skip the next person misses one turn. After a reverse play goes the other way. With two people you go again right away after both.',
+      'The color card goes on anything, unless someone has to draw right now. You pick a color, the old one is fine too.',
+    ),
+    jsec(
+      '+2',
+      'Draw cards',
+      'After a +2 the next person draws two cards and misses a turn. The +4 goes on anything, and you pick a color with it.',
+      R.stack
+        ? 'Whoever would have to draw may play a draw card of their own on top. The penalty then moves on and grows. A +2 goes on any +2, but on a +4 only in the color that was picked.'
+        : 'Passing it on is not possible at this table.',
+    ),
+    R.swap
+      ? jsec(
+          'Swapping',
+          'The 7 and the 0',
+          'After a 7 you swap hands with a person of your choice, you have to. After a 0 everyone passes their hand on in playing direction.',
+          'With a 7 or 0 as your last card you win, and nobody swaps.',
+        )
+      : null,
+    jsec(
+      'Calling',
+      'Last card',
+      `When you play your second to last card, call out. You can do it earlier in your turn, as soon as you're down to two cards. After that you have ${num(BU_RUF_MS / 1000)} seconds left.`,
+      'Whoever forgets gets two penalty cards.',
+    ),
+    jsec(
+      'The end',
+      'End and scoring',
+      'Whoever has no cards left wins the round right away. If the last one was a draw card, the next person still draws before you count.',
+      'For everyone else, what is left in hand counts. Numbers cost their value, skip, reverse and +2 cost 20 points each, the color card and +4 cost 50 each.',
+      R.rounds > 1
+        ? `After ${num(R.rounds)} rounds the game is over. Whoever has the fewest points overall wins and gets the crown 👑. Whoever has the most is the ${title}.`
+        : `The winner gets the crown 👑. Everyone else is ranked by points, the fewer the better. Whoever has the most is the ${title}.`,
+      (R.rounds > 1
+        ? 'If points are tied, they share the place.'
+        : "If points are tied, whoever has fewer cards ranks higher. If that's tied too, they share the place.") +
+        ` If several people share last place, there is no ${title}.`,
+    ),
+    sec(
+      'When the deck runs out',
+      'The top card of the discard pile stays, the rest is shuffled again.',
+      `If nobody can play or draw anymore, the round ends and you count. The same happens when it takes too long: with two people after ${num(BU_BRAKE[2])} turns each, with three after ${num(BU_BRAKE[3])}, with four after ${num(BU_BRAKE[4])}, otherwise after ${num(BU_BRAKE[5])}.`,
+    ),
+    sec('The AI', "The AI doesn't cheat. It only sees its own cards and what lies face up on the table."),
     sec(
       'Rematch',
       'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',

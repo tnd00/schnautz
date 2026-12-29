@@ -151,6 +151,7 @@ function gameEffect(c: LevelCtx, e: LogEntry): void {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':

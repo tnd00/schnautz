@@ -21,6 +21,8 @@
   /* Hausflurblau, vorläufig (a0) */
   --st-glocke: #6f8cff;
   --st-raus: #e05cc0;
+  /* Platzhalter, die Farbe wählt der User */
+  --st-bunt: #b06bff;
 }
 
 /* Schnautz */
@@ -153,6 +155,18 @@ body.inlobby:has(#scr-lobby.g-glocke) .top .brand {
   --tilt: 4deg;
 }
 
+/* Bunt */
+.g-bunt {
+  --g: var(--st-bunt);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-bunt) .top .brand {
+  --g: var(--st-bunt);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-bunt {
+  --tilt: 3deg;
+}
 /* Rausschmiss */
 .g-raus {
   --g: var(--st-raus);

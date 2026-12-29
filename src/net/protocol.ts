@@ -1,7 +1,7 @@
 /* Nachrichten zwischen Gastgeber und Gästen (PeerJS-Datenkanal, JSON). */
 import type { Action, State, View } from '../game/types';
 import { rankOf, suitOf } from '../game/cards';
-import { SH_RANKS, SUITS } from '../game/constants';
+import { BU_CARD, SH_RANKS, SUITS } from '../game/constants';
 import { isGame } from '../game/games';
 import { isRejectCode, type Reject, type RejectArgs, type RejectCode } from '../game/reject';
 import { rejectText, type RejectCtx } from '../content/texts';
@@ -227,13 +227,13 @@ const REJECT_ID = /^[\w-]{1,40}$/;
 const SEAT_KEY = /^k-[0-9a-f]{12}$/;
 /**
  * Karten vom Draht (sh.noFit, dk.noBeat, dk.beaten, dk.transferRank): Farbe und Wert wie in src/game/cards.ts, aus
- * Deck 2 mit `:2`. SH_RANKS deckt auch Durak und Schnautz ab. Alles andere ist keine Karte.
+ * Deck 2 mit `:2`. SH_RANKS deckt auch Durak und Schnautz ab. Bunt hat eigene Karten (`top`). Alles andere ist keine.
  */
 const isCardArg = (v: unknown): boolean =>
   typeof v === 'string' &&
   v.length <= 6 &&
-  (SUITS as readonly string[]).includes(suitOf(v)) &&
-  (SH_RANKS as readonly string[]).includes(rankOf(v));
+  (BU_CARD.test(v) ||
+    ((SUITS as readonly string[]).includes(suitOf(v)) && (SH_RANKS as readonly string[]).includes(rankOf(v))));
 /** Erlaubte Argumente je Name. Alles andere verwirft die Prüfung, damit nichts Fremdes durchrutscht. */
 const REJECT_ARG: Readonly<Record<string, (v: unknown) => boolean>> = {
   p: (v) => typeof v === 'string' && REJECT_ID.test(v) && !SEAT_KEY.test(v),
@@ -246,6 +246,8 @@ const REJECT_ARG: Readonly<Record<string, (v: unknown) => boolean>> = {
   a: isCardArg,
   top: isCardArg,
   s: (v) => (SUITS as readonly unknown[]).includes(v),
+  // Bunt: Kartenfarbe
+  f: (v) => v === 1 || v === 2 || v === 3 || v === 4,
 };
 
 /** Code und Argumente einer Ablehnung vom Gastgeber, streng geprüft. Unbekannter Code oder krumme Argumente: null. */

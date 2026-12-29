@@ -154,6 +154,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       gi: copy.rules.gi ?? { ...DEFAULT_RULES.gi },
       gl: copy.rules.gl ?? { ...DEFAULT_RULES.gl },
       ra: copy.rules.ra ?? { ...DEFAULT_RULES.ra },
+      bu: copy.rules.bu ?? { ...DEFAULT_RULES.bu },
       // W66, W70: abgeleitet, nie gespeichert (`strangerSits`)
       locked: strangerSits(st) ? true : undefined,
     },
@@ -167,6 +168,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     // Fehlt das Stück noch, fehlt auch der Stand: `...copy` trüge sonst alle Hände und den Stapel hinaus
     ro: undefined,
     mm: undefined,
+    bu: undefined,
     ...(isLazy(copy.game) ? logicOf(copy.game)?.view?.(copy, pid) : {}),
     log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,

@@ -31,7 +31,7 @@ import { haptic } from '../a11y/haptic';
 import { frameOpen, onFrame } from '../frame-pause';
 import { say } from '../a11y/say';
 import { App } from '../app';
-import { CARD_RE, cardName } from '../cards';
+import { CARD_RE, cardName, OWN } from '../cards';
 import { CAR, carouselRelease } from '../carousel';
 import type { Timer } from '../dom';
 import { fixedLabel, shakeEl } from '../feedback';
@@ -155,7 +155,7 @@ function adapterOf(v: View | null): DragAdapter | null {
 }
 
 const dctx = (v: View): DragCtx => ({
-  card: (c) => (CARD_RE.test(c) ? cardName(c as Card) : c),
+  card: (c) => (CARD_RE.test(c) || OWN.face(c) ? cardName(c as Card) : c),
   name: ctxOfView(v).name,
 });
 

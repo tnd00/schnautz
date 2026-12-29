@@ -7,7 +7,10 @@
 import type { AbortSeat, ActResult, Action, Evening, GameKind, Player, Rng, State, Table, View } from './types';
 
 /** Spiele, die nachladen */
-export type LazyKind = Extract<GameKind, 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier' | 'glocke' | 'raus'>;
+export type LazyKind = Extract<
+  GameKind,
+  'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier' | 'glocke' | 'raus' | 'bunt'
+>;
 
 export const isLazy = (g: GameKind): g is LazyKind =>
   g === 'pasch' ||
@@ -16,7 +19,8 @@ export const isLazy = (g: GameKind): g is LazyKind =>
   g === 'maumau' ||
   g === 'gier' ||
   g === 'glocke' ||
-  g === 'raus';
+  g === 'raus' ||
+  g === 'bunt';
 
 /** Was ein nachgeladenes Spiel der Spiellogik liefert */
 export interface GameLogic {
@@ -35,7 +39,7 @@ export interface GameLogic {
   /** W37 Fall 12: Stand eines Platzes für die Abbruch-Wertung, mehr ist besser */
   pts(t: Table, id: string): number;
   /** Spiele mit verdeckten Karten: was Platz `pid` vom Stand sehen darf. `st` ist schon eine Kopie (viewFor) */
-  view?(st: State, pid: string): Partial<Pick<View, 'ro' | 'mm'>>;
+  view?(st: State, pid: string): Partial<Pick<View, 'ro' | 'mm' | 'bu'>>;
 }
 
 const LOGIC: Partial<Record<LazyKind, GameLogic>> = {};

@@ -137,9 +137,9 @@ function autoMove(st: State, id: string, swap: boolean): void {
 }
 
 function playFor(st: State, id: string, swap: boolean): void {
-  // Rommé und Mau-Mau: Die KI legt für niemanden, was jemand vielleicht behalten will (auto im Kern). Bei Mau-Mau ist
-  // der Zug danach immer vorbei
-  if (st.game === 'romme' || st.game === 'maumau') {
+  // Rommé, Mau-Mau und Bunt: Die KI legt für niemanden, was jemand vielleicht behalten will (auto im Kern). Bei Mau-Mau
+  // und Bunt ist der Zug danach immer vorbei
+  if (st.game === 'romme' || st.game === 'maumau' || st.game === 'bunt') {
     fallbackMove(st, id);
     return;
   }

@@ -10,6 +10,7 @@
 import { LOG } from '../content/texts/log';
 import {
   CHAT_MAX,
+  BU_CARD,
   COUNT_MAX,
   EMOTES_ALL,
   MAX_SEATS,
@@ -31,6 +32,7 @@ import { cut } from '../game/names-filter';
 import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
 import type { GiLog } from '../game/gier-typen';
 import type { GlLog } from '../game/glocke-typen';
+import type { BuLog } from '../game/bunt-typen';
 import type { MmLog } from '../game/maumau-typen';
 import type { RaLog } from '../game/raus-typen';
 import type { RoLog } from '../game/romme-typen';
@@ -136,7 +138,12 @@ export const GL_KINDS: readonly GlLog['k'][] = [
 ];
 /** Rausschmiss: ebenso (texts/raus.ts) */
 export const RA_KINDS: readonly RaLog['k'][] = ['raopen', 'raroll', 'rashake', 'ramove', 'rastop', 'raend'];
-const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS, ...GI_KINDS, ...GL_KINDS, ...RA_KINDS];
+/** Bunt: ebenso */
+export const BU_KINDS: readonly BuLog['k'][] = [
+  ...(['budeal', 'buplay', 'buwish', 'budraw', 'busit', 'bupass', 'bumix', 'buruf'] as const),
+  ...(['buforgot', 'buswap', 'bugive', 'buout', 'bustop', 'buscore', 'buend'] as const),
+];
+const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS, ...GI_KINDS, ...GL_KINDS, ...RA_KINDS, ...BU_KINDS];
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];
@@ -235,8 +242,8 @@ function logEntry(x: unknown): void {
     if (f in e && !(f === 'first' && k === 'rodrop')) e[f] = idOpt(e[f]);
   for (const f of ['name', 'fn', 'tn', 'onName']) if (e[f] != null) e[f] = cleanName(e[f]);
   numsIn(e, ['r', 'g', 'cnt', 'place', 'q', 'id', 'oid', 'slots', 'at', 'x', 'six']);
-  // Rommé, Mau-Mau und Gier: Punkte je Platz statt einer Zahl
-  if (k !== 'roscore' && k !== 'mmscore' && k !== 'giscore') numsIn(e, ['pts']);
+  // Rommé, Mau-Mau, Gier und Bunt: Punkte je Platz statt einer Zahl
+  if (k !== 'roscore' && k !== 'mmscore' && k !== 'giscore' && k !== 'buscore') numsIn(e, ['pts']);
   for (const f of ['card', 'a', 'trump']) cardIn(e, f);
   if (e.cards != null) e.cards = cards(e.cards);
   for (const f of ['h', 'ids']) if (e[f] != null) e[f] = f === 'ids' && k === 'scnew' ? ids(e[f]) : nums(e[f]);
@@ -368,6 +375,7 @@ function logEntry(x: unknown): void {
     case 'mmend':
     case 'giend':
     case 'glend':
+    case 'buend':
       if (e.w != null) e.w = id(e.w);
       break;
     case 'rodeal':
@@ -403,6 +411,7 @@ function logEntry(x: unknown): void {
     case 'giscore':
     case 'roscore':
     case 'mmscore':
+    case 'buscore':
       if (e.all != null) e.all = id(e.all);
       e.pts = rec(e.pts, num);
       e.sum = rec(e.sum, num);
@@ -469,6 +478,28 @@ function logEntry(x: unknown): void {
     case 'mmout':
       if (e.jack !== true) delete e.jack;
       break;
+    case 'budeal':
+      e.top = buCard(e.top);
+      break;
+    case 'buplay':
+      e.c = buCard(e.c);
+      numsIn(e, ['pen']);
+      onlyTrue(e, ['rev', 'last']);
+      break;
+    case 'buwish':
+      e.f = im(e.f, 1, 4);
+      onlyTrue(e, ['auto']);
+      break;
+    case 'budraw':
+      onlyTrue(e, ['must']);
+      break;
+    case 'buswap':
+      onlyTrue(e, ['auto']);
+      break;
+    case 'buout':
+      onlyTrue(e, ['four']);
+      break;
+    case 'bustop':
     case 'mmstop':
       oneOf(e.how, STOPS);
       break;
@@ -729,6 +760,36 @@ function mm(x: unknown, whole: boolean): void {
   if (s.drew !== true) cardIn(s, 'drew');
 }
 
+const buCard = (x: unknown): string => (typeof x === 'string' && BU_CARD.test(x) ? x : bad());
+const buCards = (x: unknown): string[] => arr(x).map(buCard);
+const buCardsOrN = (x: unknown): string[] | number => (Array.isArray(x) ? buCards(x) : Math.trunc(clamp(x, MANY)));
+/** Bunt: eigene Karten, sonst wie mm */
+function bu(x: unknown, whole: boolean): void {
+  const s = obj(x);
+  s.pile = buCards(s.pile);
+  numsIn(s, ['r', 't', 'n', 'stuck', 'pen']);
+  s.start = id(s.start);
+  onlyTrue(s, ['rev', 'pick', 'seat']);
+  if (s.wish != null) s.wish = im(s.wish, 1, 4);
+  if (s.sat != null) s.sat = id(s.sat);
+  s.ruf = ids(s.ruf);
+  s.late = ids(s.late);
+  s.sum = rec(s.sum, num);
+  if (s.res != null) {
+    const r = obj(s.res);
+    s.res = { by: r.by == null ? null : id(r.by), pts: rec(r.pts, num) };
+  }
+  if (whole) {
+    s.deck = buCards(s.deck);
+    s.P = rec(s.P, buCards);
+  } else {
+    s.deck = Array.isArray(s.deck) ? bad() : buCardsOrN(s.deck);
+    s.piles = buCardsOrN(num(s.piles));
+    s.P = rec(s.P, buCardsOrN);
+  }
+  if (s.drew != null && (whole || s.drew !== true)) s.drew = buCard(s.drew);
+}
+
 const GI_CARD = /^(?:z(?:\d|1[0-2])|p(?:2|4|6|8|10)|mal2|heim|drei|schwein):(?:[1-9]|1[0-2])$/;
 /** Gier: eine Karte wie in gier-karten.ts (lädt nach). Eine Nummer zu viel (`z1:5`) schadet nicht, gerechnet wird mit der Art */
 const giCard = (x: unknown): string => (typeof x === 'string' && GI_CARD.test(x) ? x : bad());
@@ -857,6 +918,7 @@ function common(t: O, whole: boolean): void {
   if (t.gi != null) gi(t.gi);
   if (t.gl != null) gl(t.gl);
   if (t.ra != null) ra(t.ra);
+  if (t.bu != null) bu(t.bu, whole);
   // W97: Wertung der letzten Partie
   if (t.prev != null) {
     const p = obj(t.prev);

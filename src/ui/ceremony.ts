@@ -42,7 +42,21 @@ import { sign } from './sign';
 
 type EndEntry = Extract<
   LogEntry,
-  { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend' | 'raend' }
+  {
+    k:
+      | 'shend'
+      | 'dkend'
+      | 'cbend'
+      | 'szend'
+      | 'paend'
+      | 'scend'
+      | 'roend'
+      | 'mmend'
+      | 'giend'
+      | 'glend'
+      | 'raend'
+      | 'buend';
+  }
 >;
 
 const isEnd = (e: LogEntry): e is EndEntry =>
@@ -56,7 +70,8 @@ const isEnd = (e: LogEntry): e is EndEntry =>
   e.k === 'mmend' ||
   e.k === 'giend' ||
   e.k === 'glend' ||
-  e.k === 'raend';
+  e.k === 'raend' ||
+  e.k === 'buend';
 
 export const ZER = {
   /** Enthüllung läuft */
@@ -456,8 +471,8 @@ export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
   const gen = ++ZER.gen;
   // Schnautz: Hält das Aufdecken der letzten Runde den Verlauf schon früher an, bleibt es dabei. Das Kino gibt ihn
   // dann nicht frei, solange die Zeremonie wartet (ZER.games, src/ui/schnautz/kino.ts)
-  // Rommé, Mau-Mau und Gier: Direkt davor stehen schon alle Punkte (roscore, mmscore, giscore)
-  const scored = e.k === 'roend' || e.k === 'mmend' || e.k === 'giend';
+  // Rommé, Mau-Mau, Gier und Bunt: Direkt davor stehen schon alle Punkte (roscore, mmscore, giscore, buscore)
+  const scored = e.k === 'roend' || e.k === 'mmend' || e.k === 'giend' || e.k === 'buend';
   ZER.logN = e.k === 'szend' && ZER.logN && ZER.logN < e.n ? ZER.logN : scored ? e.n - 1 : e.n;
   renderLog(v);
   // Cabo: erst die Zählshow der letzten Runde, dann zählen die Gesamtstände hoch, dann fällt die Krone. Schnautz:

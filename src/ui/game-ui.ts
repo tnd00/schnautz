@@ -100,6 +100,7 @@ const LOADERS: Record<UIKind | 'lobby', () => Promise<unknown>> = {
   gier: () => import('./gier/index'),
   glocke: () => import('./glocke/index'),
   raus: () => import('./raus/index'),
+  bunt: () => import('./bunt/index'),
   cabo: () => import('./cabo/index'),
   durak: () => import('./durak/index'),
 };

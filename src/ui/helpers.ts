@@ -46,7 +46,8 @@ export function nextIsMe(v: View): boolean {
   // Nach einem Spielwechsel liegt der alte Stand noch da, es zählt nur der des laufenden Spiels
   const sc = v.game === 'schocken' ? v.sc : null;
   const gi = v.game === 'gier' ? v.gi : null;
-  const mm = v.game === 'maumau' ? v.mm : null;
+  // Bunt führt Richtung und Plätze wie Mau-Mau
+  const mm = v.game === 'maumau' ? v.mm : v.game === 'bunt' ? v.bu : null;
   const ro = v.game === 'romme' ? v.ro : null;
   // Schocken: Wer in dieser Runde schon gewürfelt hat, ist durch
   if (sc) return sc.order.find((id) => id !== turnId(v) && !sc.cups[id]) === App.me;
@@ -77,6 +78,7 @@ export function myMoveNow(v: View): boolean {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':

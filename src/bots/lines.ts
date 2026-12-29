@@ -16,6 +16,7 @@ const LAZY: Record<LazyKind, { lines: Lines; wait: Promise<void> | null; load: (
   maumau: { lines: {}, wait: null, load: () => import('../content/taunts/maumau.json').then((m) => m.default.bot) },
   gier: { lines: {}, wait: null, load: () => import('../content/taunts/gier.json').then((m) => m.default.bot) },
   glocke: { lines: {}, wait: null, load: () => import('../content/taunts/glocke.json').then((m) => m.default.bot) },
+  bunt: { lines: {}, wait: null, load: () => import('../content/taunts/bunt.json').then((m) => m.default.bot) },
   raus: { lines: {}, wait: null, load: () => import('../content/taunts/raus.json').then((m) => m.default.bot) },
 };
 
@@ -40,8 +41,9 @@ const PRE: Readonly<Record<string, LazyKind>> = {
   gi: 'gier',
   gl: 'glocke',
   ra: 'raus',
+  bu: 'bunt',
 };
-/** Zu welchem nachgeladenen Spiel ein Anlass gehört: Schocken sc… oder mockSc…, Rommé ro…, Mau-Mau mm…, Gier gi…, Rausschmiss ra…, sonst Pasch */
+/** Zu welchem nachgeladenen Spiel ein Anlass gehört: Schocken sc… oder mockSc…, Rommé ro…, Mau-Mau mm…, Gier gi…, Rausschmiss ra…, Bunt bu…, sonst Pasch */
 export const linesGame = (cat: string): LazyKind =>
   PRE[/^(?:mock)?([a-z]{2}|[A-Z][a-z])[A-Z]/.exec(cat)?.[1].toLowerCase() ?? ''] ?? 'pasch';
 

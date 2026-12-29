@@ -141,5 +141,18 @@
     "startTilt": -3,
     "loserMark": "🛋️",
     "loserName": "Stubenhocker"
+  },
+  "bunt": {
+    "name": "Bunt",
+    "aka": "",
+    "tag": "Farbe oder Zahl, sonst ziehst du",
+    "mark": "🌈",
+    "category": "karten",
+    "color": "#b06bff",
+    "since": "2.44.0",
+    "tilt": "st-l2",
+    "startTilt": 3,
+    "loserMark": "🔦",
+    "loserName": "Schlusslicht"
   }
 }

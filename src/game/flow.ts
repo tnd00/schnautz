@@ -61,6 +61,7 @@ export function nextRound(st: State, rng?: Rng): void {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -117,6 +118,7 @@ function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResu
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus': {
@@ -221,6 +223,7 @@ function clearTable(st: State): void {
     gi: null,
     gl: null,
     ra: null,
+    bu: null,
     rematch: null,
     rematchDuel: null,
   } satisfies Partial<State>);

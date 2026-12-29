@@ -7,6 +7,10 @@
 import { SC_NAME } from '../../content/texts/common';
 import {
   AUTO_NEXT_MS,
+  BU_BRAKE,
+  BU_HAND,
+  BU_PICK_SECS,
+  BU_RUF_MS,
   CB_HAND,
   CB_KAMI,
   CB_PENALTY,
@@ -202,7 +206,7 @@ const HOME: Record<string, string[]> = {
   late: ['Dein Zug'],
   around: ['Reihen und Sätze'],
   // Mau-Mau, eight und nine stehen bei Shithead, rounds bei Spicker
-  stack: ['Die 7'],
+  stack: ['Die 7', 'Ziehkarten'],
   jack: ['Der Bube'],
   ace: ['Das Ass'],
   noplay: ['Dein Zug'],
@@ -211,6 +215,9 @@ const HOME: Record<string, string[]> = {
   goal: ['Wer gewinnt'],
   plain: ['Die Karten'],
   reihum: ['Eine Runde'],
+  // Bunt
+  swap: ['Die 7 und die 0'],
+  draw: ['Dein Zug'],
   // Klingelstreich
   hauls: ['Wer gewinnt'],
   // Rausschmiss
@@ -249,6 +256,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, kommen unfertige Figuren zurück auf deine Hand. Die KI zieht dann für dich und legt eine Karte ab, ${weiter}`;
     case 'maumau':
       return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen einer Farbe gibt es ${MM_WISH_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : 'Hast du schon gezogen, behältst du die Karte. '}Gelegt wird nie für dich. Hast du nach einem Buben keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+    case 'bunt':
+      return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen gibt es ${BU_PICK_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst${(r.bu ?? DEFAULT_RULES.bu).draw ? ', bis eine Karte passt,' : ' eine Karte'} oder die ganze Strafe. Gelegt wird nie für dich. Hast du keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
       return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Jeder Zug hat ${s} Sekunden` : `Für jede Karte hast du ${s} Sekunden`}. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
@@ -295,6 +304,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesRomme(r);
     case 'maumau':
       return rulesMaumau(r);
+    case 'bunt':
+      return rulesBunt(r);
     case 'gier':
       return rulesGier(r);
     case 'glocke':
@@ -1058,6 +1069,83 @@ function rulesMaumau(r: Rules): Secs {
       'Die KI',
       'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt. Und ja, auch sie verpennt manchmal ihr „Mau“.',
     ),
+    sec(
+      'Revanche',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+/** Bunt: vorläufig, Name und Wort für den Ruf wählt der User noch */
+function rulesBunt(r: Rules): Secs {
+  const R = r.bu ?? DEFAULT_RULES.bu;
+  const title = LOSER_NAME.bunt;
+  return [
+    sec(
+      'Worum es geht',
+      'Werd deine Karten los, bevor es jemand anderes schafft. Du legst eine nach der anderen ab, immer passend zur obersten. Und wenn nur noch eine übrig ist, sag es laut!',
+      `Gespielt wird mit 108 Karten in vier Farben. Dabei sind ${MIN_SEATS} bis ${MAX_SEATS.bunt} Leute, an offenen Tischen höchstens ${OPEN_SEATS_MAX}.`,
+    ),
+    sec(
+      'Aufbau',
+      `Alle bekommen ${num(BU_HAND)} Karten. Eine Zahl liegt offen auf der Ablage, der Rest ist der Stapel.`,
+      'Wer anfängt, entscheidet der Zufall' + (R.rounds > 1 ? ', in den Runden danach geht es reihum.' : '.'),
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      'Leg eine Karte mit derselben Farbe, derselben Zahl oder demselben Zeichen wie die oberste.',
+      'Kannst oder willst du nicht, zieh ' +
+        (R.draw ? 'so lange, bis eine Karte passt. Diese' : 'eine Karte. Passt sie,') +
+        ' darfst du sofort legen oder behalten.',
+    ),
+    jsec(
+      'Zeichen',
+      'Aussetzen, Richtung und Farbe',
+      'Nach dem Aussetzen ist die nächste Person einmal nicht dran. Nach der Richtung geht es andersherum weiter. Zu zweit bist du nach beiden gleich noch mal dran.',
+      'Die Farbwahl passt auf alles, außer jemand muss gerade ziehen. Du wünschst dir eine Farbe, auch die alte ist erlaubt.',
+    ),
+    jsec(
+      '+2',
+      'Ziehkarten',
+      'Nach einer +2 zieht die nächste Person zwei Karten und setzt aus. Die +4 passt auf alles, dazu wünschst du dir eine Farbe.',
+      R.stack
+        ? 'Wer ziehen müsste, darf selbst eine Ziehkarte drauflegen. Dann wandert die Strafe weiter und wächst. Eine +2 passt dabei auf jede +2, auf eine +4 nur in der gewünschten Farbe.'
+        : 'Weitergeben geht an diesem Tisch nicht.',
+    ),
+    R.swap
+      ? jsec(
+          'Tauschen',
+          'Die 7 und die 0',
+          'Nach einer 7 tauschst du deine Hand mit jemandem deiner Wahl, das ist Pflicht. Nach einer 0 geben alle ihre Hand in Spielrichtung weiter.',
+          'Mit einer 7 oder 0 als letzter Karte hast du gewonnen, getauscht wird dann nicht.',
+        )
+      : null,
+    jsec(
+      'Rufen',
+      'Letzte Karte',
+      `Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast. Danach bleiben dir noch ${num(BU_RUF_MS / 1000)} Sekunden.`,
+      'Wer es vergisst, bekommt zwei Strafkarten.',
+    ),
+    jsec(
+      'Ende',
+      'Ende und Wertung',
+      'Wer keine Karte mehr hat, gewinnt die Runde sofort. War es eine Ziehkarte, zieht die nächste Person noch, bevor gezählt wird.',
+      'Bei allen anderen zählt, was auf der Hand bleibt. Zahlen kosten ihren Wert, Aussetzen, Richtung und +2 je 20 Punkte, Farbwahl und +4 je 50.',
+      R.rounds > 1
+        ? `Nach ${num(R.rounds)} Runden ist die Partie vorbei. Wer zusammen die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist das ${title}.`
+        : `Wer gewinnt, bekommt die Krone 👑. Dahinter geht es nach Punkten, je weniger, desto besser. Wer die meisten hat, ist das ${title}.`,
+      (R.rounds > 1
+        ? 'Bei gleich vielen Punkten teilen sie sich den Platz.'
+        : 'Bei gleich vielen Punkten ist besser dran, wer weniger Karten hat. Ist auch das gleich, teilen sie sich den Platz.') +
+        ` Teilen sich mehrere den letzten Platz, gibt es kein ${title}.`,
+    ),
+    sec(
+      'Wenn der Stapel leer ist',
+      'Die oberste Karte der Ablage bleibt liegen, der Rest wird neu gemischt.',
+      `Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert, wenn es zu lange dauert: zu zweit nach ${num(BU_BRAKE[2])} Zügen für jeden, zu dritt nach ${num(BU_BRAKE[3])}, zu viert nach ${num(BU_BRAKE[4])}, sonst nach ${num(BU_BRAKE[5])}.`,
+    ),
+    sec('Die KI', 'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt.'),
     sec(
       'Revanche',
       'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',

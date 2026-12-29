@@ -1,5 +1,5 @@
 /* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). Dazu AFK (2.9). */
-import { GI_SHOW, RA_SHOW, MM_WISH_SECS, PA_ROLLS, SC_SHOW, TURN_SECS } from './constants';
+import { GI_SHOW, RA_SHOW, BU_PICK_SECS, MM_WISH_SECS, PA_ROLLS, SC_SHOW, TURN_SECS } from './constants';
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
 import type { LogEntry, State, Table } from './types';
@@ -107,6 +107,11 @@ function baseTurn(st: State): ClockTurn {
   if (st.game === 'maumau') {
     const extra = st.mm?.pick ? MM_WISH_SECS * 1000 : 0;
     return { ids: [p.id], key: `${base}|${i}|t${st.mm?.t ?? 0}`, swap: false, away: false, extra };
+  }
+  // Bunt: ebenso, Zeit dazu gibt es für die Farbe und für die Person zum Tauschen
+  if (st.game === 'bunt') {
+    const extra = st.bu?.pick || st.bu?.seat ? BU_PICK_SECS * 1000 : 0;
+    return { ids: [p.id], key: `${base}|${i}|t${st.bu?.t ?? 0}`, swap: false, away: false, extra };
   }
   // Gier: eine Entscheidung, eine Uhr. `last` gibt es dort nicht
   if (st.game === 'gier')

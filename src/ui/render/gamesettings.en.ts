@@ -54,7 +54,7 @@ const targetDev = (r: Rules, g: GameKind): number => {
 };
 /** Rommé und Mau-Mau: gewählte Runden, 0 bei der Vorgabe und in Spielen ohne Runden */
 const roundsDev = (r: Rules, g: GameKind): number => {
-  const k = g === 'romme' ? 'ro' : g === 'maumau' ? 'mm' : null;
+  const k = g === 'romme' ? 'ro' : g === 'maumau' ? 'mm' : g === 'bunt' ? 'bu' : null;
   if (!k) return 0;
   const n = (r[k] ?? DEFAULT_RULES[k]).rounds;
   return n === DEFAULT_RULES[k].rounds ? 0 : n;
@@ -81,7 +81,18 @@ const livesOf = (r: Pick<Rules, 'lives'>): string => `${num(r.lives)} ${num(r.li
 
 /** One rule as a switch. Locked for guests. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule' | 'mmrule' | 'girule' | 'rarule';
+  attr:
+    | 'rule'
+    | 'shrule'
+    | 'dkrule'
+    | 'cbrule'
+    | 'parule'
+    | 'scrule'
+    | 'rorule'
+    | 'mmrule'
+    | 'girule'
+    | 'rarule'
+    | 'burule';
   key: string;
   on: boolean;
   def: boolean;
@@ -426,6 +437,29 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'glocke':
       return [];
+    case 'bunt': {
+      const R = r.bu ?? DEFAULT_RULES.bu;
+      const t = (key: Exclude<keyof typeof R, 'rounds'>, label: string, sub: string, off?: string): RuleDef => ({
+        attr: 'burule',
+        key,
+        on: R[key],
+        def: DEFAULT_RULES.bu[key],
+        label,
+        sub,
+        ...(off ? { off } : {}),
+        ...(key !== 'stack' && r.stake ? { lock: 'Not when playing for coins.' } : {}),
+      });
+      return [
+        t(
+          'stack',
+          'Stack draw cards',
+          'With a +2 or +4 of your own you pass the penalty on and it grows. When off, whoever is next draws',
+          'After +2 and +4 the next person always draws, passing it on is not possible',
+        ),
+        t('swap', 'Swap hands', 'After a 7 you swap hands with someone, after a 0 everyone passes theirs on'),
+        t('draw', 'Draw until it fits', 'Instead of one card you keep drawing until one fits'),
+      ];
+    }
     case 'raus': {
       const R = r.ra ?? DEFAULT_RULES.ra;
       const t = (key: Exclude<keyof typeof R, 'figs'>, label: string, sub: string): RuleDef => ({
@@ -483,6 +517,8 @@ export function ruleNote(g: GameKind): string {
       return `If the top spot is tied you keep playing, for ${num(GI_BRAKE)} rounds at most. Whoever has the fewest points at the end is the ${LOSER_NAME.gier} and wears the ${LOSER_MARK.gier}.`;
     case 'glocke':
       return `You play with 56 cards, dealt out evenly. Whoever has the fewest at the end is the ${LOSER_NAME.glocke} and wears the ${LOSER_MARK.glocke}.`;
+    case 'bunt':
+      return `Whoever has the most points at the end is the ${LOSER_NAME.bunt} and wears the ${LOSER_MARK.bunt}.`;
     case 'raus':
       return `Whoever ends up last is the ${LOSER_NAME.raus} and wears the ${LOSER_MARK.raus}.`;
     case 'schnautz':
@@ -611,7 +647,7 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
         ? {
             title: `${num(r.turnSecs)} s ${perTurn(g)}`,
             text:
-              g === 'maumau'
+              g === 'maumau' || g === 'bunt'
                 ? 'When time runs out, you draw automatically.'
                 : g === 'gier'
                   ? "When time runs out, you're full."

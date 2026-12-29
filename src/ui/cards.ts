@@ -89,6 +89,19 @@ export const CARD_RE = /^[CSHD](2|3|4|5|6|7|8|9|10|B|D|K|A)(:2)?$/;
 /** Die sechs Joker bei Rommé. Nicht in CARD_RE: In den anderen Spielen gibt es sie nicht, dort fehlen ihnen Farbe und Wert */
 export const JOKER_RE = /^X[1-6]$/;
 
+/** Vorderseite einer Karte, die nicht aus dem normalen Blatt ist: Klassen, Inhalt und Name */
+export interface OwnFace {
+  cls: string;
+  html: string;
+  name: string;
+}
+/**
+ * Bunt spielt mit eigenen Karten auf der Hand. Sein Stück trägt hier ein, wie sie aussehen und heißen. Bis dahin und bei
+ * jeder Kennung, die es nicht kennt, bleibt es beim Rücken. `face` prüft die Kennung selbst und baut `html` nur aus
+ * eigenen Texten, nie aus der Kennung
+ */
+export const OWN: { face(c: Card): OwnFace | null } = { face: () => null };
+
 const isRed = (s: Suit | null) => s === 'H' || s === 'D';
 /** Wert in der Ecke: Bube und Dame zeigen J und Q (Entscheidung des Users zu 2.8), die Codes B und D bleiben intern */
 const cornerOf = (c: Card): string => {
@@ -100,6 +113,8 @@ const cornerOf = (c: Card): string => {
  * und Ass dazu das Wort, „Herz Q, Dame“. Die Farbe steht vorn, daran erkennt der Sticker-Look sie (cards-vinyl.css).
  */
 export const cardName = (c: Card): string => {
+  const own = OWN.face(c);
+  if (own) return own.name;
   const r = rankOf(c);
   const word = Number.isNaN(Number(r)) ? `, ${RANK_NAME[r]}` : '';
   return `${SUIT_NAME[suitOf(c)]} ${cornerOf(c)}${word}`;
@@ -139,16 +154,18 @@ function faceHTML(c: Card, mute = false): string {
  * und `attrs` bleibt bis 4a, `attrs` darf nur Attribute aus eigenem, sicherem Code enthalten.
  */
 export function cardHTML(c?: Card | null, o: CardOpts | string = '', attrs = ''): string {
-  const ok = !!c && CARD_RE.test(c);
-  if (typeof o === 'object') return optsHTML(ok ? (c as Card) : null, o);
+  const own = c ? OWN.face(c) : null;
+  const ok = !!c && (!!own || CARD_RE.test(c));
+  if (typeof o === 'object') return optsHTML(ok ? (c as Card) : null, o, own);
+  if (own) return optsHTML(c as Card, { key: '', cls: o }, own);
   if (!ok) return `<div class="card back ${o}" ${attrs}></div>`;
   const s = suitOf(c as Card);
   return `<div class="card ${isRed(s) ? 'red ' : ''}${o}" ${attrs} aria-label="${cardName(c as Card)}" data-r="${rankOf(c as Card)}" data-s="${s}">${faceHTML(c as Card)}</div>`;
 }
 
 /** Neue Form: Rolle, Name, Zustand und Haken fürs Ziehen. Fremde verdeckte Karten tragen nie einen Wert. */
-function optsHTML(c: Card | null, o: CardOpts): string {
-  const cls = `card${c ? (isRed(suitOf(c)) ? ' red' : '') : ' back'}${o.cls ? ` ${o.cls}` : ''}${o.sel ? ' sel' : ''}${o.dim ? ' dim' : ''}`;
+function optsHTML(c: Card | null, o: CardOpts, own: OwnFace | null): string {
+  const cls = `card${own ? ` ${own.cls}` : c ? (isRed(suitOf(c)) ? ' red' : '') : ' back'}${o.cls ? ` ${o.cls}` : ''}${o.sel ? ' sel' : ''}${o.dim ? ' dim' : ''}`;
   const name = c
     ? cardName(c) +
       (o.trump ? TABLE.trump : '') +
@@ -165,9 +182,9 @@ function optsHTML(c: Card | null, o: CardOpts): string {
   if (o.owner) a += ` data-o="${esc(o.owner)}"`;
   if (o.drag) a += ` data-drag="${o.drag}"`;
   if (o.drop) a += ` data-drop="${o.drop}"`;
-  if (c) a += ` data-r="${rankOf(c)}" data-s="${suitOf(c)}"`;
+  if (c && !own) a += ` data-r="${rankOf(c)}" data-s="${suitOf(c)}"`;
   if (o.style) a += ` style="${o.style}"`;
-  return `<div class="${cls}"${a}>${c ? faceHTML(c, o.mute) : ''}${o.extra ?? ''}</div>`;
+  return `<div class="${cls}"${a}>${own ? own.html : c ? faceHTML(c, o.mute) : ''}${o.extra ?? ''}</div>`;
 }
 
 /** Kleine Karte im Fließtext (Verlauf). */

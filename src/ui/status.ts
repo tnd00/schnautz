@@ -65,6 +65,7 @@ export function statusOf(v: View): Status {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':

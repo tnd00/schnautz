@@ -50,10 +50,11 @@ export type MmReject = Extract<RejectCode, `mm.${string}`>;
 export type GiReject = Extract<RejectCode, `gi.${string}`>;
 export type GlReject = Extract<RejectCode, `gl.${string}`>;
 export type RaReject = Extract<RejectCode, `ra.${string}`>;
+export type BuReject = Extract<RejectCode, `bu.${string}`>;
 /** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
 export type ShowReject = Extract<RejectCode, `show.${string}`>;
 export const REJECT_TEXT: Readonly<
-  Record<Exclude<RejectCode, RoReject | MmReject | GiReject | GlReject | RaReject | ShowReject>, Tpl>
+  Record<Exclude<RejectCode, RoReject | MmReject | GiReject | GlReject | RaReject | BuReject | ShowReject>, Tpl>
 > = {
   'any.unknown': 'Unbekannte Aktion.',
   'any.notSeated': 'Du sitzt nicht an diesem Tisch.',

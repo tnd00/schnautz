@@ -383,6 +383,9 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'glhauls':
       doAct({ type: 'rules', rules: { gl: { hauls: Number(t.dataset.v) } } });
       break;
+    case 'burounds':
+      doAct({ type: 'rules', rules: { bu: { rounds: Number(t.dataset.v) } } });
+      break;
     case 'rafigs':
       doAct({ type: 'rules', rules: { ra: { figs: Number(t.dataset.v) } } });
       break;
@@ -1253,6 +1256,10 @@ export function initEvents(): void {
     }
     if (t.dataset?.girule) {
       doAct({ type: 'rules', rules: { gi: { [t.dataset.girule]: t.checked } } });
+      return;
+    }
+    if (t.dataset?.burule) {
+      doAct({ type: 'rules', rules: { bu: { [t.dataset.burule]: t.checked } } });
       return;
     }
     if (t.dataset?.rarule) {

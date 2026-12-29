@@ -29,6 +29,7 @@ export function hasBets(game: GameKind): boolean {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':
@@ -50,6 +51,7 @@ export function betPart(t: Table): BetPart | null {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':

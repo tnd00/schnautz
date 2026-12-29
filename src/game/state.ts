@@ -12,6 +12,7 @@ import {
   LOG_LIMIT,
   MAX_SEATS,
   MIN_SEATS,
+  BU_ROUNDS,
   MM_ROUNDS,
   OPEN_SEATS_MAX,
   RO_ROUNDS,
@@ -320,6 +321,7 @@ const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'dr
 const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
 const RO_BOOL_RULES = ['first40', 'klopfen', 'late', 'around', 'pure'] as const;
 const GI_BOOL_RULES = ['plain', 'reihum'] as const;
+const BU_BOOL_RULES = ['stack', 'swap', 'draw'] as const;
 const RA_BOOL_RULES = ['zwang', 'haus', 'tor', 'sechs'] as const;
 const MM_BOOL_RULES = ['stack', 'jack', 'ace', 'nine', 'eight', 'noplay', 'noend'] as const;
 
@@ -422,6 +424,11 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
     for (const k of RA_BOOL_RULES) if (k in ra) o.ra[k] = !!ra[k];
     if (RA_FIGS.includes(ra.figs as number)) o.ra.figs = ra.figs as number;
   }
+  if (src.bu && typeof src.bu === 'object') {
+    const bu = src.bu as Record<string, unknown>;
+    for (const k of BU_BOOL_RULES) if (k in bu) o.bu[k] = !!bu[k];
+    if (BU_ROUNDS.includes(bu.rounds as number)) o.bu.rounds = bu.rounds as number;
+  }
   // Was an einer anderen Regel hängt, fällt mit ihr weg. Sonst zählte es unsichtbar als Sonderregel
   if (!o.sh.four) o.sh.slow = false;
   if (!o.cb.snap) o.cb.slow = false;
@@ -440,6 +447,9 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   // Diese drei gibt es nur am privaten Tisch
   if (o.open) o.ra.haus = o.ra.tor = o.ra.sechs = false;
   if (o.stake && o.ra.figs === 2) o.ra.figs = DEFAULT_RULES.ra.figs;
+  // Bunt: Um Coins könnte sich ein Paar mit der 7 die gute Hand zuschieben, drei Runden sind noch nicht gerechnet
+  // (a0, 29.12.2026)
+  if (o.stake) o.bu = { ...o.bu, rounds: 1, swap: false, draw: false };
   // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)
   if (o.stake && o.mm.rounds === 5) o.mm.rounds = DEFAULT_RULES.mm.rounds;
   return o;
@@ -526,6 +536,11 @@ export function migrate(st: State): void {
     if (typeof st.rules.ra[k] !== 'boolean') st.rules.ra[k] = DEFAULT_RULES.ra[k];
   });
   if (!RA_FIGS.includes(st.rules.ra.figs)) st.rules.ra.figs = DEFAULT_RULES.ra.figs;
+  if (!st.rules.bu || typeof st.rules.bu !== 'object') st.rules.bu = { ...DEFAULT_RULES.bu };
+  BU_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.bu[k] !== 'boolean') st.rules.bu[k] = DEFAULT_RULES.bu[k];
+  });
+  if (!BU_ROUNDS.includes(st.rules.bu.rounds)) st.rules.bu.rounds = DEFAULT_RULES.bu.rounds;
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

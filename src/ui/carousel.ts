@@ -63,6 +63,7 @@ function actorOf(v: View): string | null {
     case 'pasch':
     case 'romme':
     case 'maumau':
+    case 'bunt':
     case 'gier':
     case 'glocke':
     case 'raus':

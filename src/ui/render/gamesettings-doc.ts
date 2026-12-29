@@ -15,6 +15,7 @@ import {
   GL_HAULS,
   RA_FIGS,
   openTurnSecs,
+  BU_ROUNDS,
   MM_ROUNDS,
   RO_ROUNDS,
   SC_HALVES,
@@ -81,6 +82,7 @@ export function turnSub(s: number, game: GameKind): string {
       return AFK;
     // Wie im Kapitel „Zeitlimit“ (rules-doc.ts)
     case 'maumau':
+    case 'bunt':
       return `Danach ziehst du von selbst, ${AFK3}`;
     case 'gier':
       return `Danach bist du satt, ${AFK3}`;
@@ -103,7 +105,16 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal' | 'gl.hauls' | 'ra.figs';
+      key:
+        | 'cb.target'
+        | 'dk.deck'
+        | 'sc.halves'
+        | 'ro.rounds'
+        | 'mm.rounds'
+        | 'gi.goal'
+        | 'gl.hauls'
+        | 'ra.figs'
+        | 'bu.rounds';
       title: string;
       sub: string;
       value: number;
@@ -189,6 +200,15 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         def: DEFAULT_RULES.gl.hauls,
         options: GL_HAULS,
       };
+    case 'bunt':
+      return {
+        key: 'bu.rounds',
+        title: 'Runden',
+        sub: 'Die Punkte aller Runden zählen zusammen. Um Coins immer nur eine',
+        value: (r.bu ?? DEFAULT_RULES.bu).rounds,
+        def: DEFAULT_RULES.bu.rounds,
+        options: BU_ROUNDS,
+      };
     case 'raus':
       return {
         key: 'ra.figs',
@@ -217,6 +237,7 @@ const PREFIX: Record<RuleDef['attr'], string> = {
   mmrule: 'mm.',
   girule: 'gi.',
   rarule: 'ra.',
+  burule: 'bu.',
 };
 
 /** Die Zeilen des Bogens in seiner Reihenfolge: Zahl oder Auswahl des Spiels, Schalter, Zeit pro Zug */
