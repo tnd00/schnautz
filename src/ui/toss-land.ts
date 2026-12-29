@@ -37,6 +37,7 @@ export const ART: Readonly<Record<TossItem, Art>> = {
   eselsmuetze: 'aufsetzen',
   becher: 'klecks',
   wolle: 'klecks',
+  koffer: 'klecks',
 };
 
 /** Klecks: Dauer, Rutschen nach unten, Ende (1 zerläuft, sonst Wachsen beim Versickern oder Zerstäuben). wahl-5.html KLECKS */
@@ -56,6 +57,8 @@ const KLECKS: Partial<Record<TossItem, readonly [dur: number, rutsch: number, en
   becher: [3200, 0, 1.1],
   // Meister Mau-Mau (27.12.2026), Werte aus lieferung/wolle/EINBAU.md, in der App gleich
   wolle: [3000, 0, 1.06],
+  // Meister Rausschmiss (29.12.2026), Werte aus lieferung/raus/koffer/EINBAU.md, in der App gleich
+  koffer: [3000, 0, 1.06],
 };
 /** Farben der Spritzer und Funken. wahl-5.html TEILCHEN (krone und pokal sind die Funken) */
 const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
@@ -74,6 +77,7 @@ const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
   eselsmuetze: ['#9a9aa8', '#ffb3c7'],
   becher: ['#9a4a22', '#ffffff', '#f3d9b0'],
   wolle: ['#1c9a98', '#4cc4bd', '#0f6f70'],
+  koffer: ['#e96258', '#419988', '#faede2'],
 };
 /** wahl-5.html KONFETTI */
 const KONFETTI = ['#ff5a78', '#3ec7c2', '#7c5cff', '#ff9a3c', '#ffffff'];
@@ -102,6 +106,7 @@ export const LAND_MS: Readonly<Record<TossItem, number>> = {
   eselsmuetze: 2800,
   becher: 3200,
   wolle: 3000,
+  koffer: 3000,
 };
 
 /** wahl-5.html tf(dx, dy, s, r), Wege mal k */

@@ -52,4 +52,11 @@ export const TOSS_APP_TEXT: Readonly<Record<TossApp, TossText>> = {
     btn: 'Roll ball of yarn',
     on: 'Ball of yarn at',
   },
+  koffer: {
+    hit: 'throws a suitcase at you',
+    title: 'Suitcase from',
+    ask: 'Suitcase at who?',
+    btn: 'Throw suitcase',
+    on: 'Suitcase at',
+  },
 };

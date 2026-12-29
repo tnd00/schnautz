@@ -133,6 +133,7 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   eselsmuetze: 'wurf_eselsmuetze',
   becher: 'wurf_becher',
   wolle: 'wurf_wolle',
+  koffer: 'wurf_koffer',
 };
 /** Bis die eigene Aufnahme geladen ist (erster Wurf, weniger Bewegung ohne Flug), spielt der Klang von früher */
 const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
@@ -151,6 +152,7 @@ const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
   eselsmuetze: 'plop',
   becher: 'plop',
   wolle: 'plop',
+  koffer: 'plop',
 };
 const sfxOf = (item: TossItem): SoundName => {
   const s = SFX_OF[item];
@@ -267,7 +269,7 @@ function fly(
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const arc =
-    item === 'poo' || item === 'bunny' || item === 'bombe'
+    item === 'poo' || item === 'bunny' || item === 'bombe' || item === 'koffer'
       ? 150
       : item === 'crown' || item === 'heart' || item === 'pokal'
         ? 40
@@ -275,7 +277,7 @@ function fly(
   const spin =
     item === 'tomato' || item === 'egg'
       ? 540
-      : item === 'gummihuhn' || item === 'schneeball' || item === 'becher'
+      : item === 'gummihuhn' || item === 'schneeball' || item === 'becher' || item === 'koffer'
         ? 360
         : item === 'poo' || item === 'wasserbombe'
           ? 200
