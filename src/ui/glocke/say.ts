@@ -25,10 +25,17 @@ export function glSays(c: LevelCtx, e: LogEntry): void {
   if (hit && (e.k === 'glwin' || e.k === 'gltie' || (e.k === 'glfalse' && e.p === App.me))) GL.hit = null;
   const cue = cueOf(e, c);
   if (!cue) return;
-  // Bin ich mit dem letzten Haufen raus, käme der Hinweis erst nach der Krone (kleine Meldungen warten auf große)
-  const aus = c.fresh.some((x) => x.k === 'glend') && c.fresh.some((x) => x.k === 'glout' && x.p === App.me);
+  // Das Urteil, das mich am Ende rauswarf: Als kleine Meldung käme es erst nach der Krone, also steht es in „Du bist raus!“
+  const raus = c.fresh.findIndex((x) => x.k === 'glout' && x.p === App.me);
+  const urteil =
+    raus >= 0 && c.fresh.some((x) => x.k === 'glend')
+      ? c.fresh
+          .slice(0, raus)
+          .filter((x) => x.k === 'glwin' || x.k === 'glfalse')
+          .at(-1)
+      : undefined;
   const say = (m: Msg): void => {
-    if (!aus || e.k === 'glout') return emit(cue, m);
+    if (e.n !== urteil?.n) return emit(cue, m);
     zuletzt = `${labelText(m.pid, m.text, m.mine)}.`;
     if (m.sfx) setTimeout(sfx, m.sfxIn ?? 0, m.sfx);
   };
@@ -64,7 +71,7 @@ export function glSays(c: LevelCtx, e: LogEntry): void {
           pid: e.p,
           ...GL_SAY.out,
           title: GL_SAY.outTitle,
-          sub: esc(aus ? zuletzt : GL_UI.out),
+          sub: esc(urteil ? zuletzt : GL_UI.out),
           icon: '🚪',
           ms: 1500,
         },

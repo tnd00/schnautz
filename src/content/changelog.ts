@@ -33,6 +33,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Behoben',
         items: [
           'Gehst du zurück an deinen Tisch, brichst ab und versuchst es gleich noch mal, klappt das jetzt ohne Umweg.',
+          'Fliegst du bei Klingelstreich mit dem letzten Haufen raus, liest du sofort, wer ihn geholt hat. Bisher kam das erst nach der Krone.',
         ],
       },
     ],

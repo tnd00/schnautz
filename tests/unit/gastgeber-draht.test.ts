@@ -580,6 +580,14 @@ it('Wirft das Zeichnen beim Gastgeber einmal, zieht die KI trotzdem weiter', asy
     { type: 'start' },
   ] as const)
     expect(act(st(), App.me, a)).toBeNull();
+  // Mit 31 oder Feuer auf der Hand wäre die Runde vorbei, bevor eine KI dran ist
+  const blaetter = [
+    ['H7', 'C8', 'S9'],
+    ['D7', 'H8', 'C9'],
+    ['C7', 'S8', 'D9'],
+  ];
+  st().players.forEach((p, i) => (st().hands[p.id] = blaetter[i]));
+  st().spare &&= ['S7', 'D8', 'H9'];
   BOTS.hold = false;
   // Bis eine KI dran ist
   for (let i = 0; i < 60; i++) {
