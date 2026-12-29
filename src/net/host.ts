@@ -304,8 +304,9 @@ export function hostResume(saved: SavedHost, keep = false): void {
   if (gameMissing(st.game) || (st.evening.show && !H.showSync)) {
     // Wartebildschirm schon jetzt, sonst blitzt beim Neuladen die Startseite auf, bis das Stück da ist
     hostWait(true);
+    // Am Stand erkannt, nicht am Code: Nach „Abbrechen“ und noch einmal „Fortsetzen“ ist der Code derselbe
     const go = () => {
-      if (App.role === 'host' && App.code === saved.code) hostOpen(true);
+      if (App.role === 'host' && H.st === st) hostOpen(true);
     };
     // Ohne ihr Stück geht die Party „Ohne Ende“ weiter
     const show = st.evening.show && import('./show').catch(() => delete st.evening?.show);

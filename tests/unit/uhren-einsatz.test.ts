@@ -855,8 +855,6 @@ describe('Nach dem Neuladen', () => {
     st.players.forEach((p) => (p.ready = true));
     Object.assign(st, { game: 'glocke', phase });
     hostResume({ code: 'ABCDE', me: 'h', name: 'Host', st, keys: H.keys, ts: Date.now() }, keep);
-    // Das Stück des Spiels lädt noch, danach soll hier kein Tisch mehr aufgehen
-    App.code = '';
     expect(st.rules.stake).toBe(stake);
     // Bereit war man für den alten Einsatz
     expect(bereit()).toHaveLength(stake === 100 ? 0 : 3);

@@ -83,6 +83,7 @@ const JUMP = {
     gier: 'gi-lose',
     glocke: 'gl-lose',
     raus: 'ra-lose',
+    bunt: 'bu-lose',
   },
   overwin: {
     shithead: 'sh-win',
@@ -96,9 +97,10 @@ const JUMP = {
     gier: 'gi-win',
     glocke: 'gl-win',
     raus: 'ra-win',
+    bunt: 'bu-win',
   },
   overlose: { shithead: 'sh-lose' },
-  round: { cabo: 'cb-round', schnautz: 'sz-round' },
+  round: { cabo: 'cb-round', schnautz: 'sz-round', bunt: 'bu-round' },
 };
 
 /** Härtefall im Spielstand des Gastgebers, danach eine neue Ansicht an alle. Gibt zurück, was geändert wurde. */
