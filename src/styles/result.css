@@ -37,7 +37,8 @@
   overflow-wrap: anywhere;
 }
 #overlay .paper.result.rs .lead {
-  margin: 0;
+  /* Am PC ist das Blatt breiter als die Zeile (max-width), ohne auto stünde sie links */
+  margin: 0 auto;
   font-size: 13px;
   text-align: center;
 }
