@@ -1,6 +1,7 @@
 /*
  * Klingelstreich klingt: Die Klingel kommt sofort, das Urteil 0,55 s danach, egal wie schnell der Gastgeber entscheidet.
- * Wer selbst geklingelt hat, hört die Klingel nur einmal, die anderen hören sie mit dem Urteil.
+ * Wer selbst geklingelt hat, hört die Klingel nur einmal, die anderen hören sie mit dem Urteil. Der Sieg wartet, bis der
+ * letzte Haufen geholt ist.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
@@ -9,6 +10,10 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { LogEntry, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
+import { applyView } from '../../src/ui/apply';
+import { resetCeremony } from '../../src/ui/ceremony';
+// Sonst lädt das Stück erst nach, hier ist die Uhr falsch
+import '../../src/ui/ceremony-kino';
 import { needUI } from '../../src/ui/game-ui';
 import { resetAnnouncements } from '../../src/ui/feedback';
 import '../../src/ui/glocke/index';
@@ -25,6 +30,12 @@ vi.mock('../../src/ui/sound', async (orig) => ({
   musicDuck: vi.fn(),
 }));
 vi.mock('../../src/ui/render/index', () => ({ render: vi.fn() }));
+vi.mock('../../src/ui/render/log', async (orig) => ({
+  ...(await orig<object>()),
+  renderLog: vi.fn(),
+  resetLog: vi.fn(),
+}));
+vi.mock('../../src/ui/animations', async (orig) => ({ ...(await orig<object>()), confetti: vi.fn() }));
 
 const classes = () => ({ add: vi.fn(), remove: vi.fn(), toggle: vi.fn(), contains: (c: string) => c === 'ingame' });
 /** Element, das alles schluckt */
@@ -68,8 +79,9 @@ beforeEach(() => {
   sfx.mockClear();
 });
 afterEach(() => {
+  resetCeremony();
   resetAnnouncements();
-  Object.assign(App, { me: '', role: null, view: null });
+  Object.assign(App, { me: '', role: null, view: null, zerHide: '', code: '', holdUntil: 0 });
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -117,4 +129,37 @@ it('bei den anderen kommt erst die Klingel, dann das Urteil', async () => {
   expect(klaenge()).toEqual(['gl_klingel']);
   await vi.advanceTimersByTimeAsync(VERDICT_MS + 1);
   expect(klaenge()).toEqual(['gl_klingel', 'gl_richtig']);
+});
+
+it.each([
+  ['h', 'gewinnt', 1500],
+  // „Du bist raus!“ steht rund 1,7 s, danach kommt die Krone ohne eine zweite Pause
+  ['p1', 'ist raus', 2000],
+])('der letzte Haufen, %s %s: Erst das Urteil, dann der Sieg', async (me, _was, spaet) => {
+  const st: State = newState('h', 'Mia');
+  act(st, 'h', { type: 'game', game: 'glocke' }, () => 0);
+  addPlayer(st, 'p1', 'Kofi');
+  expect(act(st, 'h', { type: 'start' }, () => 0)).toBeNull();
+  const G = st.gl!;
+  Object.assign(G, { pot: [], t: G.t + 1, turn: 'h' });
+  G.P = { h: { n: 50, o: ['a21'] }, p1: { n: 0, o: ['a31'] } };
+  G.five = G.t;
+  Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', view: null, lastSig: null, seenN: 0, code: `GL${me}` });
+  const zeig = (): void => applyView(JSON.parse(JSON.stringify(viewFor(st, me))));
+  zeig();
+  await vi.advanceTimersByTimeAsync(3000);
+
+  const wann: Record<string, number> = {};
+  const los = Date.now();
+  sfx.mockImplementation((n) => {
+    wann[n] ??= Date.now() - los;
+    return () => undefined;
+  });
+  expect(act(st, 'h', { type: 'gljudge', v: { win: 'h', ms: 400 } }, undefined, true)).toBeNull();
+  expect(st.phase).toBe('over');
+  zeig();
+  await vi.advanceTimersByTimeAsync(12_000);
+  // Der Haufen fliegt gut eine halbe Sekunde
+  expect(wann.jwin_rm - wann.gl_richtig).toBeGreaterThanOrEqual(520);
+  expect(wann.jwin_rm).toBeLessThanOrEqual(spaet);
 });
