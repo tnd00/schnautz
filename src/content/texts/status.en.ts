@@ -46,7 +46,7 @@ export function waitForms(names: readonly string[]): string[] {
 export const offline = (name: string): string => `${name} is offline right now.`;
 export const offlineWait = (name: string, secs: number): string =>
   secs ? `${name} is offline. The AI is about to play.` : `${offline(name)} The game is waiting.`;
-export const playFor = (name: string): string => `Play for ${name}`;
+export const playFor = (name: string, secs: number): string => (secs ? "Don't wait" : `Play for ${name}`);
 
 export const SH_SHEET = {
   first: 'out first',

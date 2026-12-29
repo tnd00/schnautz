@@ -197,8 +197,10 @@ function msg(id: string, m: { b?: unknown; ms?: unknown; s?: unknown; v?: unknow
 /** Läuft gerade ein Rennen, in dem schon jemand geklingelt hat? */
 const hot = (): boolean => !!playing() && glHot(S.races);
 
-H.gl = { sync, msg, hot };
-GL_GATE.shut = () => hot() || (!!playing() && Date.now() < Math.max(S.free, (S.of?.gl?.at ?? 0) - EARLY_MS));
+const shut = (): boolean => hot() || (!!playing() && Date.now() < Math.max(S.free, (S.of?.gl?.at ?? 0) - EARLY_MS));
+
+H.gl = { sync, msg, hot, shut };
+GL_GATE.shut = shut;
 
 // --- Gerät ---
 

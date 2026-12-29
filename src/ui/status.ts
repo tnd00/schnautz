@@ -23,8 +23,10 @@ export interface Status {
   /** HTML, darf leer sein */
   sub: string;
   tone: StatusTone;
-  /** Knöpfe außer der Reihe (4er, Bombe, Vorspulen, Für X spielen), stehen hinten in der Knopfleiste */
+  /** Knöpfe außer der Reihe (4er, Bombe, Vorspulen, „Nicht warten“ oder „Für X spielen“), stehen hinten in der Knopfleiste */
   quick?: string;
+  /** Platz, auf den der Tisch wartet, weil dort jemand offline ist (offNote in src/native/tisch/base.ts) */
+  off?: string;
 }
 
 /** Name für die Statuszeile, fett und maskiert. KIs heißen „KI Igor“, ich heiße „Du“. */

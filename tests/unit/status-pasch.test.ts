@@ -134,7 +134,7 @@ describe('Statuszeile Pasch', () => {
     const host = statusFor(st, 'h', 'host');
     expect(strip(host.s.main)).toBe('Anna ist gerade offline.');
     expect(host.s.quick).toContain('data-act="skip"');
-    expect(strip(host.s.quick ?? '')).toBe('Für Anna spielen');
+    expect(strip(host.s.quick ?? '')).toBe('Nicht warten');
     st.players.push({ ...st.players[0], id: 'g', name: 'Gast', online: true });
     st.pa!.P.g = {};
     const guest = statusFor(st, 'g');
@@ -151,7 +151,7 @@ describe('Statuszeile Pasch', () => {
       st.players[st.turn].online = false;
       const host = statusFor(st, 'h', 'host');
       expect(strip(host.s.main)).toBe('Anna ist gerade offline.');
-      expect(strip(host.s.quick ?? '')).toBe('Für Anna spielen');
+      expect(strip(host.s.quick ?? '')).toBe('Nicht warten');
       expect(statusFor(st, 'b').s.sub).toContain('Anna ist offline. Gleich spielt die KI.');
     }
   });

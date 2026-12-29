@@ -511,7 +511,10 @@ function plainMove(st: State, pid: string, rng?: Rng): void {
   }
 }
 
-/** Der Gastgeber spielt einen einfachen Zug für jemanden, der gerade offline ist. */
+/**
+ * Der Gastgeber spielt einen einfachen Zug für jemanden, der gerade offline ist. Nur ohne Zugzeit, mit ihr zieht die KI
+ * (skipTurn in src/net/clock.ts), sonst bekäme jemand durch einen Tipp einen schlechteren Zug als nach Ablauf der Uhr
+ */
 function skipOffline(st: State, rng?: Rng): ActResult {
   switch (st.game) {
     case 'shithead': {

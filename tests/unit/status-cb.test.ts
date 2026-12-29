@@ -367,7 +367,7 @@ describe('Statuszeile Cabo', () => {
     const host = statusFor(st, 'h', 'host');
     expect(strip(host.s.main)).toBe('Anna ist gerade offline.');
     expect(host.s.quick).toContain('data-act="skip"');
-    expect(strip(host.s.quick ?? '')).toBe('Für Anna spielen');
+    expect(strip(host.s.quick ?? '')).toBe('Nicht warten');
     const guest = statusFor(st, 'b', 'guest');
     expect(guest.s.quick).toBeUndefined();
     expect(guest.text).toBe('Karten ansehen | Anna ist offline. Gleich spielt die KI.');

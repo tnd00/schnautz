@@ -11,7 +11,7 @@ import { LOSER_NAME, reignOf } from '../../game/games';
 import type { Reject } from '../../game/reject';
 import type { Action, Card, GameKind, LogEntry, Player, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
-import { offline, offlineWait, STATUS } from '../../content/texts/status';
+import { offlineWait, STATUS } from '../../content/texts/status';
 import { TABLE } from '../../content/texts/table';
 import { TISCH } from '../../content/texts/tisch';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
@@ -383,7 +383,7 @@ const askHit =
  */
 function quickOf(v: View, b: Built, quick: string): J[] {
   const known: Readonly<Record<string, { hit: Hit; more?: J }>> = {
-    skip: { hit: actHit('skip'), more: { kurz: TISCH.goOn } },
+    skip: { hit: actHit('skip'), more: { kurz: v.rules.turnSecs ? RESULT.forceShort : TISCH.goOn } },
     ffwd: { hit: () => fastForward() },
     restart: { hit: askHit('restart'), more: ask(abortQuestion(v), UI_TEXT.ask.restartOk) },
     lobbynow: { hit: askHit('tolobby'), more: ask(abortQuestion(v), UI_TEXT.ask.toLobbyOk) },
@@ -415,18 +415,10 @@ function quickNote(quick = ''): J | undefined {
   return text ? { text } : undefined;
 }
 
-/** Der Tisch wartet auf jemanden, der offline ist. Wer das ist, sagt der Status, beim Gastgeber auch „Für X spielen“ */
+/** Der Tisch wartet auf jemanden, der offline ist */
 function offNote(v: View, st: Status): J | undefined {
-  const say = plain(`${st.main} ${st.sub}`);
-  const skip = st.quick?.includes('data-act="skip"') ? plain(st.quick) : '';
-  // Der längste Name zuerst: „Jo“ steckt auch in „Jonas“
-  const lang = v.players.slice().sort((a, b) => b.name.length - a.name.length);
-  const p = lang.find((q) => {
-    const name = esc(q.name);
-    const sagt = [offline(name), offlineWait(name, v.rules.turnSecs)].some((t) => say.includes(plain(t)));
-    return !q.online && !q.bot && q.id !== App.me && (sagt || skip.includes(plain(name)));
-  });
-  return p && { text: offlineWait(p.name, v.rules.turnSecs) };
+  const p = pById(v, st.off);
+  return p ? { text: offlineWait(p.name, v.rules.turnSecs) } : undefined;
 }
 
 /** Q10: Ich bin als Nächstes dran. Zu zweit ist das immer so, dann sagt es nichts */

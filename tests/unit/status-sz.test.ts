@@ -131,12 +131,14 @@ describe('Statuszeile Schnautz', () => {
     expect(statusFor(st, other).text.startsWith(`KI ${now.name} ist dran.`)).toBe(true);
   });
 
-  it('Person am Zug offline: Gastgeber darf für sie schieben oder behalten, Gast wartet', () => {
+  it('Person am Zug offline: Mit Zugzeit „Nicht warten“, ohne darf der Gastgeber für sie schieben oder behalten', () => {
     const st = table();
     const dealer = st.players[st.dealer];
     dealer.online = false;
     const others = st.players.filter((p) => p.id !== dealer.id).map((p) => p.id);
     App.role = 'host';
+    expect(statusFor(st, others[0]).s.quick).toContain('Nicht warten');
+    st.rules.turnSecs = 0;
     const hc = statusFor(st, others[0]);
     expect(hc.s.quick).toContain('data-act="skip"');
     expect(hc.s.quick).toContain(`Für ${dealer.name} behalten`);
@@ -149,6 +151,8 @@ describe('Statuszeile Schnautz', () => {
     const hp = statusFor(st, watcher);
     expect(hp.s.quick).toContain(`Für ${now.name} schieben`);
     expect(hp.s.quick).toContain('class="qlbl"');
+    st.rules.turnSecs = 20;
+    expect(statusFor(st, watcher).s.quick).toContain('Nicht warten');
     App.role = 'guest';
     const g = statusFor(st, watcher);
     expect(g.s.quick).toBeUndefined();

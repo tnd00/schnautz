@@ -5,6 +5,7 @@ import type { Action, View } from '../game/types';
 import { App, watch } from '../ui/app';
 import { showReject, toast } from '../ui/feedback';
 import { unlockAudio } from '../ui/sound';
+import { skipTurn } from './clock';
 import { sendToHost } from './guest';
 import { gateAct, H, hostCommit } from './host';
 import { dlog } from '../ui/devlog';
@@ -38,8 +39,10 @@ export function doAct(a: Action): void {
   if (App.role === 'host' && H.st) {
     const g = gateAct(H.st, App.me, a);
     if (!g) return;
-    const e = act(H.st, App.me, g);
-    if (e) {
+    // Mit Zugzeit zieht die KI wie nach Ablauf der Uhr, nicht der einfache Ersatzzug aus dem Kern
+    const e = g.type === 'skip' && H.st.rules.turnSecs ? skipTurn(H.st) : act(H.st, App.me, g);
+    if (e === false) App.busy = false;
+    else if (e) {
       const ctx = ctxOfState(H.st, App.me);
       dlog('game', `${a.type} abgelehnt, ${rejectLog(e, ctx)}`);
       showReject(e, a.type, rejectText(e, ctx));

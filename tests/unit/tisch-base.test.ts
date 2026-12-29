@@ -182,8 +182,12 @@ describe('Gemeinsame Teile der Szenen', () => {
       `<button class="btn ghost small" data-act="skip"${lock}><span class="qlbl">Für Ben &amp; Co spielen</span></button>`;
     const l = barOf(view(), b, [], () => () => {}, { quick: quick('') });
     expect(l?.knoepfe).toEqual([
-      { id: 'skip', text: 'Für Ben & Co spielen', kurz: 'Weiterspielen', art: 'neben', ok: true, ausserReihe: true },
+      { id: 'skip', text: 'Für Ben & Co spielen', kurz: 'Los', art: 'neben', ok: true, ausserReihe: true },
     ]);
+    // Ohne Zugzeit steht dort der Name, die Kurzform sagt dann, was der Knopf tut
+    st.rules.turnSecs = 0;
+    const ohne = barOf(view(), newBuilt(), [], () => () => {}, { quick: quick('') });
+    expect((ohne?.knoepfe as J[])[0]).toMatchObject({ kurz: 'Weiterspielen' });
     b.hits.get('skip')?.(view(), tools());
     expect(doAct).toHaveBeenCalledWith({ type: 'skip' });
     const zu = barOf(view(), b, [], () => () => {}, {

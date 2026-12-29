@@ -157,9 +157,10 @@ function withOffline(v: View, cur: string | null, st: Status, quick: string): St
   const off = v.players.find((p) => p.id === cur && !p.online && !p.bot && p.id !== App.me);
   if (off) {
     const nm = esc(off.name);
+    st = { ...st, off: off.id };
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
-      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
+      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm, v.rules.turnSecs)}</span></button>`;
     } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;

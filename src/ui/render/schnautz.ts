@@ -415,10 +415,15 @@ export function szStatus(v: View): Status {
   const actor = actorId ? pById(v, actorId) : null;
   if (actor && actor.id !== App.me && !actor.online) {
     const nm = esc(actor.name);
+    st = { ...st, off: actor.id };
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
       const label =
-        v.phase === 'choose' ? SZ_STATUS.skipKeep(nm) : v.rules.noPass ? playFor(nm) : SZ_STATUS.skipPass(nm);
+        v.rules.turnSecs || (v.phase === 'play' && v.rules.noPass)
+          ? playFor(nm, v.rules.turnSecs)
+          : v.phase === 'choose'
+            ? SZ_STATUS.skipKeep(nm)
+            : SZ_STATUS.skipPass(nm);
       quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${label}</span></button>`;
     } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }

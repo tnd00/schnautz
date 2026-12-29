@@ -445,6 +445,7 @@ export function shStatus(v: View): Status {
   const actor = tId ? pById(v, tId) : null;
   if (actor && actor.id !== App.me && !actor.online) {
     const nm = esc(actor.name);
+    st = { ...st, off: actor.id };
     // Ein schneller Knopf (4er, Bombe, Vorspulen) hat Vorrang, sonst hätte der Gastgeber gar keine Aktion mehr
     if (App.role === 'host' && !quick) {
       if (!meDone) st = { ...st, main: offline(`<b>${nm}</b>`) };
@@ -452,7 +453,7 @@ export function shStatus(v: View): Status {
       const lock = S.win?.lock
         ? ` aria-disabled="true" aria-description="${esc(whyText(rj('sh.winLock')) ?? '')}"`
         : '';
-      quick = `<button class="btn ghost small" data-act="skip"${lock}><span class="qlbl">${playFor(nm)}</span></button>`;
+      quick = `<button class="btn ghost small" data-act="skip"${lock}><span class="qlbl">${playFor(nm, v.rules.turnSecs)}</span></button>`;
     } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   // Schnelle Knöpfe ersetzen den Hinweis, die Zeile behält ihre Höhe

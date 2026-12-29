@@ -443,10 +443,11 @@ export function dkStatus(v: View): Status {
     : v.players.find((p) => waiting.includes(p.id) && !p.online && !p.bot && p.id !== App.me);
   if (off) {
     const nm = esc(off.name);
+    st = { ...st, off: off.id };
     // Ein schneller Knopf (Vorspulen) hat Vorrang, sonst hätte der Gastgeber gar keine Aktion mehr
     if (App.role === 'host' && !quick) {
       if (role !== 'done') st = { ...st, main: offline(`<b>${nm}</b>`) };
-      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
+      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm, v.rules.turnSecs)}</span></button>`;
     } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   // Schnelle Knöpfe ersetzen den Hinweis, die Zeile behält ihre Höhe

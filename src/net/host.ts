@@ -165,7 +165,7 @@ export const H = {
   /** Gibt es gerade nur einen Zug? Dann überlegt die KI kürzer */
   raOnly: null as ((st: State) => boolean) | null,
   /** Klingelstreich (src/net/glocke.ts, ebenso): vor jedem Versand, Meldung eines Geräts und ob ein Rennen läuft */
-  gl: null as { sync(st: State): void; msg(id: string, m: object): void; hot(): boolean } | null,
+  gl: null as { sync(st: State): void; msg(id: string, m: object): void; hot(): boolean; shut(): boolean } | null,
 };
 
 function info(conn: DataConnection): ConnInfo {

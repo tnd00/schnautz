@@ -245,7 +245,7 @@ describe('Statuszeile Durak', () => {
     const host = statusFor(st, 'h');
     expect(strip(host.s.main)).toBe('Lena ist gerade offline.');
     expect(host.s.quick).toContain('data-act="skip"');
-    expect(host.s.quick).toContain('Für Lena spielen');
+    expect(host.s.quick).toContain('Nicht warten');
     App.role = 'guest';
     const guest = statusFor(st, 'b');
     expect(guest.s.quick).toBeUndefined();

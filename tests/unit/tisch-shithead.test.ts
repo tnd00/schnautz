@@ -233,7 +233,10 @@ describe('Szene Shithead', () => {
     // Offline geht vor, beim Gast wie beim Gastgeber, der dafür den Knopf hat
     st.players[1].online = false;
     for (const me of ['h', 'b']) expect(hinweis(me)).toEqual({ text: 'Lena ist offline. Gleich spielt die KI.' });
-    expect(knoepfe(sceneFor(st, 'h')).find((k) => k.id === 'skip')).toMatchObject({ kurz: 'Weiterspielen' });
+    expect(knoepfe(sceneFor(st, 'h')).find((k) => k.id === 'skip')).toMatchObject({
+      text: 'Nicht warten',
+      kurz: 'Los',
+    });
   });
 
   it('nicht dran: jede eigene Karte nennt ihren Grund, ohne grau zu werden', () => {
