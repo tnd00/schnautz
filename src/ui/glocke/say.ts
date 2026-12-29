@@ -4,9 +4,10 @@ import { glSecs } from '../../content/texts/glocke';
 import { GL_SAY, GL_UI } from '../../content/texts/glocke-say';
 import { App } from '../app';
 import { esc, listJoin } from '../dom';
-import { emit, type Msg } from '../feedback';
+import { emit, labelText, type Msg } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
+import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { verdictIn } from './input';
 import { GL, nearFive } from './logic';
@@ -15,13 +16,22 @@ import { GL, nearFive } from './logic';
 const names = (v: View, ps: readonly string[]): string =>
   listJoin([...ps].sort((a, b) => Number(b === App.me) - Number(a === App.me)).map((id) => nameOf(v, id)));
 
+/** Was mich in dieser Partie zuletzt rausgeworfen hat, steht dann in „Du bist raus!“ */
+let zuletzt = '';
+
 export function glSays(c: LevelCtx, e: LogEntry): void {
   // Mein Schlag, falls dieses Urteil auch ihn beantwortet
   const { hit } = GL;
   if (hit && (e.k === 'glwin' || e.k === 'gltie' || (e.k === 'glfalse' && e.p === App.me))) GL.hit = null;
   const cue = cueOf(e, c);
   if (!cue) return;
-  const say = (m: Msg): void => emit(cue, m);
+  // Bin ich mit dem letzten Haufen raus, käme der Hinweis erst nach der Krone (kleine Meldungen warten auf große)
+  const aus = c.fresh.some((x) => x.k === 'glend') && c.fresh.some((x) => x.k === 'glout' && x.p === App.me);
+  const say = (m: Msg): void => {
+    if (!aus || e.k === 'glout') return emit(cue, m);
+    zuletzt = `${labelText(m.pid, m.text, m.mine)}.`;
+    if (m.sfx) setTimeout(sfx, m.sfxIn ?? 0, m.sfx);
+  };
   const spruch = (pot: string, p: string, n?: number): string =>
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
   switch (e.k) {
@@ -50,7 +60,14 @@ export function glSays(c: LevelCtx, e: LogEntry): void {
     }
     case 'glout':
       return say({
-        ...{ pid: e.p, ...GL_SAY.out, title: GL_SAY.outTitle, sub: esc(GL_UI.out), icon: '🚪', ms: 1500 },
+        ...{
+          pid: e.p,
+          ...GL_SAY.out,
+          title: GL_SAY.outTitle,
+          sub: esc(aus ? zuletzt : GL_UI.out),
+          icon: '🚪',
+          ms: 1500,
+        },
         taunt: spruch('glOut', e.p),
       });
     case 'glre':
