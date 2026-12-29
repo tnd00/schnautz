@@ -373,7 +373,7 @@ function rulesSh(R: ShRules): Secs {
     ),
     sec(
       'Rematch',
-      'The Shithead can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+      'The Shithead can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -478,7 +478,7 @@ function rulesDurak(R: DkRules): Secs {
     ),
     sec(
       'Rematch',
-      'The Durak can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+      'The Durak can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -603,7 +603,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Rematch',
-      'Whoever has the most points at the end can challenge the Peek King to a rematch from the result sheet. That counts as ready, the king gets asked. In the next game, whoever finishes higher wins the duel.',
+      'Whoever has the most points at the end can challenge the Peek King to a rematch from the result sheet. That counts as ready, the king has been challenged. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -665,7 +665,7 @@ function rulesSchnautz(r: Rules): Secs {
     ),
     sec(
       'Rematch',
-      'Whoever got knocked out in the last round can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever lasts longer wins the duel.',
+      'Whoever got knocked out in the last round can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever lasts longer wins the duel.',
     ),
   ];
 }
@@ -782,7 +782,7 @@ function rulesPasch(R: PaRules): Secs {
     sec('The AI', "The AI doesn't cheat. It sees the same dice and scorecards as you and has no extra luck."),
     sec(
       'Rematch',
-      `Whoever has the ${R.low ? 'most' : 'fewest'} points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.`,
+      `Whoever has the ${R.low ? 'most' : 'fewest'} points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever finishes higher wins the duel.`,
     ),
   ];
 }
@@ -866,7 +866,7 @@ function rulesSchocken(r: Rules): Secs {
     sec('The AI', "The AI doesn't cheat. It knows as little about what is under a cup as you do."),
     sec(
       'Rematch',
-      'Whoever loses can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game the duel goes to whoever finishes higher.',
+      'Whoever loses can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game the duel goes to whoever finishes higher.',
     ),
   ];
 }
@@ -949,7 +949,7 @@ function rulesRomme(r: Rules): Secs {
     sec('The AI', "The AI doesn't cheat. It only sees its own cards and what's face up on the table."),
     sec(
       'Rematch',
-      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -1051,7 +1051,7 @@ function rulesMaumau(r: Rules): Secs {
     ),
     sec(
       'Rematch',
-      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -1130,7 +1130,7 @@ function rulesBunt(r: Rules): Secs {
     sec('The AI', "The AI doesn't cheat. It only sees its own cards and what lies face up on the table."),
     sec(
       'Rematch',
-      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -1215,7 +1215,7 @@ function rulesGier(r: Rules): Secs {
     ),
     sec(
       'Rematch',
-      'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+      'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has been challenged. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -1278,7 +1278,7 @@ function rulesRaus(r: Rules): Secs {
     sec('The AI', "The AI doesn't cheat. It doesn't know the next roll either."),
     sec(
       'Rematch',
-      'Whoever ends up last can challenge the winner to a rematch in the results window. That counts as ready, and the winner gets asked. In the next game, whoever places better wins the duel.',
+      'Whoever ends up last can challenge the winner to a rematch in the results window. That counts as ready, and the winner has been challenged. In the next game, whoever places better wins the duel.',
     ),
   ];
 }
@@ -1333,7 +1333,7 @@ function rulesGlocke(r: Rules): Secs {
     sec('The AI', "The AI doesn't cheat. Like you, it needs a moment to spot the five, and sometimes it miscounts."),
     sec(
       'Rematch',
-      'Whoever has the fewest cards at the end can challenge the winner to a rematch in the results window. That counts as ready, and the winner gets asked. In the next game, whoever places better wins the duel.',
+      'Whoever has the fewest cards at the end can challenge the winner to a rematch in the results window. That counts as ready, and the winner has been challenged. In the next game, whoever places better wins the duel.',
     ),
   ];
 }

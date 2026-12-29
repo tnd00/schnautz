@@ -22,7 +22,10 @@ export function rematchOpen(st: State, pid: string): boolean {
   return st.phase === 'over' && !!r && r.game === st.games && !r.by && Array.isArray(r.can) && r.can.includes(pid);
 }
 
-/** Forderung: Logeintrag, Markierung und Duell gegen den Sieger. Der Sieger muss danach selbst annehmen. */
+/**
+ * Forderung: Logeintrag, Markierung und Duell gegen den Sieger. Wer schon weiter wollte, bleibt bereit, der Tipp gilt als
+ * angenommen (a0, 29.12.2026). Um Coins galt das seit W100, sonst liefe eine Uhr gegen jemanden, der schon zugesagt hat
+ */
 export function challenge(st: State, pid: string): void {
   const r = st.rematch;
   if (!r) return;
@@ -35,9 +38,6 @@ export function challenge(st: State, pid: string): void {
   addLog(st, { k: 'rematch', p: pid, name: me?.name, to: vs, tn: vsP?.name, c: n });
   r.by = pid;
   st.rematchDuel = vs ? { by: pid, vs, game: st.games + 1, n } : null;
-  // Ein Mensch als Sieger soll bewusst annehmen, auch wenn er schon weiter wollte. W100: Um Coins liefe damit eine Uhr
-  // gegen jemanden, der schon zugesagt hat, dort bleibt er bereit (Einsatz und Spiel ändert die Revanche nicht)
-  if (vsP && vs && !vsP.bot && vsP.online && !st.rules.stake) vsP.ready = false;
 }
 
 /**
