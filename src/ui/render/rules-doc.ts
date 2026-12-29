@@ -711,7 +711,7 @@ function rulesPasch(R: PaRules): Secs {
   return [
     sec(
       'Worum es geht',
-      `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} Würfel, ${word(PA_ROLLS)} Würfe, ein Block. Wie Kniffel oder Yahtzee.`,
+      `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} Würfel, ${word(PA_ROLLS)} Würfe, ein Block.`,
       `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die ${R.low ? 'wenigsten' : 'meisten'} Punkte hat.`,
     ),
     jsec(

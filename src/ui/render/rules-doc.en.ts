@@ -696,7 +696,7 @@ function rulesPasch(R: PaRules): Secs {
   return [
     sec(
       "What it's about",
-      `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} dice, ${word(PA_ROLLS)} rolls, one scorecard. Like Yahtzee or Kniffel.`,
+      `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} dice, ${word(PA_ROLLS)} rolls, one scorecard.`,
       `Everyone has a scorecard with ${fields} boxes. Whoever is up rolls and then fills exactly one open box. After ${fields} rounds all scorecards are full, then whoever has the ${R.low ? 'fewest' : 'most'} points wins.`,
     ),
     jsec(
