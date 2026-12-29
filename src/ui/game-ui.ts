@@ -106,17 +106,18 @@ const LOADERS: Record<UIKind | 'lobby', () => Promise<unknown>> = {
 };
 
 const waits: Partial<Record<UIKind | 'lobby', Promise<void>>> = {};
-let quiet = false;
+/** Was gerade lädt: true, wenn jemand darauf wartet, false beim stillen Vorladen */
+const busy = new Map<UIKind | 'lobby', boolean>();
 
 /** Läuft gerade nur stilles Vorladen eines Spiels? Dann lädt main.ts bei einem Ladefehler nicht neu. */
-export const gameLoading = (): boolean => quiet;
+export const gameLoading = (): boolean => busy.size > 0 && ![...busy.values()].includes(true);
 
 /** Lädt das Stück eines Spiels oder der Lobby (einmal). Schnautz und Shithead sind sofort fertig. */
 export function loadGame(g: GameKind | 'lobby', silent = false): Promise<void> {
   const there = (): unknown => (g === 'lobby' ? LOBBY : !hasLazyUI(g) || UI[g]);
   if (there()) return Promise.resolve();
   const k = g as UIKind | 'lobby';
-  quiet = silent && (quiet || !waits[k]);
+  busy.set(k, !silent || !!busy.get(k));
   waits[k] ??= LOADERS[k]()
     .then((m) => {
       // Hat main.ts den Ladefehler abgefangen, kommt statt des Stücks nichts an
@@ -127,7 +128,7 @@ export function loadGame(g: GameKind | 'lobby', silent = false): Promise<void> {
       throw e;
     })
     .finally(() => {
-      quiet = false;
+      busy.delete(k);
     });
   return waits[k];
 }

@@ -414,7 +414,7 @@ test(named('Startseite passt mit allen Spielen am Handy und am PC ohne Scrollen'
     await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
     const page = errors.watch(await ctx.newPage(), 'start');
     await page.goto(START);
-    await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(GAMES.length);
+    await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(ALLE.length);
     for (const s of sizes) {
       await resize(page, s);
       await page.waitForTimeout(250);
