@@ -647,8 +647,8 @@ body.invited #scr-start .st-own {
       font-size: 10px;
     }
   }
-  /* Ganz schmal wären elf in einer Zeile zu klein: zwei Zeilen, dafür ohne Kategorienamen */
-  @media (max-width: 340px) {
+  /* Am Handy sind alle in einer Zeile zu klein: zwei Zeilen, dafür ohne Kategorienamen. Außer bis 600 px, da fehlt die Höhe */
+  @media (max-width: 340px), (max-width: 480px) and (min-height: 601px) and (max-height: 719px) {
     #scr-start .st-strip {
       flex-wrap: wrap;
     }
