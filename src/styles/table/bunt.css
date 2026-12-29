@@ -86,13 +86,6 @@
     width: min(520px, 100%);
     margin-inline: auto;
   }
-  /* Ohne Ruf zwei Knöpfe je halb breit, mit ihm drei */
-  & .actions.bubar:has(> .bslot) {
-    grid-template-columns: 1fr 1fr;
-    & > .bslot {
-      display: none;
-    }
-  }
   & .actions.bucolors {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -226,9 +219,11 @@
   }
 
   @media (max-width: 960px) {
-    /* Zu dritt nur die kurze Beschriftung */
+    /* Ohne Ruf zwei Knöpfe je halb breit, mit ihm drei und dann die kurze Beschriftung */
     & .actions.bubar {
+      grid-template-columns: 1fr 1fr;
       &:not(:has(> .bslot)) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         & .blong {
           display: none;
         }
