@@ -10,7 +10,7 @@
  *   ist. Wer dann weder legen noch ziehen kann, ist von selbst fertig, sonst stünde der Tisch (H24).
  *   `t` zählt bei jedem neuen Zug, nie bei Wunsch, Tausch, Ruf oder Strafe.
  *
- * auto(): Ersatzzug für Uhr und Offline. Legt nie etwas und beendet den Zug (R14).
+ * auto(): Ersatzzug für Uhr und Offline. Beendet den Zug und legt nie etwas (R14), außer um Coins (`buMust`).
  * pts (Abbruch): weniger Punkte der fertigen Runden, dann weniger Karten. Geht auch auf einer Ansicht.
  */
 import { BU_COLORS, buCards, buKind } from './bunt-karten';
@@ -28,6 +28,13 @@ import type { Action, ActResult, Card, Phase, Rng, State, Table } from './types'
 const PILE_SHOW = 3;
 /** Handkarten in der Spielshow (R17) */
 const SHOW_HAND = 5;
+
+/**
+ * R20, nur um Coins: Wer legen kann, muss legen, und die gezogene Karte liegt sofort, wenn sie passt. Eine offene
+ * Ziehpflicht darf man weiter nehmen. Die Uhr spielt genauso. Vorläufig (a0, 29.12.2026), hier lässt es sich abschalten
+ */
+const COINS_MUST = true;
+export const buMust = (t: Pick<Table, 'rules'>): boolean => COINS_MUST && !!t.rules.stake;
 
 export const buRules = (t: Pick<Table, 'rules'>): BuRules => t.rules.bu ?? DEFAULT_RULES.bu;
 /** Wie `rj`, aber nur mit den Gründen dieses Spiels */
@@ -91,6 +98,32 @@ export function buFewest(t: Table, S: Lage, pid: string): string {
   return others.reduce((a, b) => (size(S.P[b]) < size(S.P[a]) ? b : a));
 }
 
+/** Ab so wenigen Karten bei jemand anderem wird es eng */
+const CLOSE = 2;
+
+/** Welche von diesen Karten eine gute KI jetzt legt. So wählt um Coins auch die Uhr (R20) */
+export function buChoose(t: Table, S: Lage, pid: string, can: readonly Card[]): Card {
+  const hand = S.P[pid] as readonly Card[];
+  const next = size(S.P[buAfter(t, S, pid)]);
+  const least = size(S.P[buFewest(t, S, pid)]);
+  const worth = (c: Card): number => {
+    const a = buKind(c);
+    const rest = hand.filter((x) => x !== c);
+    // Eine schwarze Karte wartet, bis es eng wird, sie passt fast immer. Sonst hohe Karten zuerst
+    let w = !a.f && least > CLOSE && hand.length > 2 ? -10 : a.pts;
+    // Lieber eine Farbe, von der noch mehr da ist
+    w += 2 * rest.filter((x) => a.f && buKind(x).f === a.f).length;
+    if (next <= CLOSE && a.art !== 'zahl') w += 25;
+    // Tauschen lohnt sich, wenn danach weniger auf der Hand ist. Die letzte Karte tauscht nie
+    if (buRules(t).swap && rest.length && a.art === 'zahl') {
+      if (a.pts === 7) w += 8 * (rest.length - least);
+      if (a.pts === 0) w += 8 * (rest.length - size(S.P[buAfter(t, S, pid, -1)]));
+    }
+    return w;
+  };
+  return can.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+}
+
 /**
  * Warum diese Aktion gerade nicht geht, `null` heißt, sie ginge. Geht auch auf der eigenen Ansicht, mit demselben
  * Ergebnis wie beim Gastgeber.
@@ -128,6 +161,7 @@ export function buWhyNot(t: Table, pid: string, action: Action): Reject | null {
       // Die Ziehpflicht nimmt man immer an, auch wenn es nichts mehr zu ziehen gibt
       if (S.pen) return null;
       if (S.drew) return no('bu.drawn');
+      if (buMust(t) && buPlayable(S, buRules(t), hand).length) return no('bu.mustPlay');
       return buCanDraw(S) ? null : no('bu.empty');
     case 'bukeep':
       return S.drew ? null : no('bu.noKeep');
@@ -299,8 +333,8 @@ function step(st: State, S: BuState, pid: string, a: BuAction, rng?: Rng): void 
   }
 }
 
-/** Eine Karte vom Stapel, mit `draw` so lange, bis eine passt (R16). Passt sie, darf man sie legen */
-function draw(st: State, S: BuState, pid: string, rng?: Rng): void {
+/** Eine Karte vom Stapel, mit `draw` so lange, bis eine passt (R16). Passt sie, darf man sie legen, um Coins liegt sie */
+function draw(st: State, S: BuState, pid: string, rng?: Rng, timeUp = false): void {
   const R = buRules(st);
   const hand = S.P[pid];
   let cnt = 0;
@@ -309,6 +343,7 @@ function draw(st: State, S: BuState, pid: string, rng?: Rng): void {
   addLog(st, { k: 'budraw', p: pid, cnt });
   const c = hand.at(-1)!;
   if (buFits(S, R, c)) turn(st, S, buAfter(st, S, pid));
+  else if (buMust(st)) play(st, S, pid, c, rng, timeUp);
   else S.drew = c;
 }
 
@@ -335,7 +370,7 @@ function give(st: State, S: BuState, pid: string): void {
   addLog(st, { k: 'bugive', p: pid });
 }
 
-function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng): void {
+function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng, timeUp = false): void {
   const R = buRules(st);
   const { art, pen, pts } = buKind(c);
   const two = ids(st, S).length === 2;
@@ -358,6 +393,7 @@ function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng): void {
     ...(pen ? { pen: S.pen } : {}),
     ...(turns ? { rev: true as const } : {}),
     ...(last ? { last: true as const } : {}),
+    ...(timeUp ? { auto: true as const } : {}),
   });
   if (last) {
     // R9: Die nächste Person zieht noch, stapeln kann sie nicht mehr
@@ -464,21 +500,23 @@ function buEnd(st: State, S: BuState): void {
 function auto(st: State, pid: string, rng?: Rng): ActResult {
   const S = st.bu;
   if (!S || st.phase !== 'play' || st.players[st.turn]?.id !== pid) return rj('any.notYourTurn');
-  const go = (type: 'budraw' | 'bukeep'): ActResult => move(st, pid, 0, { type }, rng);
-  if (S.drew) return go('bukeep');
-  const own = S.pick || S.seat || (!S.pen && !buCanDraw(S));
-  if (own) {
-    delete S.sat;
-    if (S.pick) wish(st, S, pid, buBestColor(S.P[pid]), true);
-    else if (S.seat) swap(st, S, pid, buFewest(st, S, pid), true);
-    // Legen ginge noch, aber nie von selbst: Der Zug verfällt
-    else pass(st, S, pid);
-    settle(st, S);
-    return null;
+  delete S.sat;
+  const free = !S.pick && !S.seat && !S.pen && !S.drew;
+  const can = free && buMust(st) ? buPlayable(S, buRules(st), S.P[pid]) : [];
+  if (can.length) play(st, S, pid, buChoose(st, S, pid, can), rng, true);
+  else if (free && buCanDraw(S)) draw(st, S, pid, rng, true);
+  // Legen ginge vielleicht noch, aber nicht von selbst: Der Zug verfällt
+  else if (free) pass(st, S, pid);
+  else if (S.seat) swap(st, S, pid, buFewest(st, S, pid), true);
+  else if (S.pen && !S.pick) {
+    pay(st, S, pid, rng);
+    turn(st, S, buAfter(st, S, pid));
   }
-  const t = S.t;
-  go('budraw');
-  return S.drew && S.t === t ? go('bukeep') : null;
+  // Offen ist jetzt höchstens noch der Wunsch oder die gezogene Karte, die bleibt auf der Hand
+  if (S.pick) wish(st, S, pid, buBestColor(S.P[pid]), true);
+  else if (S.drew) turn(st, S, buAfter(st, S, pid));
+  settle(st, S);
+  return null;
 }
 
 /** Was Platz `pid` sehen darf, die gezogene Karte nur, wer sie hält. `S` ist schon eine Kopie (viewFor) */

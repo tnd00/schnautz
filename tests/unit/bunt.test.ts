@@ -35,7 +35,7 @@ const wunsch = (f: BuColor): BuAction => ({ type: 'buwish', f });
 const tausch = (p: string): BuAction => ({ type: 'buswap', p });
 const spaet = (st: State, p: string): void => ok(st, { type: 'bulate', p }, 'h');
 const auto = (st: State, pid = dran(st)): void => expect(buLogic.auto(st, pid, rngF(5))).toBeNull();
-const plaetze = (st: State): number[] => st.players.map((p) => p.place);
+const plaetze = (st: State): number[] => st.players.map((p) => p.place ?? 0);
 
 describe('Geben und Startkarte', () => {
   it('R1: 108 Karten, sieben auf die Hand, oben liegt immer eine Zahl', () => {
@@ -475,6 +475,93 @@ describe('Stapel leer und Zeit um', () => {
     expect(eintrag(st, 'buwish')).toMatchObject({ f: 1, auto: true });
     expect(buBestColor(k('w w4 21 22 31'))).toBe(2);
     expect(buBestColor(k('41 31 w wb wc'))).toBe(3);
+  });
+});
+
+describe('R20: Um Coins muss legen, wer legen kann', () => {
+  const coins = (...a: Parameters<typeof lage>): State => {
+    const st = lage(...a);
+    st.rules.stake = 100;
+    return st;
+  };
+
+  it('Ziehen ist gesperrt und nennt den Grund, auch wenn nur eine schwarze Karte passt. Die Wahl bleibt frei', () => {
+    const st = coins(['17 25 38', '28 29', '36 37']);
+    expect(nein(st, zieh)).toBe('bu.mustPlay');
+    leg(structuredClone(st), '25');
+    leg(st, '17');
+    for (const c of ['w', 'w4']) expect(nein(coins([`${c} 26 38`, '28 29', '36 37']), zieh)).toBe('bu.mustPlay');
+    // Ohne Coins bleibt Ziehen frei
+    ok(lage(['17 25 38', '28 29', '36 37']), zieh);
+  });
+
+  it('Eine offene Ziehpflicht darf man nehmen, auch mit einer Ziehkarte auf der Hand', () => {
+    const st = coins(['2p 26', '28 29', '36 37'], { pile: '1p', pen: 2 });
+    ok(st, zieh);
+    expect(zahl(st, 'h')).toBe(4);
+    expect(dran(st)).toBe('p1');
+  });
+
+  it('Die gezogene +4 liegt sofort, ohne „Behalten“. Wünschen darf man noch selbst', () => {
+    const st = coins(['26 27', '28 29', '36 37']);
+    oben(st, 'w4');
+    ok(st, zieh);
+    expect(arten(st)).toEqual(['budraw', 'buplay']);
+    expect(eintrag(st, 'buplay')).toMatchObject({ c: 'uw4:0', pen: 4 });
+    expect(eintrag(st, 'buplay')).not.toHaveProperty('auto');
+    expect(bu(st)).toMatchObject({ pick: true, P: { h: k('26 27') } });
+    expect(bu(st).drew).toBeUndefined();
+    expect(nein(st, { type: 'bukeep' })).toBe('bu.noKeep');
+    ok(st, wunsch(4));
+    expect(dran(st)).toBe('p1');
+    expect(bu(st)).toMatchObject({ pen: 4, wish: 4 });
+  });
+
+  it('Passt die gezogene nicht, ist der Zug vorbei. Passt sie als vorletzte, beginnt die Frist', () => {
+    const st = coins(['26 27', '18 29', '36 37']);
+    oben(st, '38');
+    ok(st, zieh);
+    expect(dran(st)).toBe('p1');
+    const eine = coins(['26', '18 29', '36 37'], { ruf: ['h'] });
+    oben(eine, '14');
+    ok(eine, zieh);
+    expect(bu(eine)).toMatchObject({ late: ['h'], ruf: [], P: { h: k('26') } });
+  });
+
+  it('Die Uhr legt eine passende Karte wie die KI, sonst zieht sie und legt die gezogene, wenn sie passt', () => {
+    const st = coins(['12 19 w 26', '28 29', '36 37']);
+    auto(st);
+    expect(arten(st)).toEqual(['buplay']);
+    expect(eintrag(st, 'buplay')).toMatchObject({ c: 'u19:0', auto: true });
+    expect(dran(st)).toBe('p1');
+    // Nur die Farbwahl passt: Sie liegt, und der Wunsch ist die häufigste Farbe
+    const nur = coins(['w 26 27 38', '28 29', '36 37']);
+    auto(nur);
+    expect(arten(nur)).toEqual(['buplay', 'buwish']);
+    expect(eintrag(nur, 'buwish')).toMatchObject({ f: 2, auto: true });
+    expect(dran(nur)).toBe('p1');
+    const plus = coins(['26 27', '28 29', '36 37']);
+    oben(plus, 'w4');
+    auto(plus);
+    expect(arten(plus)).toEqual(['budraw', 'buplay', 'buwish']);
+    expect(bu(plus)).toMatchObject({ pen: 4, wish: 2 });
+    expect(dran(plus)).toBe('p1');
+    const daneben = coins(['26 27', '28 29', '36 37']);
+    oben(daneben, '38');
+    auto(daneben);
+    expect(arten(daneben)).toEqual(['budraw']);
+    expect(dran(daneben)).toBe('p1');
+  });
+
+  it('Die Uhr nimmt eine Ziehpflicht, statt zu stapeln, und zu zweit endet ihr Zug auch nach Aussetzen', () => {
+    const st = coins(['2p 26', '28 29', '36 37'], { pile: '1p', pen: 2 });
+    auto(st);
+    expect(arten(st)).toEqual(['budraw']);
+    const zwei = coins(['1s 26 27', '28 29']);
+    const { t } = bu(zwei);
+    auto(zwei);
+    expect(bu(zwei).t).toBe(t + 1);
+    expect(dran(zwei)).toBe('h');
   });
 });
 

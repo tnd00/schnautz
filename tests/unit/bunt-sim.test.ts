@@ -81,8 +81,9 @@ const merk = (st: State, ab: number): number => {
 };
 
 type Wahl = (st: State, id: string) => BuAction | 'auto';
-function partie(n: number, R: Partial<BuRules>, seed: number, wahl: Wahl, zug = act): State {
+function partie(n: number, R: Partial<BuRules>, seed: number, wahl: Wahl, zug = act, stake = 0): State {
   const st = tisch(n, R, seed);
+  st.rules.stake = stake;
   const rng = rngF(seed + 1000);
   let ab = 0;
   for (let i = 0; st.phase !== 'over'; i++) {
@@ -163,8 +164,23 @@ describe('Simulation', () => {
 
   it('Ersatzzüge mitten in einer Partie mit KIs lassen nie einen Zug offen', () => {
     const k = ki(() => 'normal');
-    for (let s = 0; s < 40; s++)
-      partie(2 + (s % 7), kombis[s % 8], s + 900, (st, id) => ((st.n + s) % 4 ? k(st, id) : 'auto'), direkt);
+    for (let s = 0; s < 40; s++) {
+      const w: Wahl = (st, id) => ((st.n + s) % 4 ? k(st, id) : 'auto');
+      partie(2 + (s % 7), kombis[s % 8], s + 900, w, direkt);
+      // R20: Um Coins gibt es keine gezogene Karte zum Behalten
+      const st = partie(
+        2 + (s % 7),
+        { stack: !(s % 2) },
+        s + 950,
+        (t, id) => {
+          if (bu(t).drew) throw new Error('Behalten um Coins');
+          return s % 3 ? w(t, id) : wild(s)(t, id);
+        },
+        direkt,
+        100,
+      );
+      expect(st.phase).toBe('over');
+    }
   }, 60_000);
 
   it('die starke KI schlägt die schwache', () => {
