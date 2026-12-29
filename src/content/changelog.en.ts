@@ -29,10 +29,7 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'Fixed',
-        items: [
-          'Going back to your table, canceling and trying again right away now works without a detour.',
-          'If the last pile knocks you out in Ding Dong Ditch, you now see right away who took it. That used to show up only after the crown.',
-        ],
+        items: ['Going back to your table, canceling and trying again right away now works without a detour.'],
       },
     ],
   },
