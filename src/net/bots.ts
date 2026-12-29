@@ -712,6 +712,7 @@ export function botChatter(): void {
   const roOver = fresh.some((e) => e.k === 'roend');
   // Mau-Mau: dasselbe mit der letzten Karte
   const mmOver = fresh.some((e) => e.k === 'mmend');
+  const buOver = fresh.some((e) => e.k === 'buend');
   // Gier: dasselbe mit der letzten Runde
   const giOver = fresh.some((e) => e.k === 'giend');
   // Klingelstreich: dasselbe mit dem letzten Haufen
@@ -971,6 +972,20 @@ export function botChatter(): void {
           snd(tossBot(), 'sad', 0.35);
         }
         break;
+      case 'budraw':
+        if (e.must && e.cnt >= SAY.buChain && !bot(e.p)) say(anyBot(), 'mockBuChain', 0.5);
+        break;
+      case 'buforgot':
+        if (!bot(e.p)) say(anyBot(), 'mockBuForgot', 0.5);
+        break;
+      case 'buend':
+        if (e.p && !bot(e.p)) {
+          say(anyBot(), 'mockBuLose', 0.8, endWait);
+          emo(anyBot(), '😂', 0.35, endWait);
+          toss(tossBot(), 'tomato', e.p, 0.4);
+          snd(tossBot(), 'sad', 0.35);
+        }
+        break;
       case 'gibust':
         if (!giOver && !bot(e.p)) say(anyBot(), 'mockGiFutsch', 0.3, giWait);
         break;
@@ -1203,6 +1218,30 @@ export function botChatter(): void {
       case 'mmend':
         say(bot(e.p), 'mmLose', 0.75, endWait);
         say(bot(e.w), 'mmWin', 0.6, endWait);
+        break;
+      case 'buplay':
+        if (e.last) break;
+        if (e.pen) say(bot(e.p), 'buPlus', 0.15);
+        else if (/^u\ds/.test(e.c)) say(bot(e.p), 'buSkip', 0.15);
+        break;
+      case 'buwish':
+        say(bot(e.p), 'buWish', 0.15);
+        break;
+      case 'buruf':
+        say(bot(e.p), 'buRuf', 0.25);
+        break;
+      case 'buforgot':
+        say(bot(e.p), 'buForgot', 0.7);
+        break;
+      case 'buswap':
+        say(bot(e.p), 'buSwap', 0.5);
+        break;
+      case 'buout':
+        if (!buOver) say(bot(e.p), 'buOut', 0.6);
+        break;
+      case 'buend':
+        say(bot(e.p), 'buLose', 0.75, endWait);
+        say(bot(e.w), 'buWin', 0.6, endWait);
         break;
       case 'gibust':
         if (!giOver) say(bot(e.p), 'giFutsch', 0.35, giWait);

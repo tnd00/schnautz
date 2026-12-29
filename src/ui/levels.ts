@@ -57,6 +57,8 @@ export const SAY = {
   roStuck: 60,
   /** Mau-Mau: ab so vielen Karten auf einmal Spruch und höhere Stufe */
   mmChain: 4,
+  /** Bunt: ab so vielen Karten auf einmal gibt es einen Spruch */
+  buChain: 6,
   /** Mau-Mau: Reime zu 7, 8 und Bube bei jeder so vielten Lognummer, sie sind mehr als ein Drittel aller Karten */
   mmRhyme: 5,
   /** Gier: Spruch zum Aufhören anderer ab so vielen und unter so vielen Punkten */
@@ -566,7 +568,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return BEAT;
     case 'mmscore':
       return ending('mmend') ? null : BEAT;
-    // Bunt: wie Mau-Mau, noch ohne Sprüche. Tauschen betrifft alle, die dabei Karten abgeben
+    // Bunt: wie Mau-Mau, dazu der Tausch der Hände. Weitergeben betrifft alle
     case 'budeal':
     case 'bustop':
       return BEAT;
@@ -575,19 +577,23 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'buwish':
       return mine ? (e.auto ? MID : null) : SMALL;
     case 'budraw':
-      return e.must ? (mine ? MID : SMALL) : null;
+      if (!e.must) return null;
+      return e.cnt >= SAY.buChain ? withTaunt(mine ? BIG : MID, true) : mine ? MID : SMALL;
     case 'busit':
       return mine ? MID : SMALL;
     case 'bupass':
     case 'bumix':
       return SMALL;
     case 'buruf':
+      return withTaunt(MID, true);
     case 'buforgot':
+      return withTaunt(mine ? BIG : MID, true);
     case 'buswap':
+      return withTaunt(MID, mine || e.to === c.me);
     case 'bugive':
       return MID;
     case 'buout':
-      return MID;
+      return ending('buend') ? MID : withTaunt(e.four ? BIG : MID, true);
     case 'buscore':
       return ending('buend') ? null : BEAT;
     // Gier: Karten sieht man fliegen. Gemeldet wird, wen es trifft und was die Runde beendet

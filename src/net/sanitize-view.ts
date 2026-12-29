@@ -258,9 +258,9 @@ function logEntry(x: unknown): void {
   oneOfIn(e, 'reason', REASONS);
   oneOfIn(e, 'why', WHY);
   oneOfIn(e, 'res', RES);
-  // Rommé: `f` ist dort die Nummer der Figur
+  // Rommé: `f` ist dort die Nummer der Figur, bei Bunt die gewünschte Farbe (unten)
   if (k === 'rolay' || k === 'roadd' || k === 'roswap') e.f = num(e.f);
-  else oneOfIn(e, 'f', PA_FIELDS);
+  else if (k !== 'buwish') oneOfIn(e, 'f', PA_FIELDS);
   oneOfIn(e, 'power', POWERS);
   if (e.text != null) e.text = String(e.text);
   switch (k) {
