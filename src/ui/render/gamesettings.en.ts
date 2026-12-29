@@ -447,7 +447,9 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         label,
         sub,
         ...(off ? { off } : {}),
-        ...(key !== 'stack' && r.stake ? { lock: 'Not when playing for coins.' } : {}),
+        ...(r.stake
+          ? { lock: key === 'stack' ? 'With coins at stake, stacking is always on.' : 'Not when playing for coins.' }
+          : {}),
       });
       return [
         t(

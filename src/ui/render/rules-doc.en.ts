@@ -1093,6 +1093,7 @@ function rulesBunt(r: Rules): Secs {
       R.stack
         ? 'Whoever would have to draw may play a draw card of their own on top. The penalty then moves on and grows. A +2 goes on any +2, but on a +4 only in the color that was picked.'
         : 'Passing it on is not possible at this table.',
+      'When Coins are on the line, you can always pass it on, and you only play one round.',
     ),
     R.swap
       ? jsec(

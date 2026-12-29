@@ -468,7 +468,9 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         label,
         sub,
         ...(off ? { off } : {}),
-        ...(key !== 'stack' && r.stake ? { lock: 'Um Coins gibt es das nicht.' } : {}),
+        ...(r.stake
+          ? { lock: key === 'stack' ? 'Um Coins wird immer gestapelt.' : 'Um Coins gibt es das nicht.' }
+          : {}),
       });
       return [
         t(

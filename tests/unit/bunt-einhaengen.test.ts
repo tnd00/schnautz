@@ -18,6 +18,7 @@ import { viewFor } from '../../src/game/view';
 import { asReject } from '../../src/net/protocol';
 import { BU_KINDS, sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { CARD_RE, cardHTML, cardName, OWN } from '../../src/ui/cards';
+import { ruleDefs } from '../../src/ui/render/gamesettings';
 
 // Bunt gibt es erst ab 2.44.0, sonst stünde es nicht auf dem Rad
 vi.mock('../../src/content/version', async (orig) => ({ ...(await orig<object>()), APP_VERSION: '9.9.9' }));
@@ -73,12 +74,22 @@ describe('Einstellungen', () => {
     expect(DEFAULT_RULES.bu).toEqual({ rounds: 1, stack: true, swap: false, draw: false });
   });
 
-  it('um Coins gibt es eine Runde und weder Tausch noch „Ziehen, bis es passt“, auch wenn der Einsatz später kommt', () => {
-    const um = { rounds: 1, stack: false, swap: false, draw: false };
+  it('um Coins gibt es eine Runde mit Stapeln und weder Tausch noch „Ziehen, bis es passt“, auch wenn der Einsatz später kommt', () => {
+    const um = { rounds: 1, stack: true, swap: false, draw: false };
     expect(sanitizeRules({ open: true, stake: 100, bu: alles }, undefined, 'bunt').bu).toEqual(um);
     const vorher = sanitizeRules({ open: true, bu: alles }, undefined, 'bunt');
     expect(vorher.bu).toEqual(alles);
-    expect(sanitizeRules({ stake: 100 }, vorher, 'bunt').bu).toEqual(um);
+    const jetzt = sanitizeRules({ stake: 100 }, vorher, 'bunt');
+    expect(jetzt.bu).toEqual(um);
+    // Am Tisch um Coins lässt sich das Stapeln auch nicht mehr ausschalten
+    expect(sanitizeRules({ bu: { stack: false } }, jetzt, 'bunt').bu).toEqual(um);
+    const punkte = (r: State['rules']) => ruleDefs(r, 'bunt').map((d) => [d.key, d.on, !!d.lock]);
+    expect(punkte(jetzt)).toEqual([
+      ['stack', true, true],
+      ['swap', false, true],
+      ['draw', false, true],
+    ]);
+    expect(punkte(vorher).some(([, , fest]) => fest)).toBe(false);
   });
 
   it('fehlen in älteren Ständen und kommen dann aus der Vorgabe', () => {
