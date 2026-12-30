@@ -82,6 +82,9 @@ export const BU_SAY = {
   /** Um Coins legt die Uhr */
   playLate: (card: string): string => `Zeit um. Gelegt ist ${card}.`,
   turn: 'Andersrum! Jetzt geht es in die andere Richtung.',
+  /** „Alles weg“, `n` mit ihr zusammen */
+  sweep: (n: number): string => `${n} auf einmal!`,
+  sweeps: (n: number) => ({ text: `legt ${cards(n)} auf einmal`, mine: `legst ${cards(n)} auf einmal` }),
   draws: (n: number) =>
     n
       ? { text: `zieht ${cards(n)}`, mine: `ziehst ${cards(n)}` }

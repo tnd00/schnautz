@@ -219,6 +219,7 @@ const HOME: Record<string, string[]> = {
   // Bunt
   swap: ['Die 7 und die 0'],
   draw: ['Dein Zug'],
+  wild: ['Alles weg'],
   // Klingelstreich
   hauls: ['Wer gewinnt'],
   // Rausschmiss
@@ -1085,11 +1086,11 @@ function rulesBunt(r: Rules): Secs {
     sec(
       'Worum es geht',
       'Werd deine Karten los, bevor es jemand anderes schafft. Du legst eine nach der anderen ab, immer passend zur obersten. Und wenn nur noch eine übrig ist, sag es laut!',
-      `Gespielt wird mit 108 Karten in vier Farben. Dabei sind ${MIN_SEATS} bis ${MAX_SEATS.bunt} Leute, an offenen Tischen höchstens ${openSeats('bunt')}.`,
+      `Gespielt wird mit ${R.wild ? '232 Karten, also zwei Sätzen,' : '108 Karten'} in vier Farben. Dabei sind ${MIN_SEATS} bis ${MAX_SEATS.bunt} Leute, an offenen Tischen höchstens ${openSeats('bunt')}.`,
     ),
     sec(
       'Aufbau',
-      `Alle bekommen ${num(BU_HAND)} Karten. Eine Zahl liegt offen auf der Ablage, der Rest ist der Stapel.`,
+      `Alle bekommen ${num(BU_HAND)} Karten${R.wild ? ', darunter mindestens eine „Alles weg“' : ''}. Eine Zahl liegt offen auf der Ablage, der Rest ist der Stapel.`,
       'Wer anfängt, entscheidet der Zufall' + (R.rounds > 1 ? ', in den Runden danach geht es reihum.' : '.'),
     ),
     jsec(
@@ -1112,10 +1113,19 @@ function rulesBunt(r: Rules): Secs {
       'Ziehkarten',
       'Nach einer +2 zieht die nächste Person zwei Karten und setzt aus. Die +4 passt auf alles, dazu wünschst du dir eine Farbe.',
       R.stack
-        ? 'Wer ziehen müsste, darf selbst eine Ziehkarte drauflegen. Dann wandert die Strafe weiter und wächst. Eine +2 passt dabei auf jede +2, auf eine +4 nur in der gewünschten Farbe.'
+        ? 'Wer ziehen müsste, darf selbst eine Ziehkarte drauflegen. Dann wandert die Strafe weiter und wächst. Auf eine +2 passt jede +2 und jede +4, auf eine +4 nur noch eine +4.'
         : 'Weitergeben geht an diesem Tisch nicht.',
       'Um Coins geht das Weitergeben immer und gespielt wird nur eine Runde.',
     ),
+    R.wild
+      ? jsec(
+          'Alles weg',
+          'Alles weg',
+          'Die Karte nimmt alle deine Karten derselben Farbe mit auf die Ablage, schwarze bleiben auf der Hand. Was mitgeht, wirkt nicht mehr, auch keine +2.',
+          'Sie passt auf ihre Farbe und auf jede andere „Alles weg“. Musst du gerade ziehen, hilft sie nicht.',
+          'Bleibt dir danach nichts mehr, hast du die Runde gewonnen.',
+        )
+      : null,
     R.swap
       ? jsec(
           'Tauschen',
@@ -1127,14 +1137,16 @@ function rulesBunt(r: Rules): Secs {
     jsec(
       'Rufen',
       'Letzte Karte',
-      `Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast. Danach bleiben dir noch ${num(BU_RUF_MS / 1000)} Sekunden.`,
+      `Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast${R.wild ? ' oder mit „Alles weg“ auf eine kommst' : ''}. Danach bleiben dir noch ${num(BU_RUF_MS / 1000)} Sekunden.`,
       'Wer es vergisst, bekommt zwei Strafkarten.',
     ),
     jsec(
       'Ende',
       'Ende und Wertung',
       'Wer keine Karte mehr hat, gewinnt die Runde sofort. War es eine Ziehkarte, zieht die nächste Person noch, bevor gezählt wird.',
-      'Bei allen anderen zählt, was auf der Hand bleibt. Zahlen kosten ihren Wert, Aussetzen, Richtung und +2 je 20 Punkte, Farbwahl und +4 je 50.',
+      'Bei allen anderen zählt, was auf der Hand bleibt. Zahlen kosten ihren Wert, Aussetzen, Richtung' +
+        (R.wild ? ', +2 und „Alles weg“' : ' und +2') +
+        ' je 20 Punkte, Farbwahl und +4 je 50.',
       R.rounds > 1
         ? `Nach ${num(R.rounds)} Runden ist die Partie vorbei. Wer zusammen die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist das ${title}.`
         : `Wer gewinnt, bekommt die Krone 👑. Dahinter geht es nach Punkten, je weniger, desto besser. Wer die meisten hat, ist das ${title}.`,

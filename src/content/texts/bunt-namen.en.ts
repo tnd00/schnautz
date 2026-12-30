@@ -9,7 +9,7 @@ export const buColor = (f: BuColor): string => `${BU_COLOR[f]} (${BU_SIGN[f]})`;
 
 export const BU_CALL = 'Last one!';
 
-const WORD: Readonly<Record<string, string>> = { s: 'Skip', r: 'Reverse', p: '+2' };
+const WORD: Readonly<Record<string, string>> = { s: 'Skip', r: 'Reverse', p: '+2', a: 'Clean sweep' };
 const BLACK: Readonly<Record<string, string>> = { uw: 'Color card', uw4: 'Color card +4' };
 
 export function buValue(c: Card): string {

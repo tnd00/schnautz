@@ -209,6 +209,7 @@ const HOME: Record<string, string[]> = {
   // Bunt
   swap: ['The 7 and the 0'],
   draw: ['Your turn'],
+  wild: ['Clean sweep'],
   // Ding Dong Ditch
   hauls: ['Who wins'],
   // Ludo
@@ -1064,11 +1065,11 @@ function rulesBunt(r: Rules): Secs {
     sec(
       "What it's about",
       "Get rid of your cards before anyone else does. You play one after another, always matching the top one. And when you're down to one, say it out loud!",
-      `You play with 108 cards in four colors. ${MIN_SEATS} to ${MAX_SEATS.bunt} people can join, at open tables ${openSeats('bunt')} at most.`,
+      `You play with ${R.wild ? '232 cards, two full sets,' : '108 cards'} in four colors. ${MIN_SEATS} to ${MAX_SEATS.bunt} people can join, at open tables ${openSeats('bunt')} at most.`,
     ),
     sec(
       'Setup',
-      `Everyone gets ${num(BU_HAND)} cards. A number lies face up on the discard pile, the rest is the deck.`,
+      `Everyone gets ${num(BU_HAND)} cards${R.wild ? ', at least one of them a “Clean sweep”' : ''}. A number lies face up on the discard pile, the rest is the deck.`,
       'Chance decides who starts' + (R.rounds > 1 ? ', after that everyone takes a turn at starting.' : '.'),
     ),
     jsec(
@@ -1091,10 +1092,19 @@ function rulesBunt(r: Rules): Secs {
       'Draw cards',
       'After a +2 the next person draws two cards and misses a turn. The +4 goes on anything, and you pick a color with it.',
       R.stack
-        ? 'Whoever would have to draw may play a draw card of their own on top. The penalty then moves on and grows. A +2 goes on any +2, but on a +4 only in the color that was picked.'
+        ? 'Whoever would have to draw may play a draw card of their own on top. The penalty then moves on and grows. Any +2 or +4 goes on a +2, but only another +4 goes on a +4.'
         : 'Passing it on is not possible at this table.',
       'When Coins are on the line, you can always pass it on, and you only play one round.',
     ),
+    R.wild
+      ? jsec(
+          'Sweep',
+          'Clean sweep',
+          'This card takes all your cards of the same color to the discard pile with it, black ones stay in your hand. Whatever goes along has no effect, not even a +2.',
+          "It goes on its own color and on any other “Clean sweep”. When you have to draw, it doesn't help.",
+          'If you have nothing left after that, you win the round.',
+        )
+      : null,
     R.swap
       ? jsec(
           'Swapping',
@@ -1106,14 +1116,16 @@ function rulesBunt(r: Rules): Secs {
     jsec(
       'Calling',
       'Last card',
-      `When you play your second to last card, call out. You can do it earlier in your turn, as soon as you're down to two cards. After that you have ${num(BU_RUF_MS / 1000)} seconds left.`,
+      `When you play your second to last card, call out. You can do it earlier in your turn, as soon as you're down to two cards${R.wild ? ' or a “Clean sweep” would leave you with one' : ''}. After that you have ${num(BU_RUF_MS / 1000)} seconds left.`,
       'Whoever forgets gets two penalty cards.',
     ),
     jsec(
       'The end',
       'End and scoring',
       'Whoever has no cards left wins the round right away. If the last one was a draw card, the next person still draws before you count.',
-      'For everyone else, what is left in hand counts. Numbers cost their value, skip, reverse and +2 cost 20 points each, the color card and +4 cost 50 each.',
+      'For everyone else, what is left in hand counts. Numbers cost their value, skip, reverse' +
+        (R.wild ? ', +2 and “Clean sweep”' : ' and +2') +
+        ' cost 20 points each, the color card and +4 cost 50 each.',
       R.rounds > 1
         ? `After ${num(R.rounds)} rounds the game is over. Whoever has the fewest points overall wins and gets the crown 👑. Whoever has the most is the ${title}.`
         : `The winner gets the crown 👑. Everyone else is ranked by points, the fewer the better. Whoever has the most is the ${title}.`,

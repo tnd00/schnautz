@@ -65,6 +65,8 @@ export const BU_SAY = {
   wishLate: (color: string): string => `Time's up. The color is ${color}.`,
   playLate: (card: string): string => `Time's up. ${card} was played.`,
   turn: 'Turn around! Play goes the other way now.',
+  sweep: (n: number): string => `${n} at once!`,
+  sweeps: (n: number) => ({ text: `plays ${cards(n)} at once`, mine: `play ${cards(n)} at once` }),
   draws: (n: number) =>
     n
       ? { text: `draws ${cards(n)}`, mine: `draw ${cards(n)}` }

@@ -248,11 +248,11 @@ export function buCenter(v: View): CenterModel | null {
         ? '<span class="buwish" aria-hidden="true">?</span>'
         : '';
   const draw = mine && !drawMove(v).no;
-  // Die unteren Karten liegen schief darunter, jede immer gleich
+  // Die unteren Karten liegen schief darunter, jede immer gleich. Den Namen bräuchte nur der Flug
   const pile = S.pile.map((c, i, all) =>
     i === all.length - 1
       ? cardHTML(c, { key: `pile:${c}` })
-      : cardHTML(c, { key: '', mute: true, cls: 'buold', style: `rotate:${(hashStr(c) % 17) - 8}deg` }),
+      : cardHTML(c, { key: `pile:${c}`, mute: true, cls: 'buold', style: `rotate:${(hashStr(c) % 17) - 8}deg` }),
   );
   const deck = S.deck
     ? deckCards(S.deck - 1).replace(/<div class="emptyslot">.*?<\/div>/, '') +

@@ -85,11 +85,13 @@ describe('Einstellungen', () => {
     expect(sanitizeRules({ bu: { stack: false } }, jetzt, 'bunt').bu).toEqual(um);
     const punkte = (r: State['rules']) => ruleDefs(r, 'bunt').map((d) => [d.key, d.on, !!d.lock]);
     expect(punkte(jetzt)).toEqual([
+      ['wild', false, true],
       ['stack', true, true],
       ['swap', false, true],
       ['draw', false, true],
     ]);
-    expect(punkte(vorher).some(([, , fest]) => fest)).toBe(false);
+    // Mit „Wild“ wird immer gestapelt
+    expect(punkte(vorher).filter(([, , fest]) => fest)).toEqual([['stack', true, true]]);
   });
 
   it('fehlen in älteren Ständen und kommen dann aus der Vorgabe', () => {
@@ -311,6 +313,7 @@ describe('Momente', () => {
     ).toEqual({});
     // Mit Händetausch wäre es geschenkt, eine neue Runde beginnt von vorn, und die KI gewinnt nichts für mich
     expect(lauf({ swap: true }, [voll, ['h', [aus]]])).toEqual({});
+    expect(lauf({ wild: true }, [voll, ['h', [aus]]])).toEqual({});
     expect(lauf({}, [voll, ['h', [{ k: 'budeal', r: 2, start: 'g', top: 'u15:0' }], 7], ['h', [aus]]])).toEqual({});
     expect(lauf({}, [voll, [null, [aus]]])).toEqual({});
   });

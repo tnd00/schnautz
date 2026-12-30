@@ -375,6 +375,8 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'buplay', p: 'a', c: 'u2r:0', rev: true },
     { k: 'buplay', p: 'a', c: 'uw4:3', pen: 4, last: true },
     { k: 'buplay', p: 'a', c: 'u3s:0', auto: true },
+    { k: 'buplay', p: 'a', c: 'u3a:0', off: 1 },
+    { k: 'buplay', p: 'a', c: 'u1a:0', off: 5 },
   ],
   buwish: [
     { k: 'buwish', p: 'a', f: 1 },

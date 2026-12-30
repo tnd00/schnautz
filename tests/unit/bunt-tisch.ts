@@ -23,7 +23,7 @@ export const direkt = (st: State, pid: string, a: BuAction, rng?: Rng): ActResul
   buLogic.move(st, pid, pIdx(st, pid), a, rng);
 /** Nur der Teil von Bunt, für viele Schritte: `viewFor` kopiert jedes Mal den ganzen Verlauf */
 export const leicht = (st: State, pid: string): View =>
-  ({ ...st, bu: buView(structuredClone(bu(st)), pid, st.phase), me: pid }) as unknown as View;
+  ({ ...st, bu: buView(structuredClone(bu(st)), pid, st.phase, st.log), me: pid }) as unknown as View;
 
 /** Kurz geschrieben: `17` ist u17:0, `17b` u17:1, `w` uw:0, `w4c` uw4:2. Farbe 1 bis 4, dann 0 bis 9, s, r, p oder a (Wild) */
 export function karte(s: string): Card {
@@ -35,6 +35,12 @@ export const k = (s: string): Card[] => s.split(' ').filter(Boolean).map(karte);
 export const ok = (st: State, a: BuAction, pid = dran(st), rng?: Rng): void => expect(act(st, pid, a, rng)).toBeNull();
 export const leg = (st: State, card: string, pid = dran(st)): void =>
   ok(st, { type: 'buplay', card: karte(card) }, pid);
+/** Karten der Ablage, die alle sehen: die oberen drei, nach „Alles weg“ alles, was mit ihr kam */
+export function offen(st: State): Card[] {
+  const e = st.log.filter((x) => x.k === 'buplay').at(-1);
+  const off = e?.k === 'buplay' && e.c === bu(st).pile.at(-1) ? (e.off ?? 0) : 0;
+  return bu(st).pile.slice(-Math.max(3, off + 1));
+}
 /** Abgelehnt, mit demselben Grund in der Ansicht und ohne Spuren im Stand */
 export function nein(st: State, a: BuAction, pid = dran(st)): string | undefined {
   const vorher = JSON.stringify(st);

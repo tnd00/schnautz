@@ -387,12 +387,19 @@ function legendBunt(rules: Rules): LegendItem[] {
       '+2',
       'Zwei ziehen',
       R.stack
-        ? 'Die nächste Person zieht zwei Karten oder legt selbst eine Ziehkarte drauf. Dann wird es mehr.'
+        ? 'Die nächste Person zieht zwei Karten oder legt selbst eine +2 oder +4 drauf. Dann wird es mehr.'
         : 'Die nächste Person zieht zwei Karten und setzt aus.',
     ],
     ['?', 'Farbe wünschen', 'Passt auf fast alles. Du wünschst dir eine Farbe.'],
-    ['+4', 'Wünschen und vier ziehen', 'Du wünschst dir eine Farbe und die nächste Person zieht vier Karten.'],
+    [
+      '+4',
+      'Wünschen und vier ziehen',
+      'Du wünschst dir eine Farbe und die nächste Person zieht vier Karten.' +
+        (R.stack ? ' Dagegen hilft nur noch eine +4.' : ''),
+    ],
   ];
+  if (R.wild)
+    it.push(['↡', 'Alles weg', 'Nimmt alle deine Karten derselben Farbe mit auf die Ablage. Schwarze bleiben.']);
   if (R.swap)
     it.push(
       ['7', 'Hand tauschen', 'Du tauschst deine Hand mit jemandem deiner Wahl.'],

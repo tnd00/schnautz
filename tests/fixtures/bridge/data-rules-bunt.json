@@ -19,7 +19,7 @@
         },
         {
           "label": "+2",
-          "text": "**Zwei ziehen** Die nächste Person zieht zwei Karten oder legt selbst eine Ziehkarte drauf. Dann wird es mehr."
+          "text": "**Zwei ziehen** Die nächste Person zieht zwei Karten oder legt selbst eine +2 oder +4 drauf. Dann wird es mehr."
         },
         {
           "label": "?",
@@ -27,7 +27,7 @@
         },
         {
           "label": "+4",
-          "text": "**Wünschen und vier ziehen** Du wünschst dir eine Farbe und die nächste Person zieht vier Karten."
+          "text": "**Wünschen und vier ziehen** Du wünschst dir eine Farbe und die nächste Person zieht vier Karten. Dagegen hilft nur noch eine +4."
         },
         {
           "label": "!",
@@ -76,7 +76,7 @@
         "jump": "+2",
         "paragraphs": [
           "Nach einer +2 zieht die nächste Person zwei Karten und setzt aus. Die +4 passt auf alles, dazu wünschst du dir eine Farbe.",
-          "Wer ziehen müsste, darf selbst eine Ziehkarte drauflegen. Dann wandert die Strafe weiter und wächst. Eine +2 passt dabei auf jede +2, auf eine +4 nur in der gewünschten Farbe.",
+          "Wer ziehen müsste, darf selbst eine Ziehkarte drauflegen. Dann wandert die Strafe weiter und wächst. Auf eine +2 passt jede +2 und jede +4, auf eine +4 nur noch eine +4.",
           "Um Coins geht das Weitergeben immer und gespielt wird nur eine Runde."
         ]
       },

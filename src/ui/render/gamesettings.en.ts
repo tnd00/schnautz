@@ -449,9 +449,12 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         ...(off ? { off } : {}),
         ...(r.stake
           ? { lock: key === 'stack' ? 'With coins at stake, stacking is always on.' : 'Not when playing for coins.' }
-          : {}),
+          : key === 'stack' && R.wild
+            ? { lock: 'With “Wild”, stacking is always on.' }
+            : {}),
       });
       return [
+        t('wild', 'Wild', 'Twice as many cards, plus “Clean sweep”, which takes all your cards of one color with it'),
         t(
           'stack',
           'Stack draw cards',

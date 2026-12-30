@@ -59,6 +59,8 @@ export const SAY = {
   mmChain: 4,
   /** Bunt: ab so vielen Karten auf einmal gibt es einen Spruch */
   buChain: 6,
+  /** Zieh Vier: Ab so vielen Karten unter „Alles weg“ gibt es einen Spruch */
+  buWeg: 4,
   /** Mau-Mau: Reime zu 7, 8 und Bube bei jeder so vielten Lognummer, sie sind mehr als ein Drittel aller Karten */
   mmRhyme: 5,
   /** Gier: Spruch zum Aufhören anderer ab so vielen und unter so vielen Punkten */
@@ -573,6 +575,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'bustop':
       return BEAT;
     case 'buplay':
+      if (e.off && !e.last) return e.off >= SAY.buWeg ? withTaunt(mine ? BIG : MID, true) : SMALL;
       return e.rev ? SMALL : null;
     case 'buwish':
       return mine ? (e.auto ? MID : null) : SMALL;

@@ -57,7 +57,7 @@ interface Lage {
   hart?: boolean;
 }
 
-/** Setzt die Lage beim Gastgeber und verschickt sie. Jede der 108 Karten gibt es einmal */
+/** Setzt die Lage beim Gastgeber und verschickt sie. Jede der 108 Karten gibt es einmal, dazu „Alles weg“ */
 const stelle = (host: Page, lage: Lage): Promise<void> =>
   host.evaluate((l) => {
     const s = window.__schnautz!;
@@ -70,6 +70,7 @@ const stelle = (host: Page, lage: Lage): Promise<void> =>
       ...[...'123456789srp'].flatMap((k) => [`u${f}${k}:0`, `u${f}${k}:1`]),
     ]);
     alle.push(...[...'0123'].flatMap((n) => [`uw:${n}`, `uw4:${n}`]));
+    if (l.regeln?.wild) alle.push(...[...'1234'].flatMap((f) => [...'0123'].map((n) => `u${f}a:${n}`)));
     const nimm = (cs: string[]): string[] =>
       cs.map((c) => {
         if (!alle.includes(c)) throw new Error(`${c} gibt es nicht oder doppelt`);
@@ -240,6 +241,15 @@ const LAGEN: [name: string, lage: Lage, da: string][] = [
     { hand: ['u27:0', 'u13:0', 'uw:1'], pile: ['u28:0', 'u17:0'], S: { seat: true } },
     '#opps .opp .bupick:visible',
   ],
+  // „Alles weg“ in jeder Farbe, passend und blass, darunter liegt, was mitging
+  [
+    'wild',
+    {
+      ...{ hand: ['u1a:0', 'u2a:0', 'u3a:0', 'u4a:0', 'u27:0', 'u13:0', 'uw:1'], pile: ['u38:0', 'u3s:0', 'u36:0'] },
+      ...{ bis: 14, regeln: { wild: true } },
+    },
+    '#me .buhand .card[data-fk="hand:u4a:0"]',
+  ],
   ['hand-7', { hand: ['u27:0'], bis: 7, pile: ['u18:0', 'u2r:0'] }, '#me .buhand .card:nth-of-type(7)'],
   ['hand-20', { hand: ['u27:0'], bis: 20, pile: ['u18:0', 'u2r:0'] }, '#me .buhand .card:nth-of-type(20)'],
   ['hand-26', { hand: ['u27:0'], bis: 26, pile: ['u18:0', 'u2r:0'] }, '#me .buhand .card:nth-of-type(26)'],
@@ -259,7 +269,11 @@ async function tischMit(page: Page, leute = 8): Promise<void> {
 async function missLagen(page: Page, sizes: string[], label: string): Promise<void> {
   const zwei = (await page.locator('#opps > .opp').count()) === 1;
   for (const [name, lage, da] of LAGEN) {
-    await stelle(page, { ...lage, hart: true, regeln: { rounds: 3, stack: true, swap: true } });
+    await stelle(page, {
+      ...lage,
+      hart: true,
+      regeln: { rounds: 3, stack: true, swap: true, wild: false, ...lage.regeln },
+    });
     // Zwei andere tragen ein Etikett, sonst fehlte dieser Fall an den Kacheln
     await page.evaluate(() => {
       const s = window.__schnautz!;
@@ -443,8 +457,39 @@ test('Bunt per Tippen mit Gast: legen, Farbe wünschen, tauschen, Ruf in der Fri
   await expect.poll(async () => (await S(host)).wish).toBe(3);
   for (const p of [host, gast]) await expect(p.locator('#center .buwish')).toContainText(GRUEN);
 
+  // „Alles weg“ beim Gast: Beide sehen drei gelbe Karten einzeln unter sie fliegen, Schwarz und Rot bleiben
+  await stelle(host, {
+    ...{ ich, hand: ['u2a:0', 'u27:0', 'u2s:0', 'u2p:0', 'u13:0', 'uw:0'], pile: ['u25:0'] },
+    regeln: { wild: true, swap: false },
+  });
+  for (const p of [host, gast])
+    await p.evaluate(() => {
+      const w = window as unknown as { fluege: [string, number][] };
+      w.fluege = [];
+      const echt = Element.prototype.animate;
+      Element.prototype.animate = function (k, o) {
+        const fk = (this as HTMLElement).dataset?.fk;
+        if (fk?.startsWith('pile:')) w.fluege.push([fk, typeof o === 'object' ? Number(o.delay ?? 0) : 0]);
+        return echt.call(this, k, o);
+      };
+    });
+  await lege(gast, 'u2a:0');
+  await expect.poll(async () => (await S(host)).P[ich]).toEqual(['u13:0', 'uw:0']);
+  for (const p of [host, gast]) {
+    await expect(oben(p, 'u2a:0')).toBeVisible();
+    const fluege = (): Promise<[string, number][]> =>
+      p.evaluate(() => (window as unknown as { fluege: [string, number][] }).fluege);
+    await expect.poll(async () => (await fluege()).length).toBe(4);
+    expect((await fluege()).sort((a, b) => a[1] - b[1])).toEqual([
+      ['pile:u2a:0', 0],
+      ['pile:u27:0', 70],
+      ['pile:u2s:0', 140],
+      ['pile:u2p:0', 210],
+    ]);
+  }
+
   // Nach einer 7 tippt der Gast auf den Platz des Gastgebers, die Hände wechseln. Der Gastgeber hält vier Karten
-  await stelle(host, { ich, hand: ['u17:0', 'u31:0', 'u32:0'], pile: ['u19:0'], regeln: { swap: true } });
+  await stelle(host, { ich, hand: ['u17:0', 'u31:0', 'u32:0'], pile: ['u19:0'], regeln: { swap: true, wild: false } });
   await lege(gast, 'u17:0');
   await expect.poll(async () => (await S(host)).seat).toBe(true);
   const ziel = await host.evaluate(() => window.__schnautz!.App.me);

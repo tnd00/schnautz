@@ -22,7 +22,7 @@ import type { GameLogic } from './lazy-games';
 import { phaseReject, rj, type Reject, type RejectArgs, type RejectCode } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { Action, ActResult, Card, Phase, Rng, State, Table } from './types';
+import type { Action, ActResult, Card, LogEntry, Phase, Rng, State, Table } from './types';
 
 /** So viele Karten der Ablage sind zu sehen */
 const PILE_SHOW = 3;
@@ -60,9 +60,8 @@ export function buFits(S: Lage, R: BuRules, c: Card): Reject | null {
   const [a, b] = [buKind(c), buKind(top)];
   if (S.pen) {
     if (!R.stack && !R.wild) return no('bu.penOff');
-    if (!a.pen) return no('bu.penOnly');
     // Auf +2 geht jede Ziehkarte, auf +4 nur +4 (User, 30.12.2026)
-    return a.pen < b.pen ? no('bu.penFour') : null;
+    return a.pen && a.pen >= b.pen ? null : no(b.pen === 4 ? 'bu.penFour' : 'bu.penOnly');
   }
   if (S.drew && S.drew !== c) return no('bu.drawnOnly');
   if (!a.f) return null;
@@ -75,7 +74,7 @@ export function buFits(S: Lage, R: BuRules, c: Card): Reject | null {
 export const buPlayable = (S: Lage, R: BuRules, hand: readonly Card[]): Card[] => hand.filter((c) => !buFits(S, R, c));
 
 /** Bliebe nach einer Karte, die jetzt geht, durch „Alles weg“ genau eine übrig? */
-const buToOne = (S: Lage, R: BuRules, hand: readonly Card[]): boolean =>
+export const buToOne = (S: Lage, R: BuRules, hand: readonly Card[]): boolean =>
   hand.some((c) => buKind(c).art === 'alles' && buRest(hand, c).length === 1 && !buFits(S, R, c));
 
 /** Die Farbe, von der man am meisten hält, bei Gleichstand die erste. Schwarze Karten zählen nicht (R5) */
@@ -541,14 +540,17 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
 }
 
 /** Was Platz `pid` sehen darf, die gezogene Karte nur, wer sie hält. `S` ist schon eine Kopie (viewFor) */
-export function buView(S: BuState, pid: string, phase: Phase): BuView {
+/** `log` sagt, wie viele Karten unter „Alles weg“ mitgingen. Alle haben sie gesehen, der Tisch lässt sie fliegen */
+export function buView(S: BuState, pid: string, phase: Phase, log: readonly LogEntry[] = []): BuView {
   const { deck, pile, P, drew, ...rest } = S;
   const all = phase === 'end' || phase === 'over';
+  const e = log.filter((x) => x.k === 'buplay').at(-1);
+  const off = e?.k === 'buplay' && e.c === pile.at(-1) ? (e.off ?? 0) : 0;
   return {
     ...rest,
     ...(drew ? { drew: P[pid]?.includes(drew) ? drew : (true as const) } : {}),
     deck: deck.length,
-    pile: pile.slice(-PILE_SHOW),
+    pile: pile.slice(-Math.max(PILE_SHOW, off + 1)),
     piles: pile.length,
     P: Object.fromEntries(Object.entries(P).map(([p, h]) => [p, all || p === pid ? h : h.length])),
   };
@@ -561,7 +563,7 @@ export const buLogic: GameLogic = {
   auto,
   waiting: (t) => (t.phase === 'play' && t.bu && t.players[t.turn] ? [t.players[t.turn].id] : []),
   live: (t) => t.players.filter((p) => p.id in (t.bu?.sum ?? {})),
-  view: (st, pid) => (st.bu ? { bu: buView(st.bu, pid, st.phase) } : {}),
+  view: (st, pid) => (st.bu ? { bu: buView(st.bu, pid, st.phase, st.log) } : {}),
   pts: (t, pid) => {
     const S = t.bu;
     if (!S || !(pid in S.sum)) return 0;

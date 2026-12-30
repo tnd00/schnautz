@@ -14,6 +14,16 @@
       "{n} auf einen Streich. {name} hatte wohl nichts zum Drauflegen.",
       "Das waren {n} Karten für {name}. Wir haben alle geholfen 😇"
     ],
+    "buWegSelf": [
+      "{n} Karten auf einen Schlag. Und du tust so, als wäre nichts.",
+      "Einmal durchgefegt. Deine Hand atmet auf 🧹",
+      "{n} weg. Dabei hattest du sie gerade erst sortiert."
+    ],
+    "buWegOther": [
+      "{name} fegt {n} Karten auf den Stapel. Wer räumt das auf? 🧹",
+      "{n} Karten weg bei {name}. Und du legst eine nach der anderen.",
+      "{name} macht Großputz. Du darfst zugucken."
+    ],
     "buRufSelf": [
       "Gerufen! Jetzt gucken alle auf deine Karte.",
       "Noch eine. Ganz ruhig bleiben, die riechen das 👀",

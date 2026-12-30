@@ -11,7 +11,7 @@ import { buCards } from '../../src/game/bunt-karten';
 import type { BuAction, BuColor, BuRules } from '../../src/game/bunt-typen';
 import type { Card, LogEntry, State } from '../../src/game/types';
 import { rngF } from './helpers';
-import { act, alleKarten, bu, direkt, dran, leicht, tisch } from './bunt-tisch';
+import { act, alleKarten, bu, direkt, dran, leicht, offen, tisch } from './bunt-tisch';
 
 const SCHALTER = ['stack', 'swap', 'draw', 'wild'] as const;
 const FARBEN: BuColor[] = [1, 2, 3, 4];
@@ -24,7 +24,7 @@ function pruefKarten(st: State, ab: number): void {
   const S = bu(st);
   if (st.phase !== 'play') return;
   for (const p of st.players) {
-    const frei = new Set([...S.P[p.id], ...S.pile.slice(-3)]);
+    const frei = new Set([...S.P[p.id], ...offen(st)]);
     const fremd = codes(leicht(st, p.id).bu).find((c) => !frei.has(c));
     if (fremd) throw new Error(`${p.id} sieht ${fremd}`);
   }

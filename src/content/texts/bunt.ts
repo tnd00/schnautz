@@ -20,6 +20,7 @@ export const BU_LOG: LogTexts<BuLog['k']> = {
       t.vb(e.p, ' legst ', ' legt ') +
       word(e.c) +
       (e.rev ? ' und ' + t.vb(e.p, 'drehst', 'dreht') + ' die Richtung' : '') +
+      (e.off ? t.vb(e.p, ' und wirfst ', ' und wirft ') + cards(num(e.off)) + ' gleich mit ab' : '') +
       (e.pen ? `, die Strafe steht bei ${num(e.pen)}.` : '.'),
   ],
   buwish: (t, e) => [

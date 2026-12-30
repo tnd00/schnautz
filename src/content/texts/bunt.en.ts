@@ -19,6 +19,7 @@ export const BU_LOG: LogTexts<BuLog['k']> = {
       t.vb(e.p, ' play ', ' plays ') +
       word(e.c) +
       (e.rev ? ' and ' + t.vb(e.p, 'turn', 'turns') + ' it around' : '') +
+      (e.off ? t.vb(e.p, ' and get rid of ', ' and gets rid of ') + cards(num(e.off)) + ' with it' : '') +
       (e.pen ? `, the penalty is now ${num(e.pen)}.` : '.'),
   ],
   buwish: (t, e) => [

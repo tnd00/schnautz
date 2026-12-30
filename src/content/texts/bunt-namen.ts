@@ -16,7 +16,7 @@ export const buColor = (f: BuColor): string => `${BU_COLOR[f]} (${BU_SIGN[f]})`;
 /** Das Wort, das man vor der letzten Karte ruft */
 export const BU_CALL = 'Letzte!';
 
-const WORD: Readonly<Record<string, string>> = { s: 'Aussetzen', r: 'Richtung', p: '+2' };
+const WORD: Readonly<Record<string, string>> = { s: 'Aussetzen', r: 'Richtung', p: '+2', a: 'Alles weg' };
 const BLACK: Readonly<Record<string, string>> = { uw: 'Farbwahl', uw4: 'Farbwahl +4' };
 
 /** Zahl oder Zeichen ohne Farbe: „7“, „Aussetzen“, „+2“ */

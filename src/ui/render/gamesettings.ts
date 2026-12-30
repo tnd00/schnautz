@@ -470,9 +470,12 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         ...(off ? { off } : {}),
         ...(r.stake
           ? { lock: key === 'stack' ? 'Um Coins wird immer gestapelt.' : 'Um Coins gibt es das nicht.' }
-          : {}),
+          : key === 'stack' && R.wild
+            ? { lock: 'Mit „Wild“ wird immer gestapelt.' }
+            : {}),
       });
       return [
+        t('wild', 'Wild', 'Doppelt so viele Karten, dazu „Alles weg“, die alle deine Karten einer Farbe mitnimmt'),
         t(
           'stack',
           'Ziehkarten stapeln',

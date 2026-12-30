@@ -358,12 +358,18 @@ function legendBunt(rules: Rules): LegendItem[] {
       '+2',
       'Draw two',
       R.stack
-        ? 'The next person draws two cards or plays a draw card of their own on top. Then it adds up.'
+        ? 'The next person draws two cards or plays a +2 or +4 of their own on top. Then it adds up.'
         : 'The next person draws two cards and misses a turn.',
     ],
     ['?', 'Pick a color', 'Goes on almost anything. You pick the color.'],
-    ['+4', 'Pick and draw four', 'You pick the color and the next person draws four cards.'],
+    [
+      '+4',
+      'Pick and draw four',
+      'You pick the color and the next person draws four cards.' + (R.stack ? ' Only another +4 can stop it.' : ''),
+    ],
   ];
+  if (R.wild)
+    it.push(['↡', 'Clean sweep', 'Takes all your cards of the same color to the discard pile. Black ones stay.']);
   if (R.swap)
     it.push(
       ['7', 'Swap hands', 'You swap hands with a person of your choice.'],

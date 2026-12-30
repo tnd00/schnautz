@@ -200,8 +200,8 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       if (e.jack) plus(M, own, 'bube');
       if (!m[ZOG + own] && !m[KI + own]) plus(M, own, 'trocken');
       return;
-    // Bunt: `lead` hat die letzte Ziehkarte selbst gelegt, `pen` ist die Ziehpflicht danach. Mit Händetausch wäre eine
-    // volle Hand geschenkt, dann zählt `umgedreht` nicht
+    // Bunt: `lead` hat die letzte Ziehkarte selbst gelegt, `pen` ist die Ziehpflicht danach. Mit Händetausch oder „Wild“
+    // wäre es geschenkt, dann zählt `umgedreht` nicht
     case 'budeal':
       for (const k of Object.keys(m)) delete m[k];
       return;
@@ -216,7 +216,7 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
         if (m.lead && Number(m.pen) >= BU_KETTE) plus(M, m.lead, 'kette');
         delete m.lead;
       }
-      if (!st.rules.bu.swap && (st.bu?.P[e.p]?.length ?? 0) >= BU_VOLL) m[VOLL + e.p] = '1';
+      if (!st.rules.bu.swap && !st.rules.bu.wild && (st.bu?.P[e.p]?.length ?? 0) >= BU_VOLL) m[VOLL + e.p] = '1';
       return;
     case 'buout':
       if (!own) return;
