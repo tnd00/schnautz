@@ -136,3 +136,13 @@ export const App = {
   lastSig: null as string | null,
   playRects: null as PlayRects | null,
 };
+
+/**
+ * Das Zeichnen einer Ansicht ist gescheitert: melden (die Wache in klemmt.ts hört das Ereignis `error`), und die nächste
+ * Ansicht zeichnet auf jeden Fall ganz, auch wenn sie dieser gleicht
+ */
+export function drawFail(e: unknown): void {
+  App.lastSig = null;
+  if (typeof reportError === 'function') reportError(e);
+  else console.error(e);
+}

@@ -218,6 +218,13 @@ describe('Zweite Partie am selben Tisch (Fehlerbericht vom 29.12.2026)', () => {
     expect(bild().klingel).toMatchObject({ neu: 'gl:a21' });
   });
 
+  it('die erste Karte der zweiten Partie: Der Haufen der anderen Person ist leer, der Tisch zeichnet trotzdem', () => {
+    zweite();
+    leg({ h: ['a21'], p1: [] }, 'h');
+    expect(() => bild()).not.toThrow();
+    expect(openHTML(App.view!, 'p1')).not.toContain('data-say');
+  });
+
   it('nach einem Urteil liegt nichts offen: Der Tisch zeichnet, nichts dreht sich um, der leere Tisch gilt sofort', () => {
     zweite();
     leg({ h: ['a21'], p1: ['a31'] }, 'h');
@@ -225,6 +232,8 @@ describe('Zweite Partie am selben Tisch (Fehlerbericht vom 29.12.2026)', () => {
     act(st, 'h', { type: 'gljudge', v: { win: 'h', ms: 684 } }, undefined, true);
     zeig();
     expect(gl().t).toBe(3);
+    // Die Szene der App baut das Web-HTML des Platzes mit. Brach das ab, blieb die App bis zum nächsten Tisch am Web-Tisch
+    expect(() => bild()).not.toThrow();
     expect(openHTML(App.view!, 'p1')).not.toContain('data-say');
     expect(GL.neu).toBeNull();
     expect(gl().at).toBe(Date.now());

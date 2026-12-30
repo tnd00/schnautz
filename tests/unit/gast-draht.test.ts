@@ -473,3 +473,21 @@ it('Verlassen sagt Bescheid, merkt sich nichts und sucht nicht weiter', async ()
   await wait(60_000);
   expect([platz(), wege().length, l.open]).toEqual([null, 1, false]);
 });
+
+it('Wirft das Zeichnen einmal, erfährt es die Wache, und die nächste Ansicht zeichnet ganz neu', async () => {
+  const { applyView } = await import('../../src/ui/apply');
+  const gemeldet = vi.fn();
+  vi.stubGlobal('reportError', gemeldet);
+  await beitritt();
+  const l = await amTisch();
+  App.lastSig = 'wie eben';
+  const fehler = new TypeError('Zeichenfehler');
+  vi.mocked(applyView).mockImplementationOnce(() => {
+    throw fehler;
+  });
+  expect(() => l.hoert(ansicht())).not.toThrow();
+  await flush();
+  expect(gemeldet.mock.calls).toEqual([[fehler]]);
+  expect(App.lastSig).toBeNull();
+  vi.stubGlobal('reportError', undefined);
+});
