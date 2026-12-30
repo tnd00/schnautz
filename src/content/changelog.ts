@@ -11,7 +11,7 @@ export interface Release {
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.45.0',
-    date: '2026-12-29',
+    date: '2026-12-30',
     title: 'Die KI springt ein',
     groups: [
       {
@@ -21,6 +21,8 @@ export const CHANGELOG: readonly Release[] = [
           'Will der Gastgeber dann nicht warten, macht die KI genau den Zug, den sie auch nach Ablauf der Zeit machen würde. Bisher war er in manchen Spielen schlechter. Der Knopf heißt jetzt „Nicht warten“.',
           'Warst du länger weg, heißt es nicht mehr, dass die KI nur einmal für dich gespielt hat.',
           'Fordert dich nach deinem Sieg jemand zur Revanche, heißt dein Knopf weiter „Neue Partie“. Mit einem Tipp darauf nimmst du an.',
+          'Tippst du aus Versehen doppelt, ziehst du in Gierschlund trotzdem nur eine Karte.',
+          'In Pasch und Schocken wirfst du erst wieder, wenn deine Würfel liegen. Ein zweiter Tipp würfelt den ersten Wurf nicht mehr ungesehen weg.',
         ],
       },
     ],
