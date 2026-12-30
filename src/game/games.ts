@@ -213,26 +213,26 @@ export function ruleTags(r: Rules, g: GameKind): string[] {
  * W62: Was an offenen Tischen nicht geht, gezählt wie konto.regeln_ok des Servers: die Zeit nur in den drei Stufen des
  * Spiels, Sonderregeln je Schlüssel vor `=` ohne turnSecs, höchstens `max`. Nichts wird still gekürzt. Mit `old` (der
  * Tisch ist schon offen) lehnt nur ab, was schlechter wird: eine neue Zeit außerhalb der Stufen oder ein neuer Schlüssel
- * über der Grenze. So bleibt ein Tisch bedienbar, dessen neuer Gastgeber kein Premium hat (Übergabe, W27).
+ * über der Grenze. So bleibt ein Tisch bedienbar, dessen neuer Gastgeber kein Premium hat (Übergabe, W27). `bu.wild` allein
+ * geht auch ohne Premium (User, 30.12.2026), neben anderen zählt es mit wie am Server.
  */
 export function openRulesReject(r: Rules, g: GameKind, max: number, old?: Rules): Reject | null {
   const steps = openTurnSecs(g);
   if (!steps.includes(r.turnSecs) && r.turnSecs !== old?.turnSecs)
     return rj('open.turn', { min: steps[0], max: steps[steps.length - 1] });
   const keys = openKeys(r, g);
+  if (keys.size === 1 && keys.has('bu.wild')) return null;
   const was = old ? openKeys(old, g) : new Set<string>();
   return keys.size > max && [...keys].some((k) => !was.has(k)) ? rj('open.rules', { max }) : null;
 }
 
 /**
  * Schlüssel der Sonderregeln wie in konto.regeln_ok, ohne turnSecs. Um Coins ist `ra.zwang` Pflicht und nicht gewählt: Der
- * Tisch meldet es, damit der Server es prüfen kann, es zählt aber nicht mit. `bu.wild` ist für alle frei, auch ohne
- * Premium (User, 30.12.2026)
+ * Tisch meldet es, damit der Server es prüfen kann, es zählt aber nicht mit
  */
 function openKeys(r: Rules, g: GameKind): Set<string> {
   const keys = new Set(ruleTags(r, g).map((t) => t.split('=')[0]));
   keys.delete('turnSecs');
-  keys.delete('bu.wild');
   if (r.stake) keys.delete('ra.zwang');
   return keys;
 }
