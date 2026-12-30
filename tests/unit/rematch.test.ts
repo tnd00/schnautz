@@ -36,7 +36,7 @@ describe('Revanche', () => {
     expect(st.rematch!.can.sort()).toEqual(outs.filter((id) => id !== st.winner).sort());
   });
 
-  it('fordern zählt als bereit, der Sieger muss selbst annehmen, dann läuft das Duell', () => {
+  it('fordern zählt als bereit, wer schon bereit war, bleibt es, dann läuft das Duell', () => {
     const rng = rngF(8);
     const st = finished('shithead', 8);
     const loser = st.sh!.shithead!;
@@ -47,15 +47,14 @@ describe('Revanche', () => {
     expect(st.log.at(-1)).toMatchObject({ k: 'rematch', p: loser, to: winner, c: 1 });
     expect(st.rematch!.by).toBe(loser);
     expect(st.rematchDuel).toMatchObject({ by: loser, vs: winner, game: st.games + 1, n: 1 });
-    // Wer schon weiter wollte, muss die Revanche bewusst annehmen
-    expect(st.players.find((p) => p.id === winner)!.ready).toBe(false);
-    act(st, third, { type: 'ready' }, rng);
+    // Wer schon weiter wollte, bleibt bereit, der Tipp gilt als angenommen
+    expect(st.players.find((p) => p.id === winner)!.ready).toBe(true);
     expect(st.phase).toBe('over');
     // Ein zweiter Tipp auf Revanche ist nur noch bereit
     const n = st.log.length;
     act(st, loser, { type: 'rematch' }, rng);
     expect(st.log.length).toBe(n);
-    act(st, winner, { type: 'ready' }, rng);
+    act(st, third, { type: 'ready' }, rng);
     expect(st.phase).toBe('swap');
     playOut(st, rng);
     const end = st.log.find((e) => e.k === 'rematchend');
