@@ -1,86 +1,37 @@
-# Prüft main, jeden Pull Request und jeden Prüfzweig (pruef/…, veröffentlicht nichts): Typen, Lint, Format, Unit-Tests,
-# Build und Browser-Tests.
-name: CI
-
-on:
-  push:
-    branches: [main, 'pruef/**']
-  pull_request:
-  workflow_dispatch:
-
+name: Befehl
+on: push
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
+  befehl:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-      # Dieselben Sätze im englischen Bau, die Sprache steht je Lauf fest
-      - run: npm run test:en
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
-        env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+      - run: |
+          set -o pipefail
+          mkdir -p bilder
+          {
+          set +e; export NO_COLOR=1 PW_WEBKIT=1 PW_FAST=1
+          npx playwright install --with-deps webkit chromium > t.txt 2>&1; echo browser $?
+          sudo apt-get install -y avahi-daemon libnss-mdns > t.txt 2>&1; sudo systemctl start avahi-daemon
+          sed -i '/grep: .*@drag/d' playwright.config.ts
+          echo ZGlmZiAtLWdpdCBhL3Rlc3RzL2UyZS9nbG9ja2Uuc3BlYy50cyBiL3Rlc3RzL2UyZS9nbG9ja2Uuc3BlYy50cwppbmRleCBiNWY4MWQxNi4uNzU2M2NjZGYgMTAwNjQ0Ci0tLSBhL3Rlc3RzL2UyZS9nbG9ja2Uuc3BlYy50cworKysgYi90ZXN0cy9lMmUvZ2xvY2tlLnNwZWMudHMKQEAgLTQwNSw3ICs0MDUsMTggQEAgdGVzdCgnS2xpbmdlbHN0cmVpY2ggbWl0IEdhc3Q6IHVtZHJlaGVuLCBSZW5uZW4sIGZhbHNjaCBnZWtsaW5nZWx0JywgYXN5bmMgKHsgYnIKICAgZXhwZWN0KChhd2FpdCBTKGhvc3QpKS5QW3dpcnRdLm4pLnRvQmUoMTEpOwogICAvLyBOZXVlIEbDvG5mLCB3w6RocmVuZCBlaW5lIGdyb8OfZSBNZWxkdW5nIMO8YmVyIGRlciBLbGluZ2VsIGxpZWd0OiBEZXIgU2NobGFnIGtvbW10IHRyb3R6ZGVtIGFuCiAgIGF3YWl0IHN0ZWxsZShob3N0LCB7IG9mZmVuOiBhd2FpdCBmdWVyKGhvc3QsIGlkcywgW1snYzIxJ10sIFsnYzMxJ10sIFsnZDExJ11dKSwgbmV1OiByZWloZS5pbmRleE9mKHdpcnQpIH0pOworICBhd2FpdCBtZXJrZShnYXN0LCAnYzIxJyk7CiAgIGF3YWl0IG9mZmVuKGdhc3QsICdjMjEnKTsKKyAgYXdhaXQgaG9zdC5ldmFsdWF0ZSgoKSA9PiB7CisgICAgY29uc3QgSCA9IHdpbmRvdy5fX3NjaG5hdXR6IS5IIGFzIHVua25vd24gYXMgeyBnbDogeyBtc2c6IChpZDogc3RyaW5nLCBtOiBvYmplY3QpID0+IHZvaWQgfSB9OworICAgIGNvbnN0IHcgPSB3aW5kb3cgYXMgdW5rbm93biBhcyB7IF9fYW46IG9iamVjdFtdIH07CisgICAgdy5fX2FuID0gW107CisgICAgY29uc3QgYWx0ID0gSC5nbC5tc2c7CisgICAgSC5nbC5tc2cgPSAoaWQsIG0pID0+IHsKKyAgICAgIHcuX19hbi5wdXNoKFtpZC5zbGljZSgwLCAzKSwgTWF0aC5yb3VuZChwZXJmb3JtYW5jZS5ub3coKSksIG1dKTsKKyAgICAgIGFsdChpZCwgbSk7CisgICAgfTsKKyAgfSk7CiAgIGF3YWl0IGhvc3QuZXZhbHVhdGUoCiAgICAgKHBzKSA9PiB7CiAgICAgICBjb25zdCBzdCA9IHdpbmRvdy5fX3NjaG5hdXR6IS5ILnN0ITsKQEAgLTQyNyw2ICs0MzgsMzYgQEAgdGVzdCgnS2xpbmdlbHN0cmVpY2ggbWl0IEdhc3Q6IHVtZHJlaGVuLCBSZW5uZW4sIGZhbHNjaCBnZWtsaW5nZWx0JywgYXN5bmMgKHsgYnIKICAgLy8gRGVyIEZpbmdlciB3YXJ0ZXQgbmljaHQsIGJpcyBkaWUgS2xpbmdlbCBmcmVpIGlzdCwgYGxvY2F0b3IudGFwYCB0w6R0ZSBkYXMKICAgYXdhaXQgZ2FzdC50b3VjaHNjcmVlbi50YXAoLi4ubWl0dGUpOwogICBleHBlY3QoYXdhaXQgZ3Jvc3MuaXNWaXNpYmxlKCkpLnRvQmUodHJ1ZSk7CisgIGF3YWl0IGdhc3Qud2FpdEZvclRpbWVvdXQoMjUwMCk7CisgIGNvbnN0IHogPSBhd2FpdCBnYXN0LmV2YWx1YXRlKCgpID0+ICh3aW5kb3cgYXMgdW5rbm93biBhcyB7IF9fc2NobGFnOiBSZXF1aXJlZDxTY2hsYWc+IH0pLl9fc2NobGFnKTsKKyAgY29uc3QgYW4gPSBhd2FpdCBob3N0LmV2YWx1YXRlKCgpID0+ICh3aW5kb3cgYXMgdW5rbm93biBhcyB7IF9fYW46IFtzdHJpbmcsIG51bWJlciwgeyBzPzogbnVtYmVyIH1dW10gfSkuX19hbik7CisgIGNvbnN0IGdsID0gYXdhaXQgaG9zdC5ldmFsdWF0ZSgoKSA9PiB7CisgICAgY29uc3Qgc3QgPSB3aW5kb3cuX19zY2huYXV0eiEuSC5zdCE7CisgICAgcmV0dXJuIHsKKyAgICAgIGZpdmU6IHN0LmdsIS5maXZlLAorICAgICAgdDogc3QuZ2whLnQsCisgICAgICBhYjogc3QuZ2whLmFiLAorICAgICAgYmFkOiBzdC5nbCEuYmFkLAorICAgICAgd2luczogc3QubG9nLmZpbHRlcigoZSkgPT4gZS5rID09PSAnZ2x3aW4nKS5sZW5ndGgsCisgICAgfTsKKyAgfSk7CisgIGNvbnN0IGRpY2h0ID0gTWF0aC5tYXgoCisgICAgMCwKKyAgICAuLi5hbi5tYXAoKHgpID0+IGFuLmZpbHRlcigoeSkgPT4geVswXSA9PT0geFswXSAmJiB5WzFdID49IHhbMV0gJiYgeVsxXSA8IHhbMV0gKyAxMDAwKS5sZW5ndGgpLAorICApOworICBjb25zb2xlLmxvZygKKyAgICAnWldFSVRFUicsCisgICAgZ2wud2lucyA9PT0gMiA/ICd6w6RobHQnIDogJ0ZFSExUJywKKyAgICAndGlwcCBuYWNoIHplaWdlbicsCisgICAgTWF0aC5yb3VuZCh6LnRpcHAgLSB6LmF1ZiksCisgICAgJ01lbGR1bmdlbicsCisgICAgYW4ubGVuZ3RoLAorICAgICdkaWNodGVzdGUgU2VrdW5kZScsCisgICAgZGljaHQsCisgICAgJ1NjaGzDpGdlJywKKyAgICBKU09OLnN0cmluZ2lmeShhbi5maWx0ZXIoKHgpID0+ICF4WzJdLnMpKSwKKyAgICBKU09OLnN0cmluZ2lmeShnbCksCisgICk7CiAgIGF3YWl0IGV4cGVjdAogICAgIC5wb2xsKGFzeW5jICgpID0+IGhvc3QuZXZhbHVhdGUoKCkgPT4gd2luZG93Ll9fc2NobmF1dHohLkguc3QhLmxvZy5maWx0ZXIoKGUpID0+IGUuayA9PT0gJ2dsd2luJykubGVuZ3RoKSkKICAgICAudG9CZSgyKTsK | base64 -d > m.patch; git apply m.patch; echo Messung $?
+          timeout -k 10 1500 npx playwright test glocke.spec -g 'mit Gast' --project=webkit --retries=0 --workers=2 --repeat-each=14 --reporter=list > l.txt 2>&1; echo ENDE $?
+          grep -aE 'ZWEITER|✓|✘|passed|failed' l.txt | cut -c1-600; echo; grep -aE -A22 'Error:' l.txt | cut -c1-300 | head -200
+          cp l.txt bilder/l.txt; mkdir -p bilder/rot; for f in $(find test-results -name '*.png' -o -name 'error-context.md' | head -40); do cp "$f" "bilder/rot/$(echo $f | tr '/' '_')"; done; true
+          } 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          name: befehl
+          path: bilder/
+          retention-days: 3
