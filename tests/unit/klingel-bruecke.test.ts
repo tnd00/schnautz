@@ -131,6 +131,30 @@ describe('App am nativen Tisch', () => {
     expect(fehler()).toEqual([]);
   });
 
+  it('eine Fünf, die über weitere Karten liegen bleibt, zählt ab ihrem ersten Bild', async () => {
+    await karte('a21', 'a31');
+    const erstes = bild();
+    app({ t: 'gesehen', bild: erstes, um: Date.now() });
+    await wait(600);
+    // Ben dreht weiter, die Fünf liegt immer noch: zwei neue Bilder, die die App unter eigener Nummer meldet
+    for (const c of ['a32', 'a33']) {
+      const S = H.st!.gl!;
+      S.P[BEN].o.push(c);
+      S.P[BEN].n--;
+      S.t++;
+      H.st!.log.push({ k: 'glcard', p: BEN, c, t: S.t, n: ++H.st!.n } as never);
+      hostCommit();
+      await wait(GL_FLIP_MS);
+      expect(bild()).toBeGreaterThan(erstes);
+      app({ t: 'gesehen', bild: bild(), um: Date.now() });
+    }
+    await wait(100);
+    app({ t: 'klingeln', um: Date.now() });
+    await wait(GL_WAIT_MS + 50);
+    expect(urteil()).toMatchObject({ k: 'glwin', p: App.me, ms: 700 + 2 * GL_FLIP_MS });
+    expect(fehler()).toEqual([]);
+  });
+
   it('`still`: Das eigene Gerät hält das Urteil über einen schnelleren Schlag nicht auf', async () => {
     await karte('a21', 'a31');
     app({ t: 'gesehen', bild: bild(), um: Date.now() });
