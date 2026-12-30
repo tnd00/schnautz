@@ -55,7 +55,6 @@ export function glClaim(seen: readonly GlSeen[], touch: number): GlClaim | null 
   // Vorgelesen weiß man schon mit dem Aufdecken, welche Karte gemeint ist. Nur eine Fünf davor geht noch vor
   const alt = seen[i].read === undefined || (seen[i - 1]?.five && !seen[i].five);
   if (i && alt && touch - seen[i].at < GL_GRACE_MS) i--;
-  while (i && seen[i].five && seen[i - 1].five) i--;
   const { bild, at, read } = seen[i];
   return { bild, ms: Math.round(read === undefined ? touch - at : Math.max(GL_READ_MS, touch - read)) };
 }
