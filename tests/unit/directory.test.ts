@@ -529,7 +529,6 @@ describe('W37 Konten der Plätze (Nachtrag der App)', () => {
     st.players[0].acc = A;
     st.evening = { ...newEvening(5), starts: 3 };
     st.solo = 3;
-    addBot(st);
     st.phase = 'play';
     dir.dirTick(st, 'ABCD');
     await flush();
