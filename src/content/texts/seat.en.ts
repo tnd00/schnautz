@@ -34,7 +34,7 @@ export const SEAT = {
   timeout: (name: string) => `⏰ Time's up, the AI plays once for ${name}.`,
   timeoutPassSelf: "⏰ Time's up, the AI passed for you.",
   timeoutTitle: "Time's up!",
-  timeoutSub: 'The AI played once for you.',
+  timeoutSub: 'The AI played for you.',
   timeoutPeekSub: 'The AI showed you two cards.',
   host: (name: string) => `${name} takes over the table.`,
   hostSelf: 'You take over the table. Starting and settings are up to you now.',

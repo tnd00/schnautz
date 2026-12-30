@@ -6,7 +6,7 @@ import { paRollsOf } from '../../game/clock';
 import { PA_FIELDS, PA_SHORT } from '../../game/constants';
 import { paTotal } from '../../game/pasch';
 import type { PaField, View } from '../../game/types';
-import { OFFLINE_WAIT, offline, playFor, STATUS, waitWho } from '../../content/texts/status';
+import { offlineWait, offline, playFor, STATUS, waitWho } from '../../content/texts/status';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import {
   PA_STATUS,
@@ -157,10 +157,11 @@ function withOffline(v: View, cur: string | null, st: Status, quick: string): St
   const off = v.players.find((p) => p.id === cur && !p.online && !p.bot && p.id !== App.me);
   if (off) {
     const nm = esc(off.name);
+    st = { ...st, off: off.id };
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
-      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm, v.rules.turnSecs)}</span></button>`;
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;
 }

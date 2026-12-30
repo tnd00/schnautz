@@ -4,7 +4,7 @@
  */
 import { scIn, scLimit } from '../../game/schocken';
 import type { View } from '../../game/types';
-import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
+import { offlineWait, offline, playFor, STATUS } from '../../content/texts/status';
 import { SC_STATUS, SC_UI, scOther } from '../../content/texts/schocken-say';
 import { App } from '../app';
 import { ceremonyOn } from '../ceremony';
@@ -84,10 +84,11 @@ export function scStatus(v: View): Status {
   const off = v.players.find((p) => p.id === cur && !p.online && !p.bot && p.id !== App.me);
   if (off) {
     const nm = esc(off.name);
+    st = { ...st, off: off.id };
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
-      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm, v.rules.turnSecs)}</span></button>`;
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;
 }

@@ -5,7 +5,7 @@
 import { roNeed, roOpened, roRules } from '../../game/romme';
 import type { View } from '../../game/types';
 import { RO_LINE, RO_UI } from '../../content/texts/romme-say';
-import { offline, OFFLINE_WAIT, playFor, STATUS } from '../../content/texts/status';
+import { offline, offlineWait, playFor, STATUS } from '../../content/texts/status';
 import { App } from '../app';
 import { ceremonyOn } from '../ceremony';
 import { esc } from '../dom';
@@ -66,10 +66,11 @@ export function roStatus(v: View): Status {
   const off = v.players.find((p) => p.id === cur && !p.online && !p.bot && !mine);
   if (off) {
     const nm = esc(off.name);
+    st = { ...st, off: off.id };
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
-      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
-    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm, v.rules.turnSecs)}</span></button>`;
+    } else st = { ...st, sub: offlineWait(nm, v.rules.turnSecs) };
   }
   return quick ? { ...st, quick } : st;
 }

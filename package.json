@@ -1,7 +1,7 @@
 {
   "name": "schnautz-online",
   "private": true,
-  "version": "2.44.0",
+  "version": "2.45.0",
   "description": "Schnautz (Schwimmen, 31) und Shithead online im Browser spielen, direkt von Browser zu Browser.",
   "type": "module",
   "engines": {
@@ -18,7 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:en": "VITE_LANG=en VITEST_FS_MODULE_CACHE=0 vitest run tests/unit/satzlaenge.test.ts",
+    "test:en": "VITE_LANG=en VITEST_FS_MODULE_CACHE=0 vitest run tests/unit/satzlaenge.test.ts tests/unit/offline-satz.test.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:fit": "playwright test tests/e2e/fit.spec.ts --workers=4",

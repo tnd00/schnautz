@@ -635,7 +635,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'start':
       // Gesperrt gezeichnet (Shithead „Für X spielen“ in der 4er-Sperre): Grund aus dem Spiel statt Zug
       if (a === 'skip' ? !shBtnOk(v, a, t) : t.getAttribute('aria-disabled') === 'true') break;
-      // Bereit melden (nächste Runde, Revanche annehmen) klingt statt des Tipp-Tons
+      // Bereit melden (nächste Runde, neue Partie) klingt statt des Tipp-Tons
       if (a === 'ready') {
         sfx('ready');
         readyAt = Date.now();

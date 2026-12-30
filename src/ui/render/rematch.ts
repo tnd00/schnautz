@@ -23,13 +23,6 @@ export function canChallenge(v: View): boolean {
   return !!rm && !rm.by && rm.can.includes(App.me) && !!me && !me.ready;
 }
 
-/** Bin ich der Herausgeforderte und muss noch annehmen? */
-export function mustAccept(v: View): boolean {
-  const { du } = rematchOf(v);
-  const me = v.players.find((p) => p.id === App.me);
-  return !!du && du.vs === App.me && !!me && !me.ready;
-}
-
 const N = (v: View, id: string | null | undefined, fb?: string) => esc(nameOf(v, id, fb));
 
 /** Zeile anstelle des Spruchs: offene Forderung oder Ausgang des Duells. */

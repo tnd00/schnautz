@@ -25,7 +25,6 @@ export const RESULT = {
   forceShort: 'Los',
   again: 'Nochmal',
   rematch: '⚔️ Revanche',
-  rematchAccept: 'Revanche annehmen',
   /** Gäste, wenn nur noch KIs spielen */
   botsOnly: (fast: boolean): string =>
     `Nur noch KIs im Spiel. ${fast ? 'Die KIs spielen es gleich aus.' : 'Der Gastgeber kann vorspulen.'}`,

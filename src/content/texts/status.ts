@@ -67,8 +67,14 @@ export function waitForms(names: readonly string[]): string[] {
 
 /** „Lena ist gerade offline.“ */
 export const offline = (name: string): string => `${name} ist gerade offline.`;
-export const OFFLINE_WAIT = 'Das Spiel wartet.';
-export const playFor = (name: string): string => `Für ${name} spielen`;
+/**
+ * Der Tisch wartet auf jemanden ohne Netz. Mit Zugzeit (`secs`) zieht die KI für die Person, sobald die Uhr abläuft
+ * (src/net/clock.ts), nur ohne wartet das Spiel wirklich
+ */
+export const offlineWait = (name: string, secs: number): string =>
+  secs ? `${name} ist offline. Gleich spielt die KI.` : `${offline(name)} Das Spiel wartet.`;
+/** Knopf des Gastgebers dazu. Mit Zugzeit zieht die KI dann sofort (skipTurn in src/net/clock.ts) */
+export const playFor = (name: string, secs: number): string => (secs ? 'Nicht warten' : `Für ${name} spielen`);
 
 /**
  * Kernzahl in den Zeilen des Ergebnisblatts bei Shithead, Durak nimmt dieselben Wörter. Passt ein langer Name neben

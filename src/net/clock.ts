@@ -9,8 +9,9 @@ import { botDecide } from '../bots/index';
 import { act, fallbackMove } from '../game/actions';
 import { cbMemoMs } from '../game/cabo-show';
 import { clockTurn, countTimeout, giShowMs, noteTimeout, raShowMs, scShowMs, turnSecsOf } from '../game/clock';
+import { rj } from '../game/reject';
 import { pIdx } from '../game/state';
-import type { LogEntry, State, View } from '../game/types';
+import type { ActResult, LogEntry, State, View } from '../game/types';
 import { viewFor } from '../game/view';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
@@ -28,11 +29,21 @@ export const CLOCK = {
   t: null as Timer | null,
 };
 
+/**
+ * „Nicht warten“ zählt erst wieder ab `skipFree`, sonst träfe ein zweiter Tipp oder einer genau beim Ablauf der Uhr schon
+ * die Nächsten. `moved`: Die KI hat gezogen, der nächste Zug beginnt erst, wenn dieser zu sehen war
+ */
+let skipFree = 0;
+let moved = false;
+const SKIP_GUARD_MS = 600;
+
 /** Uhr eines Zugs, den gerade die KI hat: Wer geht und im selben Zug wiederkommt, bekommt nur die Restzeit */
 let held = { key: '', until: 0, total: 0, extra: 0 };
 
 export function resetClock(): void {
   held = { key: '', until: 0, total: 0, extra: 0 };
+  skipFree = 0;
+  moved = false;
   if (CLOCK.t) clearTimeout(CLOCK.t);
   Object.assign(CLOCK, { key: '', until: 0, total: 0, extra: 0, ids: [], t: null });
 }
@@ -68,6 +79,8 @@ export function hostClock(st: State, pauseMs: number): void {
     CLOCK.until = Date.now() + Math.max(0, pauseMs) + CLOCK.total;
     CLOCK.extra = 0;
     if (turn.key === held.key) Object.assign(CLOCK, held);
+    if (moved) skipFree = Math.max(skipFree, Date.now() + pauseMs);
+    moved = false;
     const key = turn.key;
     CLOCK.t = setTimeout(() => timeUp(key), CLOCK.until - Date.now());
   }
@@ -115,13 +128,33 @@ function timeUp(key: string): void {
     CLOCK.t = setTimeout(() => timeUp(key), 300);
     return;
   }
+  moveAll(st, turn.ids, turn.swap, autoMove);
+  hostCommit();
+}
+
+function moveAll(st: State, ids: string[], swap: boolean, one: typeof playFor): void {
+  skipFree = Date.now() + SKIP_GUARD_MS;
+  moved = true;
   // Endet durch einen Ersatzzug der Angriff (Durak), haben die anderen im neuen Angriff wieder volle Zeit
   const bout = st.dk?.bout;
-  turn.ids.forEach((id) => {
+  ids.forEach((id) => {
     if (st.dk?.bout !== bout || !clockTurn(st).ids.includes(id)) return;
-    autoMove(st, id, turn.swap);
+    one(st, id, swap);
   });
-  hostCommit();
+}
+
+/**
+ * „Nicht warten“ beim Gastgeber, nur mit Zugzeit: Wer offline ist und gerade aufhält, bekommt sofort genau den Zug, den
+ * die KI nach Ablauf der Uhr machte, nie einen schlechteren. Die Zeit war dabei nicht um, deshalb gibt es weder eine
+ * Meldung dazu noch einen Schritt zu „weg“. false heißt, dass der Tipp nicht zählt.
+ */
+export function skipTurn(st: State): ActResult | false {
+  if (Date.now() < skipFree || st.sh?.win?.lock || H.gl?.shut()) return false;
+  const { ids, swap } = clockTurn(st);
+  const off = ids.filter((id) => !st.players[pIdx(st, id)]?.online);
+  if (!off.length) return ids.length ? rj('any.allHere', { p: ids[0] }) : false;
+  moveAll(st, off, swap, playFor);
+  return null;
 }
 
 /**

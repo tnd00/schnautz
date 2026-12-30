@@ -43,7 +43,8 @@ export const SEAT = {
   timeoutPassSelf: '⏰ Zeit um, die KI hat für dich gepasst.',
   /** Eigene Zeit um als große Meldung */
   timeoutTitle: 'Zeit um!',
-  timeoutSub: 'Die KI hat einmal für dich gespielt.',
+  /** Ohne Zahl: Wer länger weg war, sieht nach der Rückkehr eine Meldung für mehrere Züge */
+  timeoutSub: 'Die KI hat für dich gespielt.',
   timeoutPeekSub: 'Die KI hat dir zwei Karten gezeigt.',
   /** W27: neuer Gastgeber, ohne Geschlecht („Mia übernimmt den Tisch“) */
   host: (name: string) => `${name} übernimmt den Tisch.`,

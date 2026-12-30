@@ -21,7 +21,6 @@ export const RESULT = {
   forceShort: 'Go',
   again: 'Again',
   rematch: '⚔️ Rematch',
-  rematchAccept: 'Accept rematch',
   botsOnly: (fast: boolean): string =>
     `Only AIs left in the game. ${fast ? 'The AIs will play it out.' : 'The host can fast-forward.'}`,
   me: 'You',
