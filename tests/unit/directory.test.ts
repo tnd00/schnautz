@@ -1,6 +1,7 @@
 /* Verzeichnis offener Tische (2.16): Melden, Drosseln, Schließen, Sperren aus der Antwort, Liste und Tor. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NET_TEXT } from '../../src/content/texts/ui-core';
+import { newEvening } from '../../src/game/evening';
 import { seatGuest } from '../../src/game/seats';
 import { addBot, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
@@ -520,6 +521,28 @@ describe('W37 Konten der Plätze (Nachtrag der App)', () => {
     expect(dir.kontenOf(st, 0)).toEqual([]);
     delete st.rules.stake;
     expect(dir.kontenOf(st, 8)).toEqual([]);
+  });
+
+  it('R1: für eine Partie ohne Einsatz keine, erst mit der Nummer der nächsten', async () => {
+    const st = table();
+    st.rules.stake = 400;
+    st.players[0].acc = A;
+    st.evening = { ...newEvening(5), starts: 3 };
+    st.solo = 3;
+    addBot(st);
+    st.phase = 'play';
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(calls()[0].body).toMatchObject({ p_konten: [], p_n: 3, p_stake: 400, p_frei: 1 });
+    // Nach der Partie sind beide bereit
+    st.phase = 'over';
+    st.players[1].acc = B;
+    dir.dirNext(true);
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(calls().at(-1)!.body).toMatchObject({ p_konten: [A, B.toLowerCase()], p_n: 4 });
+    expect(dir.dirSure(st, 'ABCD', 0)).toBe('ok');
+    dir.dirNext(false);
   });
 
   it('ein neues Konto am Tisch meldet nach der kurzen Sperre neu', async () => {

@@ -510,7 +510,29 @@ describe('match.own, die Zusage dieses Geräts', () => {
     play(st);
     st.solo = st.evening!.starts;
     await see();
-    expect(own()).toBe(true);
+    expect(br.bridgeState().match).toMatchObject({ own: true });
+    expect(br.bridgeState().match?.solo).toBeUndefined();
+  });
+
+  it('R1: Wer rausfiel und in eine Partie ohne Einsatz dazukommt, hat für sie nicht zugesagt', async () => {
+    const { st, see } = await ben();
+    await see();
+    tap({ type: 'ready' });
+    const alt = localStorage.getItem('schnautz:zusage');
+    expect(alt).toContain('"id":"g"');
+    // Neu geladen: Die Zusage liegt noch da, die Partie begann ohne ihn, er sitzt jetzt auf dem Platz einer KI
+    play(st);
+    st.solo = st.evening!.starts;
+    st.players[1].id = 'ki-platz';
+    st.players[1].joined = true;
+    const { App, watch } = await import('../../src/ui/app');
+    const { viewFor } = await import('../../src/game/view');
+    Object.assign(App, { me: 'ki-platz', view: viewFor(st, 'ki-platz') });
+    watch.fn?.();
+    await flush();
+    expect(br.bridgeState().match).toMatchObject({ own: false, solo: true });
+    // Kein `left`, wenn er geht: Diese Partie war nie seine
+    expect(localStorage.getItem('schnautz:played')).toBeNull();
   });
 
   it('die Rückfrage beim Verlassen sagt, was mit dem Einsatz passiert', async () => {

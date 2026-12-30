@@ -225,6 +225,8 @@ export interface Player {
   gone?: true;
   /** Shithead und Durak: Der Platz war schon fertig, als dieser Mensch kam. Die Partie zählt für ihn nicht (Frage 110) */
   late?: true;
+  /** R1: Kam in eine Partie ohne Einsatz dazu (`freeGame`). Sie zählt für ihn nicht, sein Sieg am Tisch schon */
+  joined?: true;
   offSince?: number;
   place?: number;
   /** Schnautz: In dieser Runde ist der Platz rausgeflogen (für Revanche, Duelle und die Rangliste am Ende) */
@@ -382,7 +384,7 @@ export interface ShowBonus {
 }
 
 /** W37 Fall 12: Platz in der Abbruch-Wertung, `f` Bits: 1 ging (Gastgeber, der abbricht, oder Mensch mitten in der Partie), 2 KI */
-/** W37 Fall 12: Kennung, Platz, Bits (1 left, 2 KI) und Konto-Kennung, wenn bekannt */
+/** W37 Fall 12: Kennung, Platz, Bits (1 left, 2 KI, 4 zählt für die Person dort nicht) und Konto-Kennung, wenn bekannt */
 export type AbortSeat = [id: string, place: number, f?: number, acc?: string];
 
 /**
@@ -1112,7 +1114,7 @@ export interface State {
   mo?: Momente;
   /**
    * Nummer der letzten Partie um Coins (`evening.starts`), die mit nur einem Menschen begann (goStake). Dort setzt
-   * niemand, auch nicht, wer später dazukommt. Kämen die Coins allein in den Topf und ginge die Person mittendrin, gäbe
+   * niemand, auch nicht, wer später dazukommt (R1: Der Tisch bleibt dafür offen, `freeGame`). Kämen die Coins allein in den Topf und ginge die Person mittendrin, gäbe
    * der Server sie erst nach einem Tag zurück
    */
   solo?: number;

@@ -27,6 +27,7 @@ export const CHANGELOG: readonly Release[] = [
           'If you were away for a while, it no longer says that the AI played for you just once.',
           'When someone challenges you to a rematch after your win, your button still says “New game”. If you already tapped it, you stay ready and the rematch counts as accepted.',
           'In a game show, Shock now lasts just one half.',
+          'Playing alone with the AI at an open table for coins? Your table now stays open and others can join. That game has no stake and does not count for them. The next one is for coins.',
           'If you double-tap by accident in Greedy Guts, you still draw only one card.',
           'In Yacht and Shock you can only roll again once your dice have landed. A second tap no longer throws away a roll you never saw.',
         ],

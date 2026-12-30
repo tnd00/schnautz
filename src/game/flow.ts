@@ -88,6 +88,7 @@ function freshSeats(st: State): void {
   for (const p of st.players) {
     delete p.gone;
     delete p.late;
+    delete p.joined;
     // W100: Wer in der letzten Partie ging, hat in dieser nicht gesetzt. Sein Platz ist ab jetzt eine gewöhnliche KI
     if (!st.rules.stake || !p.bot) continue;
     delete p.left;
@@ -288,6 +289,8 @@ export function lobbyFromView(v: View, me: string, now = 0, until = now, away = 
     evening: structuredClone(v.evening),
     // W97: Der Nachfolger reicht das Ergebnis der letzten Partie weiter nach, wenn er selbst in ihr saß
     ...(v.prev ? { prev: structuredClone(v.prev) } : {}),
+    // R1: Für diese Partie nennt der Tisch dem Verzeichnis weiter keine Konten
+    ...(v.solo != null ? { solo: v.solo } : {}),
   };
   migrate(st);
   // W37 Fall 12: Mitten in der Partie fehlt `evening` in der Ansicht. Beginn und Starts kommen aus `eve`, damit der

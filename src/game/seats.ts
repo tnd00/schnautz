@@ -14,7 +14,7 @@ import {
   nameKey,
 } from './state';
 import { detachEvening, joinEvening } from './evening';
-import type { ActResult, GameKind, HostWhy, Phase, Player, Rng, Rules, State } from './types';
+import type { ActResult, GameKind, HostWhy, Phase, Player, Rng, Rules, State, View } from './types';
 import { rj, type Reject } from './reject';
 import { forgetRematch } from './rematch';
 import { betPart } from './bets';
@@ -86,11 +86,16 @@ export function fillForStart(st: State, rng?: Rng): ActResult {
 /** Zwischen zwei Partien */
 export const between = (st: { phase?: Phase }): boolean => st.phase === 'lobby' || st.phase === 'over';
 
+/** R1: Begann die laufende oder letzte Partie um Coins mit nur einem Menschen (`solo`)? Dann hat in ihr niemand gesetzt */
+export const freeGame = (t: Pick<State, 'solo' | 'evening'> & Pick<View, 'eve'>): boolean =>
+  t.solo != null && t.solo === (t.evening?.starts ?? t.eve?.[2]);
+
 /**
  * W37: Platz mit Konto an einem Tisch mit Einsatz, nur mit seinem Schlüssel zu haben (auch als KI nicht übernehmbar).
- * W100: Mitten in der Partie gilt das dort für jeden KI-Platz, denn gesetzt wird vor dem Start
+ * W100: Mitten in der Partie gilt das dort für jeden KI-Platz, denn gesetzt wird vor dem Start. R1: Hat niemand gesetzt,
+ * bleibt der Tisch offen, sonst verpassen sich zwei, die beide allein gegen KIs spielen (User, 30.12.2026)
  */
-const keyOnly = (st: State, p: Player): boolean => !!st.rules.stake && (!!p.acc || !between(st));
+const keyOnly = (st: State, p: Player): boolean => !!st.rules.stake && (!!p.acc || !(between(st) || freeGame(st)));
 
 /**
  * W100: Leute, denen an einem Tisch mit Einsatz für die nächste Partie noch etwas fehlt: da, bereit, Konto und Siegel
@@ -141,6 +146,8 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   // Sieg, Krone und Bilanz hat die KI erspielt, die hier schon fertig war
   delete p.late;
   if (st.phase === 'play' && betPart(st)?.finished.includes(p.id)) p.late = true;
+  delete p.joined;
+  if (!between(st) && freeGame(st)) p.joined = true;
   // Cabo: Hat jemand an diesem Platz schon angesehen und ging dann, gibt es kein zweites Ansehen. Sonst sähe man alle vier
   const looked = !!p.left && Object.keys(st.cb?.know[p.id] ?? {}).length > 0;
   delete p.bot;

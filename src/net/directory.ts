@@ -9,7 +9,7 @@ import { act } from '../game/actions';
 import { GAMES, ruleTags } from '../game/games';
 import { cut } from '../game/names-filter';
 import { openGuard } from '../game/open-guard';
-import { banKey, openSeats } from '../game/seats';
+import { banKey, freeGame, openSeats } from '../game/seats';
 import { isAcc, seatLimit } from '../game/state';
 import type { GameKind, State } from '../game/types';
 import { APP_VERSION } from '../content/version';
@@ -205,9 +205,11 @@ export const dirLost = (st: State): boolean => D.st === st && D.lost;
  * W37 Nachtrag: Konto-Kennungen der Plätze für die Spalte `konten`, nur an Tischen mit Einsatz (sonst leer, dann darf
  * niemand setzen). Nur gültige UUIDs, klein, ohne Doppelte, höchstens `max` (so viele Plätze, wie gemeldet werden).
  * Auch KI-Plätze, die jemand mit Konto verlassen hat, denn der Platz gehört ihm weiter (keyOnly in seats.ts)
+ * R1: Für eine Partie ohne Einsatz darf niemand nachträglich setzen, sonst zahlten zwei Dazugekommene in einen Topf. Die
+ * Liste bleibt leer, bis alle für die nächste bereit sind, deren Nummer dann mitgeht (Absprache mit server, 30.12.2026)
  */
 export const kontenOf = (st: State, max: number): string[] =>
-  st.rules.stake
+  st.rules.stake && (D.next || !freeGame(st))
     ? [...new Set(st.players.flatMap((p) => (isAcc(p.acc) ? [p.acc.toLowerCase()] : [])))].slice(0, Math.max(0, max))
     : [];
 

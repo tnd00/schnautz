@@ -4,6 +4,7 @@
  */
 import { betPart, hasBets, shCanBet } from '../../game/bets';
 import { onlyBotsPlaying, reignOf, unreachable } from '../../game/games';
+import { freeGame } from '../../game/seats';
 import type { Card, Player, ShBetResult, View } from '../../game/types';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
@@ -72,7 +73,8 @@ export function abortQuestion(v: View): string {
   const A = UI_TEXT.ask;
   const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ` ${A.bets}` : '';
   // Mit Einsatz verliert ihn, wer abbricht (Q36), vor dem Geben bekommen alle zurück (W124)
-  if (v.rules.stake) return v.phase === 'pot' ? A.stakeBack : `${stakersOf(v) === 2 ? A.stakeTwo : A.stake}${bets}`;
+  if (v.rules.stake && !freeGame(v))
+    return v.phase === 'pot' ? A.stakeBack : `${stakersOf(v) === 2 ? A.stakeTwo : A.stake}${bets}`;
   switch (v.game) {
     case 'shithead':
       return `${A.noShithead}${bets}`;

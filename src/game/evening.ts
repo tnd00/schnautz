@@ -99,8 +99,9 @@ export function finalRanking(t: Table): AbortSeat[] {
   const place = placesOf(t, seats);
   return seats
     .map((p): AbortSeat => {
-      // Bit 4 wie in takeSeat: Den Platz hat die KI erspielt (`late`), wer jetzt dort sitzt, bekommt ihn nie nachgereicht
-      const f = (p.gone ? 1 : 0) | (p.bot ? 2 : 0) | (p.late ? 4 : 0);
+      // Bit 4 wie in takeSeat: Den Platz hat die KI erspielt (`late`), wer jetzt dort sitzt, bekommt ihn nie nachgereicht.
+      // R1: Wer in eine Partie ohne Einsatz dazukam (`joined`), zählt auch für die anderen wie eine KI
+      const f = (p.gone ? 1 : 0) | (p.bot || p.joined ? 2 : 0) | (p.late || p.joined ? 4 : 0);
       return p.acc ? [p.id, place.get(p.id)!, f, p.acc] : [p.id, place.get(p.id)!, f];
     })
     .sort((a, b) => a[1] - b[1]);
@@ -113,7 +114,7 @@ export function countEvening(st: State, game: GameKind, winner: string | null, l
   for (const p of st.players) {
     const r = rowOf(ev, p);
     r.name = p.name;
-    if (p.late) continue;
+    if (p.late || p.joined) continue;
     const c = (r.g[game] ??= [0, 0, 0]);
     c[0]++;
     if (p.id === winner) c[1]++;

@@ -379,8 +379,9 @@ export interface BridgeState {
    * W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby. W100: `own` nur mit
    * Einsatz, true, wenn an diesem Gerät jemand für diese Partie zugesagt hat (`noteYes`). Nur dann setzt die App.
    * Q36: `stakers` nur beim Gastgeber, so viele haben gesetzt, auch wer seitdem ging. Fehlt, solange es nicht sicher ist
+   * R1: `solo` heißt, diese Partie begann mit nur einem Menschen und geht für niemanden um Coins, auch nicht für Dazukommende
    */
-  match?: { table: string; n: number; own?: boolean; stakers?: number };
+  match?: { table: string; n: number; own?: boolean; solo?: true; stakers?: number };
   /** W94: nur auf dem Startbildschirm und nur, wenn es einen Tisch zum Zurückkehren gibt */
   saved?: BridgeSaved;
 }
@@ -1203,7 +1204,7 @@ function events(v = App.view): void {
   )
     postNone(open);
   // Erst danach merken: Läuft schon die nächste Partie, gälte sonst sie
-  if (!v || !abortable(v) || !playedSeats(v).some((p) => p.id === v.me)) return;
+  if (!v || !abortable(v) || !playedSeats(v).some((p) => p.id === v.me && !p.joined)) return;
   const key = matchOf(v, App.code);
   const p = playing();
   if (!p?.left || p.table !== key.table || p.n !== key.n) setPlaying({ ...key, id: v.me });
@@ -1322,6 +1323,11 @@ interface Yes {
   n: number;
   game: GameKind;
   stake: number;
+  /**
+   * R1: Platz, an dem zugesagt wurde. Wer rausfiel und mitten in einer Partie ohne Einsatz auf einen KI-Platz kommt, hat
+   * für die nicht zugesagt. Fehlt in Zusagen von vor 2.45
+   */
+  id?: string;
   /** Der Gastgeber hat den Platz seitdem bereit gezeigt. Erst dann heißt „nicht bereit“, dass es weggefallen ist */
   on?: true;
 }
@@ -1331,7 +1337,7 @@ const yesNow = (): Yes | null => LS.get<Yes | null>(YES_KEY, null);
 /** Nummer der nächsten Partie. Vor der ersten des Abends nennt matchOf sie schon */
 const nextN = (v: View): number => matchOf(v, App.code).n + (v.eve?.[2] == null ? 0 : 1);
 const sameYes = (y: Yes, v: View): boolean =>
-  y.table === matchOf(v, App.code).table && y.game === v.game && y.stake === v.rules.stake;
+  y.table === matchOf(v, App.code).table && y.game === v.game && y.stake === v.rules.stake && (y.id ?? v.me) === v.me;
 const isYes = (v: View, n: number): boolean => {
   const y = yesNow();
   return !!y && y.n === n && sameYes(y, v);
@@ -1341,9 +1347,12 @@ const isYes = (v: View, n: number): boolean => {
  * Tisch: Dieser Mensch ist der Gastgeber, einem Gast könnte es ein umgebauter Gastgeber nur vorgaukeln
  */
 const soloAt = (v: View, n: number): boolean => App.role === 'host' && v.solo === n;
-function ownYes(v: View): { own?: boolean } {
+function ownYes(v: View): { own?: boolean; solo?: true } {
   const { n } = matchOf(v, App.code);
-  return v.rules.stake ? { own: !soloAt(v, n) && isYes(v, n) } : {};
+  if (!v.rules.stake) return {};
+  const own = !soloAt(v, n) && isYes(v, n);
+  // Wer selbst zugesagt hat, dem sagt es der Gastgeber nicht
+  return { own, ...(!own && v.solo === n ? { solo: true } : {}) };
 }
 
 /** Q36: Sicher ist die Zahl erst, wenn der Server alle Einsätze bestätigt hat (`paid`, src/net/unpaid.ts) */
@@ -1365,6 +1374,7 @@ function noteYes(a: Action): void {
       n: nextN(v),
       game: v.game,
       stake: v.rules.stake,
+      id: v.me,
     } satisfies Yes);
 }
 

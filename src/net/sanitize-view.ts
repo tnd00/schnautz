@@ -208,6 +208,7 @@ function player(x: unknown): void {
   // W70: Der Merker für Fremde aus der Liste ist nur wahr oder fehlt
   if (p.stranger !== true) delete p.stranger;
   if (p.late !== true) delete p.late;
+  if (p.joined !== true) delete p.joined;
   // Kosmetik nur in der kurzen Form aus dem Katalog (Avatar, Design, Listen), Fremdes fällt weg
   if ('cosm' in p) cosmFix(p as unknown as Player);
   if (p.stats != null) {

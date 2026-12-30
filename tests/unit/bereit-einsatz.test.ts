@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, goStake } from '../../src/game/actions';
 import { lobbyFromView, toBot, toLobby } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
-import { helloSeat, lacking, openSeats, reclaimSeat, seatGuest, successorOf } from '../../src/game/seats';
-import { addBot, newState } from '../../src/game/state';
+import { abortResultOf, resultOf } from '../../src/game/result';
+import { freeGame, helloSeat, lacking, openSeats, reclaimSeat, seatGuest, successorOf } from '../../src/game/seats';
+import { addBot, countGame, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { codeOf, rngF } from './helpers';
 
 const ANNA = 'p-00000000000a';
@@ -328,5 +330,88 @@ describe('W100 Nachfolge', () => {
     alle(st);
     toLobby(st, true);
     expect(bereit(st)).toEqual([]);
+  });
+});
+
+describe('R1 Allein mit KIs begonnen: Der Tisch bleibt offen', () => {
+  /** Der Gastgeber spielt allein gegen zwei KIs, gesetzt hat niemand */
+  function allein(): State {
+    const st = table();
+    st.players.length = 1;
+    for (let i = 0; i < 2; i++) expect(addBot(st)).toBeNull();
+    go(st, 'h', { type: 'ready' });
+    expect(goStake(st, rngF(3))).toBeNull();
+    expect([laeuft(st), st.solo]).toEqual([true, st.evening!.starts]);
+    return st;
+  }
+  const dazu = (st: State): string => {
+    const r = seatGuest(st, NEU, 'Neu');
+    if ('err' in r) throw new Error(r.err.e);
+    return r.id;
+  };
+  const wertung = (st: State, id: string) => {
+    const v = viewFor(st, id);
+    expect(sanitizeView(v)).toBe(true);
+    return resultOf(v, 'ABCDE')!;
+  };
+
+  it('ein KI-Platz ist mitten in der Partie zu haben, sein Konto bringt der Neue erst danach', () => {
+    const st = allein();
+    expect(openSeats(st)).toBe(2);
+    const id = dazu(st);
+    expect(openSeats(st)).toBe(1);
+    expect(seat(st, id)).toMatchObject({ name: 'Neu', joined: true });
+    expect(codeOf(act(st, id, { type: 'acc', id: ACC(7) }))).toBe('acc.locked');
+    // Die nächste beginnt um Coins, sobald beide bereit sind und ein Konto haben
+    st.phase = 'over';
+    go(st, id, { type: 'acc', id: ACC(7) });
+    seat(st, id).sl = '7'.repeat(32);
+    for (const p of ['h', id]) go(st, p, { type: 'ready' });
+    expect(goStake(st, rngF(4))).toBeNull();
+    expect(st.solo).toBe(st.evening!.starts - 1);
+    expect(seat(st, id).joined).toBeUndefined();
+    expect(openSeats(st)).toBe(0);
+  });
+
+  it('die Partie zählt für den Neuen nicht und für den Gastgeber wie gegen KIs', () => {
+    const st = allein();
+    const id = dazu(st);
+    // Zwischendurch weg und wieder da ändert nichts
+    toBot(st, id);
+    expect(helloSeat(st, { [id]: 'k' }, {}, id, 'k', 'Neu', () => NEU)).toEqual({ k: 'reclaim', pid: id });
+    reclaimSeat(st, id);
+    st.phase = 'over';
+    st.winner = id;
+    countGame(st, 'schnautz', id);
+    expect(wertung(st, id)).toMatchObject({ place: 0, n: st.evening!.starts });
+    expect(wertung(st, 'h')).toMatchObject({ humans: 1, bots: 2, of: 3 });
+    expect(wertung(st, 'h').place).toBeGreaterThan(0);
+    expect([seat(st, 'h').stats?.schnautz?.games, seat(st, id).stats?.schnautz]).toEqual([1, undefined]);
+    expect(st.evening!.rows.find((r) => r.id === id)?.g).toEqual({});
+  });
+
+  it('auch ein Abbruch zählt für den Neuen nicht, egal ob der Gastgeber abbricht oder abstürzt', () => {
+    const st = allein();
+    const id = dazu(st);
+    const v = viewFor(st, id);
+    go(st, 'h', { type: 'tolobby' });
+    for (const s of [st, lobbyFromView(v, id)]) {
+      const e = [...s.log].reverse().find((x) => x.k === 'abort')!;
+      if (e.k !== 'abort') throw new Error();
+      expect(abortResultOf(viewFor(s, id), e, 'ABCDE')).toMatchObject({ place: 0, humans: 1, abort: true });
+      expect(abortResultOf(viewFor(s, 'h'), e, 'ABCDE')!.place).toBe(3);
+      // Für diese Nummer nennt auch der Nachfolger keine Konten
+      expect(freeGame(s)).toBe(true);
+    }
+  });
+
+  it('haben zwei gesetzt oder fehlt der Abend, bleibt es bei keinem freien Platz', () => {
+    const st = table();
+    expect(addBot(st)).toBeNull();
+    alle(st);
+    expect(goStake(st, rngF(3))).toBeNull();
+    expect([freeGame(st), openSeats(st)]).toEqual([false, 0]);
+    delete st.evening;
+    expect([freeGame(st), openSeats(st)]).toEqual([false, 0]);
   });
 });

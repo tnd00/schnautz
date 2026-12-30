@@ -76,7 +76,8 @@ export function abortRanking(t: Table, by: string): AbortSeat[] {
   if (t.phase === 'pot') return t.players.map((p) => seat(p, p.id, 1, p.bot ? 3 : 1));
   const rest = standOf(t).filter(([p]) => p.id !== by);
   const place = (k: number): number => 1 + rest.filter(([, x]) => x < k).length;
-  const flags = (p: Player | undefined, left: boolean): number => (left || p?.gone ? 1 : 0) | (p?.bot ? 2 : 0);
+  const flags = (p: Player | undefined, left: boolean): number =>
+    (left || p?.gone ? 1 : 0) | (p?.bot || p?.joined ? 2 : 0) | (p?.joined ? 4 : 0);
   const out = rest.map(([p, k]) => seat(p, p.id, place(k), flags(p, false))).sort((a, b) => a[1] - b[1]);
   const host = t.players.find((p) => p.id === by);
   return [...out, seat(host, by, rest.length + 1, flags(host, true))];
