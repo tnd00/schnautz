@@ -3,7 +3,7 @@
  * gilt. Web-Tisch und Szene der App (src/native/tisch/bunt.ts) lesen beide von hier. Gründe kommen aus buWhyNot, dem
  * auch der Gastgeber folgt.
  */
-import { buCanDraw, buFits, buMust, buPlayable, buRules, buWhyNot } from '../../game/bunt';
+import { buCanDraw, buFits, buMust, buPlayable, buRules, buToOne, buWhyNot } from '../../game/bunt';
 import { buKind } from '../../game/bunt-karten';
 import type { BuAction, BuColor } from '../../game/bunt-typen';
 import { rj, type Reject } from '../../game/reject';
@@ -16,7 +16,7 @@ import { nameOf, turnId } from '../helpers';
 export const BU = { sel: null as Card | null };
 export const buReset = (): void => void (BU.sel = null);
 
-const ART = { zahl: 0, aus: 10, dreh: 11, zieh: 12, wahl: 0 } as const;
+const ART = { zahl: 0, aus: 10, dreh: 11, zieh: 12, alles: 13, wahl: 0 } as const;
 /** Farbe, dann Zahlen, Zeichen und +2. Schwarze Karten hinten, sie passen fast immer und bleiben so an ihrem Platz */
 export function sortHand(cards: readonly Card[]): Card[] {
   const at = (c: Card): number => {
@@ -126,7 +126,7 @@ export function buHint(v: View): string {
   if (S.drew) return BU_LINE.fits;
   if (!buCanDraw(S)) return BU_LINE.empty;
   if (!buPlayable(S, R, hand).length) return '';
-  if (hand.length === 2 && !S.ruf.includes(App.me)) return BU_LINE.think;
+  if ((hand.length === 2 || buToOne(S, R, hand)) && !S.ruf.includes(App.me)) return BU_LINE.think;
   return buMust(v) ? BU_LINE.must : '';
 }
 

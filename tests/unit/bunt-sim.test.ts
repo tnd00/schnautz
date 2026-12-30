@@ -11,20 +11,20 @@ import { buCards } from '../../src/game/bunt-karten';
 import type { BuAction, BuColor, BuRules } from '../../src/game/bunt-typen';
 import type { Card, LogEntry, State } from '../../src/game/types';
 import { rngF } from './helpers';
-import { act, alleKarten, bu, direkt, dran, leicht, tisch } from './bunt-tisch';
+import { act, alleKarten, bu, direkt, dran, leicht, offen, tisch } from './bunt-tisch';
 
-const SCHALTER = ['stack', 'swap', 'draw'] as const;
+const SCHALTER = ['stack', 'swap', 'draw', 'wild'] as const;
 const FARBEN: BuColor[] = [1, 2, 3, 4];
-const ALLE = buCards().sort().join();
+const ALLE = [false, true].map((w) => buCards(w).sort().join());
 const codes = (x: unknown): string[] => JSON.stringify(x).match(/\bu[1-4w][^"]*:\d/g) ?? [];
 
 /** H40: Der Satz bleibt ganz, und während der Runde steht in keiner Ansicht und in keinem Eintrag eine fremde Karte */
 function pruefKarten(st: State, ab: number): void {
-  if (alleKarten(st).sort().join() !== ALLE) throw new Error('Kartensatz kaputt');
+  if (alleKarten(st).sort().join() !== ALLE[+st.rules.bu.wild]) throw new Error('Kartensatz kaputt');
   const S = bu(st);
   if (st.phase !== 'play') return;
   for (const p of st.players) {
-    const frei = new Set([...S.P[p.id], ...S.pile.slice(-3)]);
+    const frei = new Set([...S.P[p.id], ...offen(st)]);
     const fremd = codes(leicht(st, p.id).bu).find((c) => !frei.has(c));
     if (fremd) throw new Error(`${p.id} sieht ${fremd}`);
   }
@@ -60,7 +60,8 @@ function pruef(st: State, ab: number): void {
   }
   if (!geht) throw new Error(`niemand kann: ${JSON.stringify(S)}`);
   if (S.late.some((x) => S.P[x].length !== 1 || S.ruf.includes(x))) throw new Error('Frist ohne Grund');
-  if (S.ruf.some((x) => S.P[x].length > 2)) throw new Error('Ruf mit zu vielen Karten');
+  // Für „Alles weg“ ruft man im eigenen Zug auch mit vielen Karten
+  if (S.ruf.some((x) => S.P[x].length > 2 && x !== id)) throw new Error('Ruf mit zu vielen Karten');
 }
 
 /** Was in den Läufen vorkam. Null heißt: nicht geprüft */
@@ -157,7 +158,7 @@ describe('Simulation', () => {
 
   it('nur Ersatzzüge: Es wird nie gelegt und die Runde endet trotzdem', () => {
     for (let s = 0; s < 24; s++) {
-      const st = partie(2 + (s % 7), kombis[s % 8], s, () => 'auto');
+      const st = partie(2 + (s % 7), kombis[s % kombis.length], s, () => 'auto');
       expect(st.log.some((e) => e.k === 'buplay')).toBe(false);
     }
   }, 60_000);
@@ -166,7 +167,7 @@ describe('Simulation', () => {
     const k = ki(() => 'normal');
     for (let s = 0; s < 40; s++) {
       const w: Wahl = (st, id) => ((st.n + s) % 4 ? k(st, id) : 'auto');
-      partie(2 + (s % 7), kombis[s % 8], s + 900, w, direkt);
+      partie(2 + (s % 7), kombis[s % kombis.length], s + 900, w, direkt);
       // R20: Um Coins gibt es keine gezogene Karte zum Behalten
       const st = partie(
         2 + (s % 7),
@@ -205,7 +206,7 @@ describe('Simulation', () => {
   it('die Ansicht hängt an nichts Verdecktem', () => {
     let verglichen = 0;
     for (let s = 1; s <= 60; s++) {
-      const st = tisch(2 + (s % 7), kombis[s % 8], s);
+      const st = tisch(2 + (s % 7), kombis[s % kombis.length], s);
       const w = wild(s);
       for (let i = 0; i < 25 && st.phase === 'play'; i++) direkt(st, dran(st), w(st, dran(st)) as BuAction, rngF(i));
       if (st.phase !== 'play' || bu(st).drew) continue;

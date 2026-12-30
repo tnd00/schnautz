@@ -14,6 +14,16 @@
       "{n} auf einen Streich. {name} hatte wohl nichts zum Drauflegen.",
       "Das waren {n} Karten für {name}. Wir haben alle geholfen 😇"
     ],
+    "buWegSelf": [
+      "{n} Karten auf einen Schlag. Und du tust so, als wäre nichts.",
+      "Einmal durchgefegt. Deine Hand atmet auf 🧹",
+      "{n} weg. Dabei hattest du sie gerade erst sortiert."
+    ],
+    "buWegOther": [
+      "{name} fegt {n} Karten auf den Stapel. Wer räumt das auf? 🧹",
+      "{n} Karten weg bei {name}. Und du legst eine nach der anderen.",
+      "{name} macht Großputz. Du darfst zugucken."
+    ],
     "buRufSelf": [
       "Gerufen! Jetzt gucken alle auf deine Karte.",
       "Noch eine. Ganz ruhig bleiben, die riechen das 👀",
@@ -43,13 +53,13 @@
       "Einmal alles tauschen, bitte. Danke, {name}."
     ],
     "buOutSelf": [
-      "Alles weg! Hand leer, Grinsen voll.",
+      "Hand leer, Grinsen voll.",
       "Weg ist die letzte. Die anderen dürfen jetzt zählen.",
       "Das kam für alle zu früh, nur nicht für dich 😎",
       "Fertig! Deine Karten wohnen jetzt woanders."
     ],
     "buOutOther": [
-      "Alles weg bei {name}! Und du wolltest gerade loslegen.",
+      "Leere Hand bei {name}! Und du wolltest gerade loslegen.",
       "{name} ist fertig. Schnell, wer hat noch schwarze Karten?",
       "Letzte Karte weg bei {name}. Bei dir sind es noch ein paar mehr.",
       "{name} ist raus und du sagst besser nichts 😏"
@@ -142,7 +152,7 @@
       "Tauschen wir? Das war keine Frage 🔀",
       "Deine Hand sah einfach leichter aus."
     ],
-    "buOut": ["Alles weg! Wer räumt auf?", "Und tschüss, letzte Karte.", "Fertig. Ihr dürft jetzt zählen."],
+    "buOut": ["Hand leer! Wer räumt auf?", "Und tschüss, letzte Karte.", "Fertig. Ihr dürft jetzt zählen."],
     "buWin": [
       "Die Krone, bitte. Danke 👑",
       "Ich hab nur gelegt, was gepasst hat.",

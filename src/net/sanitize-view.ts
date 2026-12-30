@@ -55,10 +55,10 @@ const isObj = (x: unknown): x is O => !!x && typeof x === 'object' && !Array.isA
 const obj = (x: unknown): O => (isObj(x) ? x : bad());
 /**
  * So lang ist höchstens eine Liste und so groß eine Kartenzahl. Echte Tische bleiben darunter (Verlauf im Stand 150,
- * zwei Decks 104). Verdeckte Karten zeichnet der Tisch einzeln: Eine Milliarde davon ließe den Tab des Gasts abstürzen,
+ * der Stapel bei Zieh Vier mit „Wild“ 231). Verdeckte Karten zeichnet der Tisch einzeln: Eine Milliarde davon ließe den Tab des Gasts abstürzen,
  * nach der Rückkehr an den Tisch gleich wieder
  */
-const MANY = 200;
+const MANY = 240;
 const arr = (x: unknown): unknown[] => (Array.isArray(x) && x.length <= MANY ? x : bad());
 /** Längster Countdown in ms. Das Ergebnisblatt probiert beim Einpassen jede Sekunde davon durch (fitWait) */
 const NEXT_MAX_MS = 600_000;
@@ -483,7 +483,7 @@ function logEntry(x: unknown): void {
       break;
     case 'buplay':
       e.c = buCard(e.c);
-      numsIn(e, ['pen']);
+      numsIn(e, ['pen', 'off']);
       onlyTrue(e, ['rev', 'last', 'auto']);
       break;
     case 'buwish':

@@ -16,6 +16,9 @@ import { handCount } from './logic';
 export type BuSnap = Map<string, DOMRect>;
 
 const MS = 360;
+/** Was unter „Alles weg“ mitgeht, folgt einzeln, alle zusammen in dieser Zeit */
+const OFF_GAP = 70;
+const OFF_ALL = 700;
 /** So viele Rücken fliegen höchstens hintereinander, die Zahl am Platz sagt den Rest */
 const BACKS = 4;
 const cards = (): HTMLElement[] =>
@@ -35,6 +38,7 @@ export function buFlights(prev: View, v: View, snap: BuSnap | null, fresh: reado
   const pile = took.some((e) => e.k === 'budraw' && e.p === App.me && e.cnt >= SAY.buChain);
   if (fresh.some((e) => e.k === 'bumix')) sfxCalm('deal', 600);
   // Muss ich im selben Schub den Haufen ziehen, klingt nur das Pech (say.ts)
+  else if (laid.some((e) => e.off)) sfxCalm('deal', 600);
   else if (laid.length) sfxCalm(laid.at(-1)?.pen && !pile ? 'mm_sieben' : 'card', 200);
   // Beim vergessenen Ruf sind die Karten schon im Klang
   else if (took.some((e) => e.k === 'budraw')) sfxCalm('draw', 600);
@@ -59,10 +63,19 @@ export function buFlights(prev: View, v: View, snap: BuSnap | null, fresh: reado
         : [],
   );
   const from = hands.filter(([, to]) => to === App.me).at(-1)?.[0];
+  const swept = laid.filter((e) => e.off).at(-1);
+  const top = swept && v.bu.pile.at(-1) === swept.c ? v.bu.pile.length - 1 : 0;
+  const under = top ? v.bu.pile.slice(top - swept!.off!, top) : [];
+  const gap = Math.min(OFF_GAP, OFF_ALL / under.length);
+  let ms = MS;
   let moved = false;
   for (const el of cards()) {
     const c = codeOf(el);
-    const by = laid.filter((e) => e.c === c).pop()?.p;
+    const i = under.indexOf(c);
+    // Was schon länger liegt, bewegt sich nicht
+    if (i < 0 && el.matches('.buold')) continue;
+    const by = i < 0 ? laid.filter((e) => e.c === c).pop()?.p : swept!.p;
+    const delay = i < 0 ? 0 : (i + 1) * gap;
     const a =
       snap.get(c) ?? (by && by !== App.me ? rectOf(by) : !el.closest('#me') ? undefined : from ? rectOf(from) : deck);
     const b = el.getBoundingClientRect();
@@ -71,19 +84,20 @@ export function buFlights(prev: View, v: View, snap: BuSnap | null, fresh: reado
     const dy = a.top + a.height / 2 - b.top - b.height / 2;
     const s = Math.min(3, Math.max(0.3, (snap.has(c) ? a.width : b.width * 0.8) / b.width));
     moved ||= !!el.closest('#center');
+    ms = Math.max(ms, MS + delay);
     el.animate(
       [
         { translate: `${dx}px ${dy}px`, scale: s, zIndex: 6 },
         { translate: '0 0', scale: 1, zIndex: 6 },
       ],
-      { duration: MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      { duration: MS, delay, fill: 'backwards', easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
     );
   }
   // Die Mitte liegt im DOM vor dem eigenen Platz, ihre Karte flöge sonst darunter durch
   const center = $opt('#center');
   if (moved && center) {
     center.classList.add('bufly');
-    setTimeout(() => center.classList.remove('bufly'), MS);
+    setTimeout(() => center.classList.remove('bufly'), ms);
   }
   const backs = (a: DOMRect | undefined, pid: string, n: number, w: number): void => {
     for (let i = 0; i < Math.min(n, BACKS); i++)

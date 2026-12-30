@@ -27,7 +27,7 @@ export const BU_UI = {
   notIn: 'spielt nicht mit',
   ai: 'KI',
   /** Etiketten am Platz */
-  tag: { call: BU_CALL, forgot: 'Ruf verpennt', sits: 'setzt aus', out: 'Alles weg!' },
+  tag: { call: BU_CALL, forgot: 'Ruf verpennt', sits: 'setzt aus', out: 'Hand leer!' },
   points: pts,
   cards,
   /** Eine Zeile am Platz: „7 Karten, 45 Punkte“ */
@@ -82,6 +82,9 @@ export const BU_SAY = {
   /** Um Coins legt die Uhr */
   playLate: (card: string): string => `Zeit um. Gelegt ist ${card}.`,
   turn: 'Andersrum! Jetzt geht es in die andere Richtung.',
+  /** „Alles weg“, `n` mit ihr zusammen */
+  sweep: (n: number): string => `${n} auf einmal!`,
+  sweeps: (n: number) => ({ text: `legt ${cards(n)} auf einmal`, mine: `legst ${cards(n)} auf einmal` }),
   draws: (n: number) =>
     n
       ? { text: `zieht ${cards(n)}`, mine: `ziehst ${cards(n)}` }
@@ -106,7 +109,7 @@ export const BU_SAY = {
     mine: `tauschst die Hand mit ${name ?? 'dir'}`,
   }),
   gives: 'Alle geben ihre Hand weiter!',
-  out: 'Alles weg!',
+  out: 'Hand leer!',
   outs: { text: 'hat keine Karten mehr', mine: 'hast keine Karten mehr' },
   stuck: 'Niemand kann mehr legen oder ziehen, jetzt wird gezählt.',
   brake: (n: number): string => `${n} Züge pro Kopf, das reicht. Jetzt wird gezählt.`,
@@ -118,8 +121,8 @@ export const BU_SHEET = {
     name === null
       ? 'Niemand wurde fertig, gezählt wird trotzdem'
       : me
-        ? 'Alles weg! Du gewinnst die Runde.'
-        : `Alles weg! ${name} gewinnt die Runde.`,
+        ? 'Hand leer! Du gewinnst die Runde.'
+        : `Hand leer! ${name} gewinnt die Runde.`,
   next: (left: number): string => (left === 1 ? 'Noch eine Runde.' : `Noch ${left} Runden.`),
   loser: (name: string, me: boolean): string =>
     me ? `Du bist das ${LOSER_NAME.bunt}!` : `${name} ist das ${LOSER_NAME.bunt}!`,

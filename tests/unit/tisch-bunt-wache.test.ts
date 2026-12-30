@@ -24,7 +24,7 @@ import { buTap } from '../../src/ui/bunt/input';
 import { buReset } from '../../src/ui/bunt/logic';
 import { buSays } from '../../src/ui/bunt/say';
 import { rngF } from './helpers';
-import { act, bu, dran, lage, leg, oben, ok, sicht, tisch } from './bunt-tisch';
+import { act, bu, dran, lage, leg, oben, offen, ok, sicht, tisch } from './bunt-tisch';
 import { knoepfe, plaetze, texte } from './tisch-cabo-hilfe';
 import { RUHIG } from './tisch-pasch-hilfe';
 
@@ -167,7 +167,7 @@ describe('Bunt am nativen Tisch', () => {
           ids.filter((x, i) => ids.indexOf(x) !== i),
         );
       const fremd = st.phase === 'play' ? Object.entries(S.P).flatMap(([id, h]) => (id === ich ? [] : h)) : [];
-      const zu = new Set<Card>([...S.deck, ...fremd, ...S.pile.slice(0, -3)]);
+      const zu = new Set<Card>([...S.deck, ...fremd, ...S.pile.slice(0, -offen(st).length)]);
       for (const id of ids) if (zu.has(id.replace(/^(?:hand|pile|[a-z0-9]+:hand):/, ''))) note('nennt Geheimes', id);
       // Fremde Hände sind während der Runde leer, sonst stünde dort wenigstens `bild` (H40)
       if (st.phase === 'play')
@@ -192,7 +192,7 @@ describe('Bunt am nativen Tisch', () => {
       const n = 2 + (g % 7);
       const bit = (k: number): boolean => ((g >> k) & 1) === 1;
       const R: Partial<BuRules> = {
-        ...{ stack: !bit(0), swap: bit(1), draw: bit(2), rounds: g % 4 ? 1 : 3 },
+        ...{ stack: !bit(0), swap: bit(1), draw: bit(2), rounds: g % 4 ? 1 : 3, wild: g % 5 < 2 },
       };
       const st = tisch(n, R, 700 + g);
       const rng = rngF(g + 50);
@@ -507,6 +507,54 @@ describe('Bunt am nativen Tisch', () => {
     leg(st, '10');
     ok(st, { type: 'budraw' });
     expect(blick(st, 'h').kino).toBeUndefined();
+  });
+
+  it('„Alles weg“: Erst fliegt sie, dann einzeln, was unter sie geht, und alle Karten liegen offen im Stapel', () => {
+    for (const ich of ['h', 'p1']) {
+      const st = lage(['2a 27 2s 2p w', '14 15 16'], { pile: '25' }, { wild: true });
+      blick(st, ich, `weg-${ich}-vorher`);
+      leg(st, '2a');
+      const s = blick(st, ich, `weg-${ich}-nachher`);
+      const unten = ['pile:u27:0', 'pile:u2s:0', 'pile:u2p:0'];
+      expect(s.kino).toEqual({
+        dauerMs: 550,
+        schritte: [
+          { art: 'bewegen', beiMs: 0, dauerMs: 340, teile: ['pile:u2a:0'], bild: ['u2a'], von: 'h:hand', nach: 'pile' },
+          {
+            ...{ art: 'bewegen', beiMs: 70, dauerMs: 480, abstandMs: 70, von: 'h:hand', nach: 'pile' },
+            ...{ teile: unten, bild: ['u27', 'u2s', 'u2p'] },
+          },
+        ],
+      });
+      expect(zone(s, 'pile').teile.map((t) => t.id)).toEqual([...unten, 'pile:u2a:0']);
+      if (ich === 'p1') expect(JSON.stringify(s)).not.toContain('uw');
+      // Mit der nächsten Karte liegen wieder nur die oberen drei da
+      ok(st, { type: 'budraw' });
+      if (bu(st).drew) ok(st, { type: 'bukeep' });
+      leg(st, 'w');
+      expect(zone(blick(st, ich), 'pile').teile).toHaveLength(3);
+    }
+  });
+
+  it('„Alles weg“ mit einer Karte: `kino` nennt genau, was dazukam, nach neuem Mischen fliegt nichts', () => {
+    const st = lage(['2a 27 w 13', '14 15 16'], { pile: '35 25' }, { wild: true });
+    const vor = zone(blick(st), 'pile').anzahl as number;
+    leg(st, '2a');
+    const s = blick(st, 'h', 'weg-eine-nachher');
+    const teile = ((s.kino as J).schritte as J[]).flatMap((x) => x.teile as string[]);
+    expect(teile).toEqual(['pile:u2a:0', 'pile:u27:0']);
+    expect(zone(s, 'pile').anzahl).toBe(vor + teile.length);
+    // Oben liegen trotzdem drei
+    expect(zone(s, 'pile').teile).toHaveLength(3);
+
+    const leer = lage(['2a 27 2s w 13', '36 37'], { pile: '35 25', deck: '' }, { wild: true });
+    blick(leer);
+    leg(leer, '2a');
+    ok(leer, { type: 'budraw' });
+    expect(leer.log.some((e) => e.k === 'bumix')).toBe(true);
+    const n = blick(leer);
+    expect(zone(n, 'pile').teile.map((t) => t.id)).toEqual(['pile:u2a:0']);
+    expect(n.kino).toBeUndefined();
   });
 
   it('Offene Hand nach der Runde: Eine kurze liest sich vor, eine lange nennt ihre Anzahl', () => {

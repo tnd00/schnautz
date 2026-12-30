@@ -41,6 +41,26 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
       return say({ pid: e.start, ...BU_SAY.begins, delay: 700 });
     case 'buplay':
       if (e.rev) say({ text: BU_SAY.turn });
+      if (e.off && !e.last) {
+        const m = BU_SAY.sweeps(e.off + 1);
+        const many = e.off >= SAY.buWeg;
+        say({
+          pid: e.p,
+          ...m,
+          ...(many
+            ? {
+                ...{
+                  title: BU_SAY.sweep(e.off + 1),
+                  sub: whole(c.v, e.p, m),
+                  icon: '🧹',
+                  tone: 'gold' as const,
+                  ms: 1700,
+                },
+                taunt: spruch('buWeg', e.p, { n: e.off + 1 }),
+              }
+            : {}),
+        });
+      }
       // Um Coins legt die Uhr. Die Stufe kennt das nicht, sagen muss es trotzdem jemand
       if (e.auto && e.p === App.me) emit({ level: 'mid' }, { text: BU_SAY.playLate(buWord(e.c)), me: true });
       // Die Ansicht kennt nur den neuesten Stand, bei mehreren Zügen im Schub gilt er für den letzten dieser Person

@@ -14,6 +14,16 @@
       "{n} in one go. {name} had nothing to put on top.",
       "That's {n} cards for {name}. We all pitched in 😇"
     ],
+    "buWegSelf": [
+      "{n} cards in one go. And you act like it's nothing.",
+      "Swept clean. Your hand can breathe again 🧹",
+      "{n} gone. And you'd only just sorted them."
+    ],
+    "buWegOther": [
+      "{name} sweeps {n} cards onto the pile. Who's cleaning that up? 🧹",
+      "{n} cards gone for {name}. And you play them one by one.",
+      "{name} is doing a big clean. You get to watch."
+    ],
     "buRufSelf": [
       "Called it! Now everyone's staring at your card.",
       "One to go. Stay calm, they can smell it 👀",

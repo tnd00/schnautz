@@ -232,27 +232,27 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "buout {"k":"buout","p":"a","four":true} aus Sicht von a (shithead)": [
     "big",
-    "Alles weg! <b>Du</b> hast keine Karten mehr, die letzte war eine Farbwahl +4.",
+    "Hand leer! <b>Du</b> hast keine Karten mehr, die letzte war eine Farbwahl +4.",
   ],
   "buout {"k":"buout","p":"a","four":true} aus Sicht von b (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
   ],
   "buout {"k":"buout","p":"a","four":true} aus Sicht von o (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
   ],
   "buout {"k":"buout","p":"a"} aus Sicht von a (shithead)": [
     "big",
-    "Alles weg! <b>Du</b> hast keine Karten mehr.",
+    "Hand leer! <b>Du</b> hast keine Karten mehr.",
   ],
   "buout {"k":"buout","p":"a"} aus Sicht von b (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr.",
   ],
   "buout {"k":"buout","p":"a"} aus Sicht von o (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr.",
   ],
   "bupass {"k":"bupass","p":"a"} aus Sicht von a (shithead)": [
     "",
@@ -278,6 +278,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> legt Rot 7 (Flamme).",
   ],
+  "buplay {"k":"buplay","p":"a","c":"u1a:0","off":5} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst Rot Alles weg (Flamme) und wirfst 5 Karten gleich mit ab.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u1a:0","off":5} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt Rot Alles weg (Flamme) und wirft 5 Karten gleich mit ab.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u1a:0","off":5} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt Rot Alles weg (Flamme) und wirft 5 Karten gleich mit ab.",
+  ],
   "buplay {"k":"buplay","p":"a","c":"u2r:0","rev":true} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> legst Gelb Richtung (Blitz) und drehst die Richtung.",
@@ -289,6 +301,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "buplay {"k":"buplay","p":"a","c":"u2r:0","rev":true} aus Sicht von o (shithead)": [
     "",
     "<b>Lena</b> legt Gelb Richtung (Blitz) und dreht die Richtung.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u3a:0","off":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst Grün Alles weg (Blatt) und wirfst eine Karte gleich mit ab.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u3a:0","off":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt Grün Alles weg (Blatt) und wirft eine Karte gleich mit ab.",
+  ],
+  "buplay {"k":"buplay","p":"a","c":"u3a:0","off":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt Grün Alles weg (Blatt) und wirft eine Karte gleich mit ab.",
   ],
   "buplay {"k":"buplay","p":"a","c":"u3s:0","auto":true} aus Sicht von a (shithead)": [
     "",

@@ -255,6 +255,23 @@ function build(v: View): Built {
 /** Flug der gelegten 7 oder 0, danach der Hände. tisch zeichnet nach denselben Zahlen */
 const LAY_MS = 340;
 const HANDS_MS = 700;
+/** Wie am Web-Tisch (src/ui/bunt/flights.ts) */
+const OFF_GAP = 70;
+const OFF_ALL = 700;
+
+/** „Alles weg“ fliegt zuerst, danach einzeln, was unter sie geht. Die Karten liegen in dieser Szene offen im Stapel */
+function alleWeg(p: string, pile: readonly Card[], off: number): Kino {
+  const gap = Math.floor(Math.min(OFF_GAP, OFF_ALL / off));
+  const flug = (cards: readonly Card[], beiMs: number): Kino['schritte'][number] => ({
+    ...{ art: 'bewegen', beiMs, dauerMs: LAY_MS + (cards.length - 1) * gap },
+    ...{ teile: cards.map((c) => `pile:${c}`), bild: cards.map((c) => buKind(c).k) },
+    ...{ von: `${p}:hand`, nach: 'pile', ...(cards.length > 1 ? { abstandMs: gap } : {}) },
+  });
+  return {
+    dauerMs: gap + LAY_MS + (off - 1) * gap,
+    schritte: [flug(pile.slice(-1), 0), flug(pile.slice(-off - 1, -1), gap)],
+  };
+}
 
 /**
  * Nach einer 7 oder 0 wandern ganze Hände, bei gleich vielen Karten sähe man es der Szene sonst nicht an. Ein Schritt je
@@ -264,6 +281,10 @@ const HANDS_MS = 700;
 function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
   const S = v.bu;
   if (!S || !prev.bu || prev.games !== v.games || prev.bu.r !== S.r || calm()) return undefined;
+  const weg = fresh.filter((x) => x.k === 'buplay').at(-1);
+  // Neu gemischt liegt nur noch „Alles weg“ da, was unter sie ging, ist schon im Stapel
+  if (weg?.k === 'buplay' && weg.off && weg.c === S.pile.at(-1) && S.pile.length > weg.off && v.phase !== 'over')
+    return alleWeg(weg.p, S.pile, weg.off);
   const i = fresh.findIndex((x) => x.k === 'buswap' || x.k === 'bugive');
   const e = fresh[i];
   if (e?.k !== 'buswap' && e?.k !== 'bugive') return undefined;

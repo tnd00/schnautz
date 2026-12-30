@@ -28,7 +28,7 @@ const CHANGED: Record<GameKind, Partial<Rules>> = {
   schocken: { sc: { ...DEFAULT_RULES.sc, doof: !DEFAULT_RULES.sc.doof } },
   romme: { ro: { ...DEFAULT_RULES.ro, klopfen: true, rounds: 3 } },
   maumau: { mm: { ...DEFAULT_RULES.mm, stack: false, nine: true, rounds: 1 } },
-  bunt: { bu: { rounds: 3, stack: false, swap: true, draw: true } },
+  bunt: { bu: { rounds: 3, stack: false, swap: true, draw: true, wild: false } },
   gier: { gi: { goal: 100, plain: true, reihum: true } },
   glocke: { gl: { hauls: 5 } },
   raus: { ra: { figs: 4, zwang: true, haus: true, tor: true, sechs: true } },

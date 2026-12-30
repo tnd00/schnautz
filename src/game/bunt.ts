@@ -13,16 +13,17 @@
  * auto(): Ersatzzug für Uhr und Offline. Beendet den Zug und legt nie etwas (R14), außer um Coins (`buMust`).
  * pts (Abbruch): weniger Punkte der fertigen Runden, dann weniger Karten. Geht auch auf einer Ansicht.
  */
-import { BU_COLORS, buCards, buKind } from './bunt-karten';
+import { BU_COLORS, buCards, buKind, buRest } from './bunt-karten';
 import type { BuAction, BuColor, BuRules, BuState, BuView } from './bunt-typen';
 import { rnd, shuffle } from './cards';
 import { BU_FORGOT, BU_HAND, buTurns, DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
+import { buCoins } from './evening';
 import { reignOf, setReign } from './games';
 import type { GameLogic } from './lazy-games';
 import { phaseReject, rj, type Reject, type RejectArgs, type RejectCode } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { Action, ActResult, Card, Phase, Rng, State, Table } from './types';
+import type { Action, ActResult, Card, LogEntry, Phase, Rng, State, Table } from './types';
 
 /** So viele Karten der Ablage sind zu sehen */
 const PILE_SHOW = 3;
@@ -36,7 +37,9 @@ const SHOW_HAND = 5;
 const COINS_MUST = true;
 export const buMust = (t: Pick<Table, 'rules'>): boolean => COINS_MUST && !!t.rules.stake;
 
-export const buRules = (t: Pick<Table, 'rules'>): BuRules => t.rules.bu ?? DEFAULT_RULES.bu;
+/** Um Coins gelten feste Regeln, auch wenn ein Gastgeber andere in seinen Stand schreibt (wie raRules) */
+export const buRules = (t: Pick<Table, 'rules'>): BuRules =>
+  t.rules.stake ? buCoins(t.rules.bu) : (t.rules.bu ?? DEFAULT_RULES.bu);
 /** Wie `rj`, aber nur mit den Gründen dieses Spiels */
 const no = (e: Extract<RejectCode, `bu.${string}`>, a?: RejectArgs): Reject => rj(e, a);
 
@@ -59,10 +62,9 @@ export function buFits(S: Lage, R: BuRules, c: Card): Reject | null {
   const top = S.pile.at(-1)!;
   const [a, b] = [buKind(c), buKind(top)];
   if (S.pen) {
-    if (!R.stack) return no('bu.penOff');
-    if (!a.pen) return no('bu.penOnly');
-    // Auf +4 geht +2 nur in der gewünschten Farbe, auf +2 geht jede (R7)
-    return a.pen === 2 && S.wish && a.f !== S.wish ? no('bu.penColor', { f: S.wish }) : null;
+    if (!R.stack && !R.wild) return no('bu.penOff');
+    // Auf +2 geht jede Ziehkarte, auf +4 nur +4 (User, 30.12.2026)
+    return a.pen && a.pen >= b.pen ? null : no(b.pen === 4 ? 'bu.penFour' : 'bu.penOnly');
   }
   if (S.drew && S.drew !== c) return no('bu.drawnOnly');
   if (!a.f) return null;
@@ -73,6 +75,10 @@ export function buFits(S: Lage, R: BuRules, c: Card): Reject | null {
 
 /** Karten, die jetzt gehen */
 export const buPlayable = (S: Lage, R: BuRules, hand: readonly Card[]): Card[] => hand.filter((c) => !buFits(S, R, c));
+
+/** Bliebe nach einer Karte, die jetzt geht, durch „Alles weg“ genau eine übrig? */
+export const buToOne = (S: Lage, R: BuRules, hand: readonly Card[]): boolean =>
+  hand.some((c) => buKind(c).art === 'alles' && buRest(hand, c).length === 1 && !buFits(S, R, c));
 
 /** Die Farbe, von der man am meisten hält, bei Gleichstand die erste. Schwarze Karten zählen nicht (R5) */
 export function buBestColor(hand: readonly Card[]): BuColor {
@@ -108,12 +114,14 @@ export function buChoose(t: Table, S: Lage, pid: string, can: readonly Card[]): 
   const least = size(S.P[buFewest(t, S, pid)]);
   const worth = (c: Card): number => {
     const a = buKind(c);
-    const rest = hand.filter((x) => x !== c);
+    const rest = buRest(hand, c);
     // Eine schwarze Karte wartet, bis es eng wird, sie passt fast immer. Sonst hohe Karten zuerst
     let w = !a.f && least > CLOSE && hand.length > 2 ? -10 : a.pts;
     // Lieber eine Farbe, von der noch mehr da ist
     w += 2 * rest.filter((x) => a.f && buKind(x).f === a.f).length;
-    if (next <= CLOSE && a.art !== 'zahl') w += 25;
+    // „Alles weg“ lohnt sich mit jeder Karte, die mitgeht. Allein hält sie die nächste Person nicht auf
+    if (a.art === 'alles') w += 12 * (hand.length - 1 - rest.length);
+    else if (next <= CLOSE && a.art !== 'zahl') w += 25;
     // Tauschen lohnt sich, wenn danach weniger auf der Hand ist. Die letzte Karte tauscht nie
     if (buRules(t).swap && rest.length && a.art === 'zahl') {
       if (a.pts === 7) w += 8 * (rest.length - least);
@@ -140,8 +148,9 @@ export function buWhyNot(t: Table, pid: string, action: Action): Reject | null {
   if (a.type === 'buruf') {
     if (S.ruf.includes(pid)) return no('bu.done');
     if (now === pid && S.seat) return no('bu.pickSeat');
-    // Vor dem Legen mit zwei Karten, beim Farbwunsch schon mit einer, danach in der Frist
-    const early = now === pid && (hand.length === 2 || (hand.length === 1 && S.pick));
+    // Vor dem Legen mit zwei Karten oder wenn „Alles weg“ genau eine übrig ließe, beim Farbwunsch schon mit einer,
+    // danach in der Frist
+    const early = now === pid && (hand.length === 2 || (hand.length === 1 && S.pick) || buToOne(S, buRules(t), hand));
     if (early || S.late.includes(pid)) return null;
     return no(now === pid || hand.length === 2 ? 'bu.early' : 'bu.late');
   }
@@ -220,9 +229,15 @@ function clear(S: BuState): void {
 }
 
 function deal(st: State, S: BuState, start: string, rng?: Rng): void {
-  const deck = shuffle(buCards(), rng);
+  const wild = buRules(st).wild;
+  const deck = shuffle(buCards(wild), rng);
   const each = st.evening?.show?.next === 'bunt' ? SHOW_HAND : BU_HAND;
-  S.P = Object.fromEntries(Object.keys(S.sum).map((id) => [id, deck.splice(-each)]));
+  // Mit „Wild“ hat jede Person mindestens eine „Alles weg“, die übrigen Karten sind Zufall
+  const sure = wild ? deck.filter((c) => buKind(c).art === 'alles').slice(0, Object.keys(S.sum).length) : [];
+  for (const c of sure) deck.splice(deck.indexOf(c), 1);
+  S.P = Object.fromEntries(
+    Object.keys(S.sum).map((id, i) => [id, [...sure.slice(i, i + 1), ...deck.splice(wild ? 1 - each : -each)]]),
+  );
   S.pile = [buStart(deck)];
   clear(S);
   Object.assign(S, { deck, n: 0, stuck: 0, pen: 0, ruf: [], late: [], start });
@@ -284,6 +299,8 @@ function pay(st: State, S: BuState, pid: string, rng?: Rng): void {
 /** Zug vorbei, `to` ist dran */
 function turn(st: State, S: BuState, to: string): void {
   clear(S);
+  // Ein Ruf für „Alles weg“ verfällt mit dem Zug, auch wenn niemand etwas gelegt hat
+  S.ruf = S.ruf.filter((id) => S.P[id].length <= 2);
   S.t++;
   S.n++;
   st.turn = pIdx(st, to);
@@ -374,8 +391,13 @@ function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng, timeUp = f
   const R = buRules(st);
   const { art, pen, pts } = buKind(c);
   const two = ids(st, S).length === 2;
-  S.P[pid] = S.P[pid].filter((x) => x !== c);
-  S.pile.push(c);
+  const rest = buRest(S.P[pid], c);
+  const off = S.P[pid].filter((x) => x !== c && !rest.includes(x));
+  S.P[pid] = rest;
+  // Was mitgeht, liegt ohne Wirkung unter „Alles weg“
+  S.pile.push(...off, c);
+  // Wer für „Alles weg“ gerufen und dann etwas anderes gelegt hat, muss später noch einmal rufen
+  if (rest.length > 1) calm(S, [pid]);
   S.stuck = 0;
   clear(S);
   delete S.wish;
@@ -390,6 +412,7 @@ function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng, timeUp = f
     k: 'buplay',
     p: pid,
     c,
+    ...(off.length ? { off: off.length } : {}),
     ...(pen ? { pen: S.pen } : {}),
     ...(turns ? { rev: true as const } : {}),
     ...(last ? { last: true as const } : {}),
@@ -520,14 +543,17 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
 }
 
 /** Was Platz `pid` sehen darf, die gezogene Karte nur, wer sie hält. `S` ist schon eine Kopie (viewFor) */
-export function buView(S: BuState, pid: string, phase: Phase): BuView {
+/** `log` sagt, wie viele Karten unter „Alles weg“ mitgingen. Alle haben sie gesehen, der Tisch lässt sie fliegen */
+export function buView(S: BuState, pid: string, phase: Phase, log: readonly LogEntry[] = []): BuView {
   const { deck, pile, P, drew, ...rest } = S;
   const all = phase === 'end' || phase === 'over';
+  const e = log.filter((x) => x.k === 'buplay').at(-1);
+  const off = e?.k === 'buplay' && e.c === pile.at(-1) ? (e.off ?? 0) : 0;
   return {
     ...rest,
     ...(drew ? { drew: P[pid]?.includes(drew) ? drew : (true as const) } : {}),
     deck: deck.length,
-    pile: pile.slice(-PILE_SHOW),
+    pile: pile.slice(-Math.max(PILE_SHOW, off + 1)),
     piles: pile.length,
     P: Object.fromEntries(Object.entries(P).map(([p, h]) => [p, all || p === pid ? h : h.length])),
   };
@@ -540,7 +566,7 @@ export const buLogic: GameLogic = {
   auto,
   waiting: (t) => (t.phase === 'play' && t.bu && t.players[t.turn] ? [t.players[t.turn].id] : []),
   live: (t) => t.players.filter((p) => p.id in (t.bu?.sum ?? {})),
-  view: (st, pid) => (st.bu ? { bu: buView(st.bu, pid, st.phase) } : {}),
+  view: (st, pid) => (st.bu ? { bu: buView(st.bu, pid, st.phase, st.log) } : {}),
   pts: (t, pid) => {
     const S = t.bu;
     if (!S || !(pid in S.sum)) return 0;

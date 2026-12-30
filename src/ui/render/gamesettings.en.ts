@@ -5,6 +5,7 @@
 import { SC_NAME } from '../../content/texts/common';
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
+  BU_WILD_COINS,
   CB_KAMI,
   CB_ROUNDS,
   CB_TWO_DECKS,
@@ -447,11 +448,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         label,
         sub,
         ...(off ? { off } : {}),
-        ...(r.stake
+        ...(r.stake && !(key === 'wild' && BU_WILD_COINS)
           ? { lock: key === 'stack' ? 'With coins at stake, stacking is always on.' : 'Not when playing for coins.' }
-          : {}),
+          : key === 'stack' && R.wild
+            ? { lock: 'With “Wild”, stacking is always on.' }
+            : {}),
       });
       return [
+        t('wild', 'Wild', 'Twice as many cards, plus “Clean sweep”, which takes all your cards of one color with it'),
         t(
           'stack',
           'Stack draw cards',

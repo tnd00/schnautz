@@ -205,8 +205,8 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
         if (next.stake && next.dk.cheat && st.game === 'durak') return rj('dk.cheatStake');
         // Freier Chat von vorher bleibt nicht für Fremde stehen
         if (next.open && !st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
-        // W90: Bereit war man für den alten Einsatz
-        if (next.stake !== st.rules.stake) unready(st);
+        // W90: Bereit war man für den alten Einsatz, bei Zieh Vier auch für die alten Karten
+        if (next.stake !== st.rules.stake || (next.stake && next.bu.wild !== st.rules.bu.wild)) unready(st);
         // Ohne Einsatz steht an keinem Platz ein Konto, um Coins nennt es jeder neu (seatSync) und beweist es (beleg.ts)
         if (!next.stake) st.players.forEach((p) => delete p.acc);
         st.rules = next;

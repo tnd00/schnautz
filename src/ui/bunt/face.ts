@@ -56,6 +56,22 @@ function arrows(r: number, w: number): [arcs: string, tips: string] {
   }
   return [arcs, tips];
 }
+/** Karte mit runden Ecken um `x` 0, `w` breit, `h` hoch, Unterkante bei `y` */
+const rcard = (w: number, h: number, y: number): string => {
+  const r = n(w * 0.2);
+  return `M${n(-w / 2)} ${n(y - r)}V${n(y - h + r)}a${r} ${r} 0 0 1 ${r} ${-r}H${n(w / 2 - r)}a${r} ${r} 0 0 1 ${r} ${r}V${n(y - r)}a${r} ${r} 0 0 1 ${-r} ${r}H${n(r - w / 2)}a${r} ${r} 0 0 1 ${-r} ${-r}Z`;
+};
+/** „Alles weg“: ein Fächer, der nach unten auf den Stapel geht, 100 hoch, auf jeder Farbe weiß. Zeichnung von tisch */
+function fan(edge: number): string {
+  const card = [-34, 34, 0].map((a) => ({ a, d: a ? rcard(38, 72, 0) : rcard(40, 92, 12) }));
+  const put = (i: number, cls: string, w = 0): string => at(0, 34, 1, path(card[i].d, cls, w), card[i].a);
+  const gap = Math.max(5, edge * 0.7);
+  return (
+    [0, 1, 2].map((i) => put(i, 'ink', edge)).join('') +
+    [0, 1, 2].map((i) => (i ? put(i, 'ink', gap) : '') + put(i, 'eye')).join('') +
+    path('M0-24V20M-11 9L0 21L11 9', 'ink', 10)
+  );
+}
 /** Wert um den Ursprung. `h` ist die Höhe der Ziffer, `edge` die Kontur in Tinte dahinter. Auf Gelb und blass steht er
  * ganz in Tinte, das regelt bunt.css über `o` (Kontur), `w` (Fläche) und `l` (Strich) */
 function valueSVG(k: string, big: boolean): string {
@@ -69,6 +85,10 @@ function valueSVG(k: string, big: boolean): string {
     const [r, w] = big ? [24.5, 11] : [7.2, 3.4];
     const [arcs, tips] = arrows(r, w);
     return path(arcs, 'o', w + edge) + path(tips, 'o', edge) + path(arcs, 'l', w) + path(tips, 'w');
+  }
+  if (k === 'a') {
+    const s = big ? 0.62 : 0.2;
+    return at(big ? 0 : 0.5, 0, s, fan(edge / s));
   }
   // In der Ecke höchstens 18 hoch und 22 breit
   const s = big ? 1 : k === '+2' ? 22 / 65 : k === '+4' ? 22 / 60 : 18 / 64;
@@ -140,7 +160,7 @@ function bodyHTML(f: BuColor | undefined, k: string): string {
     );
   }
   const v = k[2] === 'p' ? '+2' : k[2];
-  const [x, y] = v === 's' || v === 'r' ? [53, 83] : v === '+2' ? [52, 84] : [57, 82];
+  const [x, y] = v === 's' || v === 'r' ? [53, 83] : v === '+2' ? [52, 84] : v === 'a' ? [54, 84] : [57, 82];
   const back =
     v === '+2'
       ? at(63, 56, 0.98, path(SIGN[f], 't2')) + at(43, 82, 0.98, path(SIGN[f], 't'))
@@ -151,7 +171,7 @@ function bodyHTML(f: BuColor | undefined, k: string): string {
     `<g class="bkz">${at(0, 0, 0.19, path(SIGN[f], 'o', 4 / 0.19) + path(SIGN[f], 'w') + leaf(f, 7))}</g></g>`
   );
 }
-/** Jede der 54 Vorderseiten wird einmal gebaut, eine Hand mit 40 Karten zeichnet sie oft */
+/** Jede der 58 Vorderseiten wird einmal gebaut, eine Hand mit 40 Karten zeichnet sie oft */
 const cache = new Map<string, string>();
 
 export function buFace(c: Card): OwnFace | null {

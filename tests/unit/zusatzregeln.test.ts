@@ -56,7 +56,7 @@ const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   schocken: ['sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'sc.halves=1', 'sc.halves=2'],
   romme: ['ro.first40', 'ro.klopfen', 'ro.late', 'ro.around', 'ro.pure', 'ro.rounds=3', 'ro.rounds=5'],
   maumau: ['mm.jack', 'mm.ace', 'mm.nine', 'mm.eight', 'mm.noplay', 'mm.noend', 'mm.rounds=1', 'mm.rounds=5'],
-  bunt: ['bu.swap', 'bu.draw', 'bu.rounds=3'],
+  bunt: ['bu.wild', 'bu.swap', 'bu.draw', 'bu.rounds=3'],
   gier: ['gi.plain', 'gi.goal=100', 'gi.goal=300'],
   glocke: ['gl.hauls=5', 'gl.hauls=15'],
   raus: ['ra.zwang', 'ra.haus', 'ra.tor', 'ra.sechs', 'ra.figs=2', 'ra.figs=4'],

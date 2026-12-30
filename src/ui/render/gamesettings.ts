@@ -7,6 +7,7 @@
 import { SC_NAME } from '../../content/texts/common';
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
+  BU_WILD_COINS,
   CB_KAMI,
   CB_ROUNDS,
   CB_TWO_DECKS,
@@ -468,11 +469,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         label,
         sub,
         ...(off ? { off } : {}),
-        ...(r.stake
+        ...(r.stake && !(key === 'wild' && BU_WILD_COINS)
           ? { lock: key === 'stack' ? 'Um Coins wird immer gestapelt.' : 'Um Coins gibt es das nicht.' }
-          : {}),
+          : key === 'stack' && R.wild
+            ? { lock: 'Mit „Wild“ wird immer gestapelt.' }
+            : {}),
       });
       return [
+        t('wild', 'Wild', 'Doppelt so viele Karten, dazu „Alles weg“, die alle deine Karten einer Farbe mitnimmt'),
         t(
           'stack',
           'Ziehkarten stapeln',
