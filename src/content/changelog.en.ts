@@ -9,13 +9,13 @@ export type { Release };
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.44.0',
-    date: '2026-12-29',
+    date: '2026-12-30',
     title: 'Show your colors',
     groups: [
       {
         h: 'New game',
         items: [
-          'Colors is here, with 108 cards in four colors. Play a card with the same color, the same number or the same symbol. The first to get rid of them all wins.',
+          'Draw Four is here, with 108 cards in four colors. Play a card with the same color, the same number or the same symbol. The first to get rid of them all wins.',
           'Someone drops a draw card right in front of you? Put one of your own on top and the next person draws the whole lot.',
           'You have to call out when you play your second-to-last card. Sleep through it and you draw two cards as a penalty.',
           'Whoever holds the most points at the end is the Straggler. Among friends there are extra rules, like swapping hands on every seven.',
