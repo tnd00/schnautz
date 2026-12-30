@@ -15,6 +15,13 @@ export const CHANGELOG: readonly Release[] = [
     title: 'Die KI springt ein',
     groups: [
       {
+        h: 'Zieh Vier',
+        items: [
+          'Neuer Schalter „Wild“ unter Freunden: doppelt so viele Karten und dazu „Alles weg“. Sie nimmt alle deine Karten einer Farbe mit auf die Ablage.',
+          'Gegen eine +4 hilft jetzt nur noch eine +4. Eine +2 in der gewünschten Farbe reicht nicht mehr.',
+        ],
+      },
+      {
         h: 'Am Tisch',
         items: [
           'Ist jemand offline und die Zugzeit läuft, steht in der App jetzt, dass gleich die KI spielt. Bisher hieß es immer, dass das Spiel wartet. Das stimmt nur ohne Zugzeit.',

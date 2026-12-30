@@ -13,6 +13,13 @@ export const CHANGELOG: readonly Release[] = [
     title: 'The AI steps in',
     groups: [
       {
+        h: 'Draw Four',
+        items: [
+          'A new switch among friends called “Wild”: twice as many cards, plus “Clean sweep”. It takes all your cards of one color to the discard pile.',
+          'Only another +4 now goes on a +4. A +2 in the color that was picked is no longer enough.',
+        ],
+      },
+      {
         h: 'At the table',
         items: [
           'When someone is offline and turns are timed, the app now says that the AI is about to play. It used to say the game is waiting, which was only true without a turn timer.',
