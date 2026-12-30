@@ -205,6 +205,11 @@ describe('Szene Pasch je Lage', () => {
     expect(wuerfel(g)[0].ziehen!.ziele.map((z) => z.id)).toEqual(['table']);
     command({ t: 'knopf', id: 'paroll' });
     expect(net.doAct).toHaveBeenLastCalledWith({ type: 'paroll', keep: [0, 1], fl: { a: 0, v: 50 } });
+    // Der zweite Tipp eines Doppeltipps fällt still weg, auch wenn die Antwort schon da ist
+    const n = net.doAct.mock.calls.length;
+    App.busy = false;
+    command({ t: 'knopf', id: 'paroll' });
+    expect(net.doAct).toHaveBeenCalledTimes(n);
     sit(st, 'h');
     pruefe('gehalten', st);
     // Hier vergeht zwischen zwei Würfen keine Zeit, die Sperre gegen Doppeltipps hielte sie auf
