@@ -22,6 +22,7 @@ import { newRateBook } from '../../src/net/rate';
 import { App } from '../../src/ui/app';
 import { GL, glLook, glReset, nearFive } from '../../src/ui/glocke/logic';
 import { glSays } from '../../src/ui/glocke/say';
+import { openHTML } from '../../src/ui/glocke/table';
 import './helpers';
 
 const host = vi.hoisted(() => ({
@@ -191,6 +192,43 @@ describe('Szene', () => {
     expect(s.klingel).toMatchObject({ offen: false });
     expect(s.klingel.grund).toBeTruthy();
     expect(s.plaetze[0].zonen).toEqual([]);
+  });
+});
+
+describe('Zweite Partie am selben Tisch (Fehlerbericht vom 29.12.2026)', () => {
+  /** In der ersten Partie dreht p1 bei Bild 2 und 3 um. Danach zählt die zweite wieder ab 1, der Verlauf bleibt stehen */
+  function zweite(): void {
+    tisch(2);
+    leg({ h: [], p1: ['b31'] }, 'p1');
+    leg({ h: [], p1: ['b31', 'c41'] }, 'p1');
+    st.phase = 'lobby';
+    zeig();
+    expect(act(st, 'h', { type: 'start' }, () => 0)).toBeNull();
+    zeig();
+    expect(gl().t).toBe(1);
+    expect(st.log.filter((e) => e.k === 'glcard')).toHaveLength(2);
+  }
+
+  it('es dreht sich die Karte dieser Partie um, nicht die gleich nummerierte der vorigen', () => {
+    zweite();
+    leg({ h: ['a21'], p1: [] }, 'h');
+    expect(gl().t).toBe(2);
+    expect(GL.neu).toEqual({ p: 'h', c: 'a21' });
+    expect(openHTML(App.view!, 'h')).toContain('class="glc zu"');
+    expect(bild().klingel).toMatchObject({ neu: 'gl:a21' });
+  });
+
+  it('nach einem Urteil liegt nichts offen: Der Tisch zeichnet, nichts dreht sich um, der leere Tisch gilt sofort', () => {
+    zweite();
+    leg({ h: ['a21'], p1: ['a31'] }, 'h');
+    vi.advanceTimersByTime(GL_FLIP_MS + 700);
+    act(st, 'h', { type: 'gljudge', v: { win: 'h', ms: 684 } }, undefined, true);
+    zeig();
+    expect(gl().t).toBe(3);
+    expect(openHTML(App.view!, 'p1')).not.toContain('data-say');
+    expect(GL.neu).toBeNull();
+    expect(gl().at).toBe(Date.now());
+    expect(bild().klingel).not.toHaveProperty('neu');
   });
 });
 

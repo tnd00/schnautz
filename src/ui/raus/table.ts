@@ -25,7 +25,21 @@ import type { NewTable } from '../table/spec';
 import { ENG_AB } from './brett';
 import { raLegen } from './legen';
 import { wurf, zug } from './input';
-import { figId, gedreht, gezeigt, laeuft, ortOf, RF, ringOf, steht, waehlt, wegOf, zeichenOf, zuege } from './logic';
+import {
+  figId,
+  gedreht,
+  gezeigt,
+  laeuft,
+  ortOf,
+  RF,
+  ringOf,
+  steht,
+  stubenhocker,
+  waehlt,
+  wegOf,
+  zeichenOf,
+  zuege,
+} from './logic';
 import type { CenterModel, MeModel, MeOut, SeatModel, TagModel } from '../table/types';
 
 export const plays = (v: View, id: string): boolean => !!raOf(v)?.P[id];
@@ -53,7 +67,7 @@ const wuerfelt = (v: View): string | undefined => {
 function tag(v: View, p: Player): TagModel | null {
   if (!plays(v, p.id) || late(v)) return null;
   if (v.phase === 'over') {
-    if (v.log.some((e) => e.k === 'raend' && e.last === p.id))
+    if (stubenhocker(v) === p.id)
       return { text: RA_UI.loserTag, title: RA_UI.loser, sign: '🛋️', kind: 'loser', cls: 'outt' };
     return p.place ? { text: TABLE.tag.place(p.place), kind: 'plain' } : null;
   }

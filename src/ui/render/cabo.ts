@@ -831,7 +831,7 @@ function overlayTaunt(v: View, r: CaboResult): { text: string; good: boolean } {
     if (!r.winner) return { text: '', good: false };
     if (r.winner === App.me) return { text: taunt('cbKingSelf', null, seed), good: true };
     // Hat der König seine Krone verteidigt, klingt der Spruch anders
-    const again = v.log.some((e) => e.k === 'cbend' && e.p === r.winner && e.again);
+    const again = v.log.filter((e) => e.k === 'cbend').pop()?.again;
     return { text: taunt(again ? 'cbKingStays' : 'cbKingOther', { name: nm(r.winner) }, seed), good: false };
   }
   if (r.kami === App.me) return { text: taunt('cbKamiSelf', null, seed), good: true };

@@ -12,7 +12,7 @@
  */
 import { botGlHit } from '../bots/glocke';
 import { act } from '../game/actions';
-import { GL_GATE, glCheck, glIn } from '../game/glocke';
+import { GL_GATE, glCheck, glIn, glNew } from '../game/glocke';
 import type { GlClaim, GlState } from '../game/glocke-typen';
 import {
   GL_FLIP_MS,
@@ -89,7 +89,7 @@ function sync(st: State): void {
   }
   if (!g || g.t === S.t) return;
   const now = Date.now();
-  const flip = st.log.some((e) => e.k === 'glcard' && e.t === g.t);
+  const flip = glNew(st);
   // Umgedreht ist die Karte erst, wenn alle sie zugleich sehen. Alles andere (Haufen weg) gilt sofort
   const at = (g.at = now + (S.t && flip ? GL_FLIP_MS : 0));
   if (g.ab > S.t) {

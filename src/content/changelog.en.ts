@@ -29,7 +29,11 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'Fixed',
-        items: ['Going back to your table, canceling and trying again right away now works without a detour.'],
+        items: [
+          'Going back to your table, canceling and trying again right away now works without a detour.',
+          'In Ding Dong Ditch, every card now flips before you can see it in later games at the same table too. Some used to show too early.',
+          'In Ludo, only the last place of the second game ends up on the sofa now, not the one from the first game too.',
+        ],
       },
     ],
   },

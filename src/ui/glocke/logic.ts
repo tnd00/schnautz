@@ -2,7 +2,7 @@
  * Klingelstreich am Gerät: was gerade zu sehen ist. Eine umgedrehte Karte liegt bis `at` mit dem Rücken nach oben auf
  * dem Stapel, bei allen gleich lang. Bis dahin darf nichts sie nennen, auch kein Vorlesesatz. Ohne DOM.
  */
-import { GL_FIVE, glCards, glCheck, glIn, glLast, glRules, glSum } from '../../game/glocke';
+import { GL_FIVE, glCards, glCheck, glIn, glLast, glNew, glRules, glSum } from '../../game/glocke';
 import type { GlClaim, GlLog, GlState } from '../../game/glocke-typen';
 import { GL_FLIP_MS, GL_GRACE_MS } from '../../game/glocke-zeit';
 import type { Reject } from '../../game/reject';
@@ -52,7 +52,7 @@ export function glLook(v: View): boolean {
   if (!S || (key === GL.key && S.t === GL.bild)) return false;
   const first = !GL.key;
   const now = Date.now();
-  const e = logs(v).find((x) => x.k === 'glcard' && x.t === S.t) as Extract<GlLog, { k: 'glcard' }> | undefined;
+  const e = glNew(v);
   // Die Uhr des Gastgebers ist ungeprüft und kann falsch gehen: nie länger als das Umdrehen selbst
   GL.at = Math.min(now + GL_FLIP_MS, S.at === undefined || first ? 0 : glLocal(S.at));
   if (!e) GL.at = 0;

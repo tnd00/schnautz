@@ -31,7 +31,7 @@ import type { GameLogic } from './lazy-games';
 import { phaseReject, rj } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { ActResult, Action, Rng, State, Table } from './types';
+import type { ActResult, Action, LogEntry, Rng, State, Table } from './types';
 
 export const GL_FIVE = 5;
 /** Vier Motive, welche das sind, entscheidet die Oberfläche */
@@ -67,6 +67,15 @@ export function glSum(S: Pick<GlState, 'P'>): Record<string, number> {
 
 export const glFive = (S: Pick<GlState, 'P'>): boolean => Object.values(glSum(S)).includes(GL_FIVE);
 export const glIn = (S: GlState): string[] => S.ids.filter((id) => !S.P[id].out);
+
+/**
+ * Die Karte, die mit dem gezeigten Bild umgedreht wurde. Nur aus dieser Partie: `t` zählt je Partie neu ab 1, im
+ * Verlauf stehen aber auch die Karten der vorigen
+ */
+export function glNew(v: Pick<State, 'gl' | 'log'>): Extract<LogEntry, { k: 'glcard' }> | undefined {
+  const e = [...v.log].reverse().find((x) => x.k === 'glcard' || x.k === 'game');
+  return e?.k === 'glcard' && e.t === v.gl?.t ? e : undefined;
+}
 
 /** Der nächste Haufen ist der letzte */
 export const glLast = (S: GlState, R: GlRules): boolean =>
