@@ -13,7 +13,7 @@
  * auto(): Ersatzzug für Uhr und Offline. Beendet den Zug und legt nie etwas (R14), außer um Coins (`buMust`).
  * pts (Abbruch): weniger Punkte der fertigen Runden, dann weniger Karten. Geht auch auf einer Ansicht.
  */
-import { BU_COLORS, buCards, buKind } from './bunt-karten';
+import { BU_COLORS, buCards, buKind, buRest } from './bunt-karten';
 import type { BuAction, BuColor, BuRules, BuState, BuView } from './bunt-typen';
 import { rnd, shuffle } from './cards';
 import { BU_FORGOT, BU_HAND, buTurns, DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
@@ -59,10 +59,10 @@ export function buFits(S: Lage, R: BuRules, c: Card): Reject | null {
   const top = S.pile.at(-1)!;
   const [a, b] = [buKind(c), buKind(top)];
   if (S.pen) {
-    if (!R.stack) return no('bu.penOff');
+    if (!R.stack && !R.wild) return no('bu.penOff');
     if (!a.pen) return no('bu.penOnly');
-    // Auf +4 geht +2 nur in der gewünschten Farbe, auf +2 geht jede (R7)
-    return a.pen === 2 && S.wish && a.f !== S.wish ? no('bu.penColor', { f: S.wish }) : null;
+    // Auf +2 geht jede Ziehkarte, auf +4 nur +4 (User, 30.12.2026)
+    return a.pen < b.pen ? no('bu.penFour') : null;
   }
   if (S.drew && S.drew !== c) return no('bu.drawnOnly');
   if (!a.f) return null;
@@ -73,6 +73,10 @@ export function buFits(S: Lage, R: BuRules, c: Card): Reject | null {
 
 /** Karten, die jetzt gehen */
 export const buPlayable = (S: Lage, R: BuRules, hand: readonly Card[]): Card[] => hand.filter((c) => !buFits(S, R, c));
+
+/** Bliebe nach einer Karte, die jetzt geht, durch „Alles weg“ genau eine übrig? */
+const buToOne = (S: Lage, R: BuRules, hand: readonly Card[]): boolean =>
+  hand.some((c) => buKind(c).art === 'alles' && buRest(hand, c).length === 1 && !buFits(S, R, c));
 
 /** Die Farbe, von der man am meisten hält, bei Gleichstand die erste. Schwarze Karten zählen nicht (R5) */
 export function buBestColor(hand: readonly Card[]): BuColor {
@@ -108,12 +112,14 @@ export function buChoose(t: Table, S: Lage, pid: string, can: readonly Card[]): 
   const least = size(S.P[buFewest(t, S, pid)]);
   const worth = (c: Card): number => {
     const a = buKind(c);
-    const rest = hand.filter((x) => x !== c);
+    const rest = buRest(hand, c);
     // Eine schwarze Karte wartet, bis es eng wird, sie passt fast immer. Sonst hohe Karten zuerst
     let w = !a.f && least > CLOSE && hand.length > 2 ? -10 : a.pts;
     // Lieber eine Farbe, von der noch mehr da ist
     w += 2 * rest.filter((x) => a.f && buKind(x).f === a.f).length;
-    if (next <= CLOSE && a.art !== 'zahl') w += 25;
+    // „Alles weg“ lohnt sich mit jeder Karte, die mitgeht. Allein hält sie die nächste Person nicht auf
+    if (a.art === 'alles') w += 12 * (hand.length - 1 - rest.length);
+    else if (next <= CLOSE && a.art !== 'zahl') w += 25;
     // Tauschen lohnt sich, wenn danach weniger auf der Hand ist. Die letzte Karte tauscht nie
     if (buRules(t).swap && rest.length && a.art === 'zahl') {
       if (a.pts === 7) w += 8 * (rest.length - least);
@@ -140,8 +146,9 @@ export function buWhyNot(t: Table, pid: string, action: Action): Reject | null {
   if (a.type === 'buruf') {
     if (S.ruf.includes(pid)) return no('bu.done');
     if (now === pid && S.seat) return no('bu.pickSeat');
-    // Vor dem Legen mit zwei Karten, beim Farbwunsch schon mit einer, danach in der Frist
-    const early = now === pid && (hand.length === 2 || (hand.length === 1 && S.pick));
+    // Vor dem Legen mit zwei Karten oder wenn „Alles weg“ genau eine übrig ließe, beim Farbwunsch schon mit einer,
+    // danach in der Frist
+    const early = now === pid && (hand.length === 2 || (hand.length === 1 && S.pick) || buToOne(S, buRules(t), hand));
     if (early || S.late.includes(pid)) return null;
     return no(now === pid || hand.length === 2 ? 'bu.early' : 'bu.late');
   }
@@ -220,9 +227,15 @@ function clear(S: BuState): void {
 }
 
 function deal(st: State, S: BuState, start: string, rng?: Rng): void {
-  const deck = shuffle(buCards(), rng);
+  const wild = buRules(st).wild;
+  const deck = shuffle(buCards(wild), rng);
   const each = st.evening?.show?.next === 'bunt' ? SHOW_HAND : BU_HAND;
-  S.P = Object.fromEntries(Object.keys(S.sum).map((id) => [id, deck.splice(-each)]));
+  // Mit „Wild“ hat jede Person mindestens eine „Alles weg“, die übrigen Karten sind Zufall
+  const sure = wild ? deck.filter((c) => buKind(c).art === 'alles').slice(0, Object.keys(S.sum).length) : [];
+  for (const c of sure) deck.splice(deck.indexOf(c), 1);
+  S.P = Object.fromEntries(
+    Object.keys(S.sum).map((id, i) => [id, [...sure.slice(i, i + 1), ...deck.splice(wild ? 1 - each : -each)]]),
+  );
   S.pile = [buStart(deck)];
   clear(S);
   Object.assign(S, { deck, n: 0, stuck: 0, pen: 0, ruf: [], late: [], start });
@@ -284,6 +297,8 @@ function pay(st: State, S: BuState, pid: string, rng?: Rng): void {
 /** Zug vorbei, `to` ist dran */
 function turn(st: State, S: BuState, to: string): void {
   clear(S);
+  // Ein Ruf für „Alles weg“ verfällt mit dem Zug, auch wenn niemand etwas gelegt hat
+  S.ruf = S.ruf.filter((id) => S.P[id].length <= 2);
   S.t++;
   S.n++;
   st.turn = pIdx(st, to);
@@ -374,8 +389,13 @@ function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng, timeUp = f
   const R = buRules(st);
   const { art, pen, pts } = buKind(c);
   const two = ids(st, S).length === 2;
-  S.P[pid] = S.P[pid].filter((x) => x !== c);
-  S.pile.push(c);
+  const rest = buRest(S.P[pid], c);
+  const off = S.P[pid].filter((x) => x !== c && !rest.includes(x));
+  S.P[pid] = rest;
+  // Was mitgeht, liegt ohne Wirkung unter „Alles weg“
+  S.pile.push(...off, c);
+  // Wer für „Alles weg“ gerufen und dann etwas anderes gelegt hat, muss später noch einmal rufen
+  if (rest.length > 1) calm(S, [pid]);
   S.stuck = 0;
   clear(S);
   delete S.wish;
@@ -390,6 +410,7 @@ function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng, timeUp = f
     k: 'buplay',
     p: pid,
     c,
+    ...(off.length ? { off: off.length } : {}),
     ...(pen ? { pen: S.pen } : {}),
     ...(turns ? { rev: true as const } : {}),
     ...(last ? { last: true as const } : {}),

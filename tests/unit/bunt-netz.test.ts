@@ -100,7 +100,7 @@ describe('Uhr', () => {
 });
 
 it('Jede Ansicht und jeder Stand einer ganzen Partie kommt unverändert durch die Prüfung', () => {
-  const alle = { rounds: 3, stack: true, swap: true, draw: true };
+  const alle = { rounds: 3, stack: true, swap: true, draw: true, wild: true };
   const gesehen = new Set<string>();
   for (const [seed, n, regeln] of [
     [3, 2, {}],

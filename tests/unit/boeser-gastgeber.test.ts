@@ -192,12 +192,12 @@ it('Kartenzahlen, Listen und Countdown haben eine Grenze', () => {
   sz.hands.b = 1e9;
   sz.next = 1e12;
   expect(receive(sz)).toBe(true);
-  expect(sz.hands.b).toBeLessThanOrEqual(200);
+  expect(sz.hands.b).toBeLessThanOrEqual(240);
   expect(sz.next).toBeLessThanOrEqual(600_000);
   const sh = wire(start(table('shithead')));
   Object.assign(sh.sh!.P.b, { down: 1e9, hand: -3 });
   expect(receive(sh)).toBe(true);
-  expect(sh.sh!.P.b.down).toBeLessThanOrEqual(200);
+  expect(sh.sh!.P.b.down).toBeLessThanOrEqual(240);
   expect(sh.sh!.P.b.hand).toBe(0);
   // Echte Countdowns bleiben, wie sie sind
   sz.next = AUTO_NEXT_MS;

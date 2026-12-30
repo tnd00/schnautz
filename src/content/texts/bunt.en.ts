@@ -97,10 +97,7 @@ export const BU_REJECT: Readonly<Record<BuReject, Tpl>> = {
   },
   'bu.wish': (f: Fill) => (f.num('f') ? `The color is ${color(f.num('f'))}.` : 'A different color was picked.'),
   'bu.penOnly': 'Only a draw card helps now. Or draw.',
-  'bu.penColor': (f: Fill) =>
-    f.num('f')
-      ? `On the +4 a +2 only fits in ${color(f.num('f'))}.`
-      : 'On the +4 a +2 only fits in the color that was picked.',
+  'bu.penFour': 'Only another +4 goes on a +4. Or draw.',
   'bu.penOff': 'No passing it on at this table. Draw your cards.',
   'bu.drawnOnly': 'Right now you can only play the card you just drew.',
   'bu.drawn': 'You already drew.',

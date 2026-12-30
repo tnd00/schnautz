@@ -263,7 +263,7 @@ const SHOW_AT: readonly unknown[] = ['start', 'wahl', 'rad', 'spiel', 'halt', 'f
 export function asBuRules(x: unknown): BuRules {
   const o = (x ?? {}) as { [K in keyof BuRules]?: unknown };
   const r = { ...DEFAULT_RULES.bu };
-  for (const k of ['stack', 'swap', 'draw'] as const) if (typeof o[k] === 'boolean') r[k] = o[k];
+  for (const k of ['stack', 'swap', 'draw', 'wild'] as const) if (typeof o[k] === 'boolean') r[k] = o[k];
   if (BU_ROUNDS.includes(o.rounds as number)) r.rounds = o.rounds as number;
   return r;
 }

@@ -321,7 +321,7 @@ const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'dr
 const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
 const RO_BOOL_RULES = ['first40', 'klopfen', 'late', 'around', 'pure'] as const;
 const GI_BOOL_RULES = ['plain', 'reihum'] as const;
-const BU_BOOL_RULES = ['stack', 'swap', 'draw'] as const;
+const BU_BOOL_RULES = ['stack', 'swap', 'draw', 'wild'] as const;
 const RA_BOOL_RULES = ['zwang', 'haus', 'tor', 'sechs'] as const;
 const MM_BOOL_RULES = ['stack', 'jack', 'ace', 'nine', 'eight', 'noplay', 'noend'] as const;
 
@@ -448,7 +448,9 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   if (o.open) o.ra.haus = o.ra.tor = o.ra.sechs = false;
   if (o.stake && o.ra.figs === 2) o.ra.figs = DEFAULT_RULES.ra.figs;
   // Bunt: Um Coins immer eine Runde und immer mit Stapeln, ohne Tausch und ohne „Ziehen, bis es passt“ (a0, 29.12.2026)
-  if (o.stake) o.bu = { rounds: 1, stack: true, swap: false, draw: false };
+  if (o.stake) o.bu = { rounds: 1, stack: true, swap: false, draw: false, wild: false };
+  // Wild spielt immer mit Stapeln
+  if (o.bu.wild) o.bu.stack = true;
   // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)
   if (o.stake && o.mm.rounds === 5) o.mm.rounds = DEFAULT_RULES.mm.rounds;
   return o;

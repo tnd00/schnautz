@@ -37,7 +37,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "bu.noMatch": "Die passt nicht. Gefragt ist Rot (Flamme) oder 7.",
   "bu.noSwap": "Getauscht wird nur nach einer 7.",
   "bu.noWish": "Eine Farbe wünschst du dir nur mit einer Farbwahl.",
-  "bu.penColor": "Auf die +4 passt eine +2 nur in Gelb (Blitz).",
+  "bu.penFour": "Auf die +4 passt nur noch eine +4. Oder ziehen.",
   "bu.penOff": "Weitergeben ist an diesem Tisch aus. Zieh deine Karten.",
   "bu.penOnly": "Jetzt hilft nur eine Ziehkarte. Oder ziehen.",
   "bu.pickColor": "Wünsch dir zuerst eine Farbe.",

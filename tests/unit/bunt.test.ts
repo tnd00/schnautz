@@ -165,14 +165,14 @@ describe('Ziehkarten stapeln und letzte Karte', () => {
     expect(dran(st)).toBe('h');
   });
 
-  it('H2: Auf +4 geht +2 nur in der gewünschten Farbe, danach jede', () => {
-    const st = lage(['26 27', '4p 3p 29', '1p 28'], { pile: 'w4', wish: 3, pen: 4, am: 'p1' });
-    expect(act(st, 'p1', { type: 'buplay', card: karte('4p') })).toEqual({ e: 'bu.penColor', a: { f: 3 } });
-    leg(st, '3p');
-    expect(bu(st).pen).toBe(6);
-    expect(bu(st).wish).toBeUndefined();
-    leg(st, '1p');
+  it('H2: Auf +4 geht nur +4, auch keine +2 in der gewünschten Farbe', () => {
+    const st = lage(['26 27', '4p 3p w4b 29', '1p 28'], { pile: 'w4', wish: 3, pen: 4, am: 'p1' });
+    for (const c of ['4p', '3p'])
+      expect(act(st, 'p1', { type: 'buplay', card: karte(c) })).toEqual({ e: 'bu.penFour' });
+    leg(st, 'w4b');
+    ok(st, { type: 'buwish', f: 1 });
     expect(bu(st).pen).toBe(8);
+    expect(legNein(st, '1p')).toBe('bu.penFour');
   });
 
   it('H3: Bei Pflicht gehen weder Farbwahl noch Zahl, nur eine Ziehkarte', () => {
@@ -309,7 +309,7 @@ describe('Ruf und Frist', () => {
   });
 
   it('H13: Mit einer +4 erst die Strafe, dann Wunsch und Pflicht wie sonst', () => {
-    const st = lage(['1s w4', '2p 29'], { pile: '19' });
+    const st = lage(['1s w4', '2p w4b 29'], { pile: '19' });
     leg(st, '1s');
     leg(st, 'w4');
     expect(arten(st).slice(-2)).toEqual(['buplay', 'buforgot']);
@@ -317,8 +317,8 @@ describe('Ruf und Frist', () => {
     expect(bu(st).pick).toBe(true);
     ok(st, wunsch(2));
     expect(bu(st)).toMatchObject({ pen: 4, late: [] });
-    leg(st, '2p');
-    expect(bu(st).pen).toBe(6);
+    leg(st, 'w4b');
+    expect(bu(st).pen).toBe(8);
   });
 
   it('H14: Wächst die Hand, verfällt die Frist ohne Strafe', () => {

@@ -40,16 +40,16 @@ function tisch(): State {
 }
 
 describe('Karten', () => {
-  it('sind 108 verschiedene und die Prüfregel kennt genau diese', () => {
+  it('sind 108 verschiedene, und die Prüfregel kennt genau die 232 von „Wild“', () => {
     const c = buCards();
     expect(new Set(c).size).toBe(108);
     expect(c.every(isBuCard)).toBe(true);
     // Alles, was so ähnlich aussieht, gibt es nicht
-    const chars = [...'0123456789srpwu:'];
+    const chars = [...'0123456789srpawu:'];
     const alle = chars.flatMap((f) =>
-      chars.flatMap((z) => [0, 1, 2, 3, 4, 5].flatMap((i) => [`u${f}${z}:${i}`, `u${f}:${i}`])),
+      chars.flatMap((z) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((i) => [`u${f}${z}:${i}`, `u${f}:${i}`])),
     );
-    expect([...new Set(alle)].filter((x) => BU_CARD.test(x)).sort()).toEqual(c.sort());
+    expect([...new Set(alle)].filter((x) => BU_CARD.test(x)).sort()).toEqual(buCards(true).sort());
     expect(c.some((x) => CARD_RE.test(x))).toBe(false);
   });
 
@@ -66,16 +66,16 @@ describe('Karten', () => {
 });
 
 describe('Einstellungen', () => {
-  const alles = { rounds: 3, stack: false, swap: true, draw: true };
+  const alles = { rounds: 3, stack: true, swap: true, draw: true, wild: true };
 
   it('gehen durch, Unbekanntes und Krummes nicht, die Vorgabe bleibt heil', () => {
     expect(sanitizeRules({ bu: alles }, undefined, 'bunt').bu).toEqual(alles);
     expect(sanitizeRules({ bu: { rounds: 2, boese: 1 } }, undefined, 'bunt').bu).toEqual(DEFAULT_RULES.bu);
-    expect(DEFAULT_RULES.bu).toEqual({ rounds: 1, stack: true, swap: false, draw: false });
+    expect(DEFAULT_RULES.bu).toEqual({ rounds: 1, stack: true, swap: false, draw: false, wild: false });
   });
 
   it('um Coins gibt es eine Runde mit Stapeln und weder Tausch noch „Ziehen, bis es passt“, auch wenn der Einsatz später kommt', () => {
-    const um = { rounds: 1, stack: true, swap: false, draw: false };
+    const um = { rounds: 1, stack: true, swap: false, draw: false, wild: false };
     expect(sanitizeRules({ open: true, stake: 100, bu: alles }, undefined, 'bunt').bu).toEqual(um);
     const vorher = sanitizeRules({ open: true, bu: alles }, undefined, 'bunt');
     expect(vorher.bu).toEqual(alles);
@@ -118,7 +118,7 @@ describe('Ansicht', () => {
     for (const bu of [
       { pile: ['C7'] },
       { pile: ['u57:0'] },
-      { P: { h: 3, g: ['u10:1'] } },
+      { P: { h: 3, g: ['u10:2'] } },
       { drew: 'HA' },
       { wish: 5 },
       { wish: '1' },
@@ -216,7 +216,7 @@ describe('Vorderseite auf der Hand', () => {
 });
 
 describe('Spielshow', () => {
-  const eigene = { rounds: 3, stack: false, swap: true, draw: true };
+  const eigene = { rounds: 3, stack: true, swap: true, draw: true, wild: true };
 
   it('spielt Bunt mit der Vorgabe, danach gelten wieder die Regeln des Tisches', () => {
     registerLogic('bunt', {} as GameLogic);

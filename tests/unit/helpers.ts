@@ -318,7 +318,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'bu.noMatch': { top: 'u17:0' },
   'bu.wish': { f: 2 },
   'bu.penOnly': undefined,
-  'bu.penColor': { f: 2 },
+  'bu.penFour': undefined,
   'bu.penOff': undefined,
   'bu.drawnOnly': undefined,
   'bu.drawn': undefined,

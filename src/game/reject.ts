@@ -239,7 +239,7 @@ export const REJECT_CODES = [
   'bu.noMatch',
   'bu.wish',
   'bu.penOnly',
-  'bu.penColor',
+  'bu.penFour',
   'bu.penOff',
   'bu.drawnOnly',
   'bu.drawn',

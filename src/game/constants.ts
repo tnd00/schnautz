@@ -68,7 +68,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   gi: { goal: 200, plain: false, reihum: false },
   gl: { hauls: 10 },
   ra: { figs: 3, zwang: false, haus: false, tor: false, sechs: false },
-  bu: { rounds: 1, stack: true, swap: false, draw: false },
+  bu: { rounds: 1, stack: true, swap: false, draw: false, wild: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -348,8 +348,8 @@ export const buTurns = (people: number, draw: boolean): number =>
   BU_BRAKE[Math.min(people, BU_BRAKE.length - 1)] * (draw ? 2 : 1);
 /** Bunt: so viele Sekunden mehr, um die Farbe oder die Person zum Tauschen auszusuchen */
 export const BU_PICK_SECS = 10;
-/** Bunt: genau die 108 Karten aus bunt-karten.ts (lädt nach), der Gast prüft damit jede Ansicht */
-export const BU_CARD = /^u(?:[1-4](?:0:0|[1-9srp]:[01])|w4?:[0-3])$/;
+/** Bunt: genau die 232 Karten von „Wild“ aus bunt-karten.ts (lädt nach), der Gast prüft damit jede Ansicht */
+export const BU_CARD = /^u(?:[1-4](?:0:[01]|[1-9srpa]:[0-3])|w4?:[0-7])$/;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 /** Gier hat viele kurze Runden, dort geht es schneller weiter */

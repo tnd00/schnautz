@@ -25,10 +25,10 @@ export const direkt = (st: State, pid: string, a: BuAction, rng?: Rng): ActResul
 export const leicht = (st: State, pid: string): View =>
   ({ ...st, bu: buView(structuredClone(bu(st)), pid, st.phase), me: pid }) as unknown as View;
 
-/** Kurz geschrieben: `17` ist u17:0, `17b` u17:1, `w` uw:0, `w4c` uw4:2. Farbe 1 bis 4, dann 0 bis 9, s, r oder p */
+/** Kurz geschrieben: `17` ist u17:0, `17b` u17:1, `w` uw:0, `w4c` uw4:2. Farbe 1 bis 4, dann 0 bis 9, s, r, p oder a (Wild) */
 export function karte(s: string): Card {
-  const [, bild, nr] = /^([1-4][0-9srp]|w4?)([b-d]?)$/.exec(s)!;
-  return `u${bild}:${nr ? 'abcd'.indexOf(nr) : 0}`;
+  const [, bild, nr] = /^([1-4][0-9srpa]|w4?)([b-h]?)$/.exec(s)!;
+  return `u${bild}:${nr ? 'abcdefgh'.indexOf(nr) : 0}`;
 }
 export const k = (s: string): Card[] => s.split(' ').filter(Boolean).map(karte);
 
@@ -70,7 +70,7 @@ export function lage(
   S.pile = k(pile);
   const weg = [...Object.values(S.P).flat(), ...S.pile, ...k(deck ?? '')];
   expect(new Set(weg).size, 'Karte doppelt in der Lage').toBe(weg.length);
-  S.deck = deck === undefined ? buCards().filter((c) => !weg.includes(c)) : k(deck);
+  S.deck = deck === undefined ? buCards(st.rules.bu.wild).filter((c) => !weg.includes(c)) : k(deck);
   Object.assign(S, rest);
   st.turn = pIdx(st, am);
   st.log = [];

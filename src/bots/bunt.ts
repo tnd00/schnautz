@@ -5,6 +5,7 @@
  * kippte der geplante Zug bei jeder Nachricht. Sie ruft nur im eigenen Zug, bevor sie die Karte legt, und vergisst es so
  * oft, wie ihre Stufe Fehler macht. Eine übernommene Frist beantwortet src/net/bunt.ts.
  */
+import { buRest } from '../game/bunt-karten';
 import { buBestColor, buChoose, buFewest, buPlayable, buRules } from '../game/bunt';
 import type { BuAction } from '../game/bunt-typen';
 import type { Action, Rng, View } from '../game/types';
@@ -26,7 +27,7 @@ export function botBunt(v: View, _rng: Rng | undefined, lvl: BotLevel): Action |
 
   const card = luck('card') < slip ? can[Math.floor(luck('which') * can.length)] : buChoose(v, S, me, can);
 
-  const due = !S.ruf.includes(me) && (hand.length === 2 || S.late.includes(me));
+  const due = !S.ruf.includes(me) && (buRest(hand, card).length === 1 || S.late.includes(me));
   if (due && luck('ruf') >= slip) return say({ type: 'buruf' });
   return say({ type: 'buplay', card });
 }

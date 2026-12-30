@@ -16,7 +16,7 @@ import { nameOf, turnId } from '../helpers';
 export const BU = { sel: null as Card | null };
 export const buReset = (): void => void (BU.sel = null);
 
-const ART = { zahl: 0, aus: 10, dreh: 11, zieh: 12, wahl: 0 } as const;
+const ART = { zahl: 0, aus: 10, dreh: 11, zieh: 12, alles: 13, wahl: 0 } as const;
 /** Farbe, dann Zahlen, Zeichen und +2. Schwarze Karten hinten, sie passen fast immer und bleiben so an ihrem Platz */
 export function sortHand(cards: readonly Card[]): Card[] {
   const at = (c: Card): number => {
