@@ -2,7 +2,6 @@
 import { startGame, startRound } from './schnautz';
 import { awaitReturn, setHost, syncSeats } from './seats';
 import { countStart, detachEvening, newEvening } from './evening';
-import { countMomente, newMomente } from './momente';
 import { abortable, abortStake } from './abort';
 import { shBegin, shStart } from './shithead';
 import { addLog, migrate, newState, pIdx, removePlayer, sanitizeRules, seated } from './state';
@@ -10,7 +9,7 @@ import type { ActResult, Rng, State, View } from './types';
 import { isGame, unreachable } from './games';
 import { dkStart } from './durak';
 import { cbBegin, cbNextRound, cbStart } from './cabo';
-import { logicOf, showOf } from './lazy-games';
+import { countMomente, logicOf, newMomente, showOf } from './lazy-games';
 import { rj } from './reject';
 
 export function checkReady(st: State, rng?: Rng): ActResult {

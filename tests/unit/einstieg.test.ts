@@ -34,6 +34,15 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/^peerjs$/)).toEqual([]);
   });
 
+  it('lädt das Zählwerk der Momente nur mit PeerJS, also vor jedem Tisch (W123)', () => {
+    // Pasch braucht einen Merker daraus und ist selbst nachgeladen
+    const hits = staticImports(/(?:^|\/)momente$/).filter((h) => !h.includes('MOMENTE_TEXT'));
+    expect(hits.map((h) => h.split(':')[0])).toEqual(['game/pasch.ts']);
+    expect(SOURCES.filter(({ text }) => /import\('[^']*\/momente'\)/.test(text)).map(({ f }) => f)).toEqual([
+      'net/peerlib.ts',
+    ]);
+  });
+
   it('lädt nachgeladene Spiele nur über src/ui/game-ui.ts, nichts aus ihnen steht statisch im Einstieg', () => {
     // Dateien eines nachgeladenen Spiels dürfen sich gegenseitig importieren, alle anderen nur per import()
     const own = (f: string) => /(?:^|\/)(?:pasch|schocken|romme|maumau|gier|raus|bunt)(?:[./-]|$)/.test(f);

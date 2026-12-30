@@ -4,7 +4,19 @@
  * im Fall eines solchen Spiels dieses Verzeichnis. Ist das Stück noch nicht da, liefert sie einen neutralen Wert oder
  * lehnt mit `net.loading` ab, die Spiellogik selbst lädt nie etwas.
  */
-import type { AbortSeat, ActResult, Action, Evening, GameKind, Player, Rng, State, Table, View } from './types';
+import type {
+  AbortSeat,
+  ActResult,
+  Action,
+  Evening,
+  GameKind,
+  Momente,
+  Player,
+  Rng,
+  State,
+  Table,
+  View,
+} from './types';
 
 /** Spiele, die nachladen */
 export type LazyKind = Extract<
@@ -80,3 +92,19 @@ export const showLogic = (): ShowLogic | null => show;
 
 /** Die Logik, wenn an diesem Tisch eine Show läuft */
 export const showOf = (st: { evening?: Evening }): ShowLogic | null => (st.evening?.show ? show : null);
+
+/**
+ * W123: Das Zählwerk der Momente (src/game/momente.ts) lädt mit PeerJS (src/net/peerlib.ts), also vor jedem Tisch.
+ * Später ginge nicht: Wer einen Zug selbst getan hat, weiß nur der Moment des Zugs.
+ */
+type Zaehlen = (st: State, actor: string | null, vor?: number) => void;
+let momente: Zaehlen | null = null;
+
+export function registerMomente(f: Zaehlen): void {
+  momente = f;
+}
+
+export const countMomente: Zaehlen = (st, actor, vor) => momente?.(st, actor, vor);
+
+/** Eine Partie beginnt (beginGame), `at` ist der Stand des Verlaufs davor */
+export const newMomente = (at: number): Momente => ({ at, n: {}, ki: [], m: {} });

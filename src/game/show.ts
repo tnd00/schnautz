@@ -14,8 +14,7 @@ import type { BuRules } from './bunt-typen';
 import { asBuRules, detachEvening, joinEvening, newEvening, rowOf, SHOW_OF, trimEvening } from './evening';
 import { toLobby } from './flow';
 import { GAMES } from './games';
-import { registerShow, type ShowLogic } from './lazy-games';
-import { countMomente, newMomente } from './momente';
+import { countMomente, newMomente, registerShow, type ShowLogic } from './lazy-games';
 import { rj, type Reject } from './reject';
 import { dropVote, gamesNow, maxSeats } from './state';
 import type {

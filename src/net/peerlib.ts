@@ -22,10 +22,11 @@ export function loadPeer(silent = false): Promise<Lib> {
   if (lib) return Promise.resolve(lib);
   // Wartet jemand, zählt ein Fehler nicht mehr als still
   quiet = silent && (quiet || !wait);
-  wait ??= import('peerjs')
-    .then((m) => {
+  // Das Zählwerk der Momente kommt mit: Ohne PeerJS geht kein Tisch auf, also zählt es ab dem ersten Zug
+  wait ??= Promise.all([import('peerjs'), import('../game/momente')])
+    .then(([m, z]) => {
       // Hat main.ts den Ladefehler abgefangen, kommt statt des Stücks nichts an
-      if (!m) throw new Error('PeerJS fehlt');
+      if (!m || !z) throw new Error('PeerJS fehlt');
       return (lib = m);
     })
     .catch((e: unknown) => {
