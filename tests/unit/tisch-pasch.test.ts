@@ -13,6 +13,7 @@ import { viewFor } from '../../src/game/view';
 import { PA_SAY } from '../../src/content/texts/pasch-say';
 import { type J, own } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { resetCup } from '../../src/ui/pasch/cup';
 import { App, watch } from '../../src/ui/app';
 import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
 import { onCue } from '../../src/ui/feedback';
@@ -206,6 +207,8 @@ describe('Szene Pasch je Lage', () => {
     expect(net.doAct).toHaveBeenLastCalledWith({ type: 'paroll', keep: [0, 1], fl: { a: 0, v: 50 } });
     sit(st, 'h');
     pruefe('gehalten', st);
+    // Hier vergeht zwischen zwei Würfen keine Zeit, die Sperre gegen Doppeltipps hielte sie auf
+    resetCup();
     command({ t: 'geste', art: 'wurf', id: 'schale', a: -200, v: 180 });
     expect(net.doAct).toHaveBeenLastCalledWith({ type: 'paroll', keep: [0, 1], fl: { a: -180, v: 100 } });
   });

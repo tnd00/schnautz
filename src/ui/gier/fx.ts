@@ -15,7 +15,7 @@ import { musicSync, sfx } from '../sound';
 import { dragLanded } from '../table/drag';
 import { giAuto } from './input';
 import { giTones, KLANG } from './klang';
-import { GI, late, preStep, shown } from './logic';
+import { GI, late, mine, preStep, shown } from './logic';
 
 /** Wo jede offene Karte gerade liegt, nach ihrer Kennung */
 export type GiSnap = Map<string, DOMRect>;
@@ -81,7 +81,8 @@ export function giFly(from: GiSnap | null): void {
 }
 
 /** Vor dem Zeichnen (GameUI.sync): Gilt die Vorwahl noch? Bin ich dran, schickt giAuto sie nach dem Zeichnen ab */
-export function giSync(v: View): void {
+export function giSync(prev: View | null, v: View): void {
+  if (prev && (mine(v)?.c.length ?? 0) > (mine(prev)?.c.length ?? 0)) GI.at = Date.now();
   if (!GI.pre || turnId(v) !== App.me) preStep(v);
 }
 

@@ -20,6 +20,7 @@ import { App } from '../../src/ui/app';
 import { LS } from '../../src/ui/storage';
 import type { TischCmd } from '../../src/native/bridge';
 import { cupWhy, PA } from '../../src/ui/pasch/table';
+import { resetCup } from '../../src/ui/pasch/cup';
 import { rngF } from './helpers';
 import { leer, RUHIG } from './tisch-pasch-hilfe';
 
@@ -86,6 +87,8 @@ const NICHTS: Wahl = {
 const setze = (w: Wahl): void => {
   const { pa, ...app } = structuredClone(w);
   Object.assign(App, app, { busy: false, throwing: false });
+  // Zwischen zwei Lagen vergeht hier keine Zeit, die Sperre gegen Doppeltipps hielte jeden Wurf auf
+  resetCup();
   leer();
   Object.assign(PA, pa);
 };

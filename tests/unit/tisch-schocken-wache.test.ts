@@ -24,6 +24,7 @@ import { cupName, SC, scReset, scSync, shown } from '../../src/ui/schocken/logic
 import { scSheet } from '../../src/ui/schocken/sheet';
 import { scSpecBase } from '../../src/ui/schocken/table';
 import { SEQ } from '../../src/ui/shithead/sequence';
+import { resetCup } from '../../src/ui/pasch/cup';
 import { rngF } from './helpers';
 import { kennungen, kinoFunde, kinoOf, type Knopf, knoepfe, plaetze, texte, type Zone } from './tisch-cabo-hilfe';
 import { RUHIG } from './tisch-pasch-hilfe';
@@ -337,6 +338,8 @@ describe('Schocken am nativen Tisch', () => {
           sent = [];
           post = [];
           App.busy = false;
+          // Hier vergeht zwischen zwei Würfen keine Zeit, die Sperre gegen Doppeltipps hielte sie auf
+          resetCup();
           command({ ...x } as TischCmd);
           SC.pend.clear();
           Object.assign(TISCH_STATE, { hits, drops, gesten });

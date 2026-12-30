@@ -166,6 +166,35 @@ describe('Liegt ein Pasch, der zählt, geht kein Wurf mehr', () => {
   });
 });
 
+describe('Doppeltipp auf „Würfeln“', () => {
+  it('wirft nicht noch einmal, solange der eigene Wurf fliegt, danach schon', () => {
+    throwDice(App.view!, TAP_FLING);
+    expect(wuerfe()).toBe(1);
+    // Beim Gastgeber ist die Antwort sofort da, die Würfel fliegen noch
+    wurf([6, 6, 6, 2, 1]);
+    PA.land = true;
+    App.busy = false;
+    wait(250);
+    throwDice(App.view!, TAP_FLING);
+    expect(wuerfe()).toBe(1);
+    // Kaum liegen sie, geht der nächste, der Knopf wirkt nicht träge
+    wait(650);
+    PA.land = false;
+    throwDice(App.view!, TAP_FLING);
+    expect(wuerfe()).toBe(2);
+  });
+
+  it('bleibt die Landung aus, geht es nach drei Sekunden trotzdem weiter', () => {
+    throwDice(App.view!, TAP_FLING);
+    wurf([6, 6, 6, 2, 1]);
+    PA.land = true;
+    App.busy = false;
+    wait(3100);
+    throwDice(App.view!, TAP_FLING);
+    expect(wuerfe()).toBe(2);
+  });
+});
+
 describe('Schütteln nach der Landung', () => {
   const GUT = [6, 6, 6, 2, 1];
 

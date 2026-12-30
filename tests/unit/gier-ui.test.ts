@@ -246,6 +246,35 @@ describe('Tippen', () => {
   const tap = (act: string, to?: string): boolean =>
     uiOf('gier')!.tap!(act, { dataset: to ? { to } : {} } as unknown as HTMLElement, false);
 
+  it.each(['gidraw', 'gideck'])('am Stück: Ein Doppeltipp auf %s zieht eine Karte, danach geht es weiter', (act) => {
+    vi.useFakeTimers({ now: Date.now() + 60_000 });
+    const st = tisch(3, 'z5 z6 z7', { reihum: false });
+    const prev = seh(st);
+    tap(act);
+    nimm(st, 'z9');
+    App.busy = false;
+    uiOf('gier')!.sync!(prev, seh(st), []);
+    vi.advanceTimersByTime(250);
+    tap(act);
+    expect(net.doAct).toHaveBeenCalledTimes(1);
+    expect(net.reject).not.toHaveBeenCalled();
+    // Ein neuer Stand ohne eigene Karte sperrt nicht weiter
+    vi.advanceTimersByTime(200);
+    uiOf('gier')!.sync!(App.view!, seh(st), []);
+    tap(act);
+    expect(net.doAct).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('gleich nach der eigenen Karte aufhören geht', () => {
+    const st = tisch(3, 'z5 z6 z7', { reihum: false });
+    const prev = seh(st);
+    nimm(st, 'z9');
+    uiOf('gier')!.sync!(prev, seh(st), []);
+    tap('gistop');
+    expect(net.doAct).toHaveBeenCalledWith({ type: 'gistop', t: gi(st).t });
+  });
+
   it('jeder Zug, den man ziehen kann, geht auch mit einem Tipp', () => {
     const st = tisch(3, 'z5 z6 z7');
     seh(st);

@@ -12,6 +12,7 @@ import { noteTap, showReject } from '../feedback';
 import { render } from '../render/index';
 import { sfx, unlockAudio } from '../sound';
 import { barGuard } from '../table/bar';
+import { BAR_GUARD_MS } from '../table/consts';
 import { drawMove, GI, type Move, pickMove, preStep, preTap, stopMove } from './logic';
 
 export function giSend(a: GiAction): void {
@@ -20,8 +21,12 @@ export function giSend(a: GiAction): void {
   doAct(a);
 }
 
-/** Zug schicken oder seinen Grund zeigen, `sels` wackelt dabei. Ein alter Tipp (gi.stale) bleibt still */
+/**
+ * Zug schicken oder seinen Grund zeigen, `sels` wackelt dabei. Ein alter Tipp (gi.stale) bleibt still, der zweite eines
+ * Doppeltipps auch: „Ziehen“ bleibt an seiner Stelle, und eine Karte zu viel kann die Runde kosten. Die Vorwahl geht über giSend
+ */
 export function giGo(m: Move, sels: string[] = []): void {
+  if (m.a.type === 'gidraw' && Date.now() - GI.at < BAR_GUARD_MS) return;
   if (!m.no) return giSend(m.a);
   if (m.no.e === 'gi.stale') return;
   noteTap(m.a.type, sels);

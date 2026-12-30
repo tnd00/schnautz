@@ -18,6 +18,7 @@ import type { Action, ActResult, PaField, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { resetCup } from '../../src/ui/pasch/cup';
 import { App } from '../../src/ui/app';
 import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
 import { paStich, stichTimes } from '../../src/ui/pasch/logic';
@@ -136,6 +137,8 @@ function run(x: Input): { a?: Action; m?: Modus; fund?: string } {
   const before = JSON.stringify([PA.open, PA.call]);
   sent = [];
   post = [];
+  // Hier vergeht zwischen zwei Würfen keine Zeit, die Sperre gegen Doppeltipps hielte sie auf
+  resetCup();
   command({ ...x });
   const err = post.find((m) => typeof m !== 'string') as J | undefined;
   if (err) return { fund: `Fehler ${String(err.code)}` };

@@ -44,7 +44,7 @@ registerUI('gier', {
   },
   plan: giPlan,
   tap: giTap,
-  sync: (_prev, v) => giSync(v),
+  sync: giSync,
   show: giShow,
   music: giMusic,
   snap: giSnap,

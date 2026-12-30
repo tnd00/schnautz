@@ -23,8 +23,10 @@ export const GI = {
   pre: null as { a: PreAct; key: string } | null,
   /** Die Vorwahl fiel weg, weil sich vor mir etwas geändert hat */
   gone: false,
+  /** Wann meine letzte Karte ankam */
+  at: 0,
 };
-export const giReset = (): void => void Object.assign(GI, { show: null, pre: null, gone: false });
+export const giReset = (): void => void Object.assign(GI, { show: null, pre: null, gone: false, at: 0 });
 
 const no = (e: string): Reject => rj(e as RejectCode);
 

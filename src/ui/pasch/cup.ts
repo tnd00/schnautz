@@ -25,6 +25,7 @@ import { turnId } from '../helpers';
 import { prefs } from '../prefs';
 import { startSample } from '../samples';
 import { audio, master, sfx, unlockAudio } from '../sound';
+import { BAR_GUARD_MS } from '../table/consts';
 import { flingOfSwipe, SWIPE_MIN, TAP_FLING, type Pt } from './dice3d';
 import { skinOf } from './skin';
 import {
@@ -259,6 +260,10 @@ export function stopShake(): void {
   stopLoop = NOOP;
 }
 
+/** Mein letzter Wurf. Solange er fliegt, wirft nichts noch einmal, höchstens so lange, falls die Landung ausbleibt */
+let thrown = -Infinity;
+const FLY_MAX_MS = 3000;
+
 /** Wurf auslösen: geht er nicht, wackelt der Becher mit Grund, sonst fliegen die Würfel sofort los */
 export function throwCup(v: View, fl: PaFling): void {
   const g = cupOf(v);
@@ -274,7 +279,11 @@ export function throwCup(v: View, fl: PaFling): void {
     shakeFree();
     return;
   }
-  appShakeThrown(APP_SHAKE, performance.now());
+  // Der zweite Tipp eines Doppeltipps: Was liegt, hat noch niemand gesehen
+  const age = performance.now() - thrown;
+  if (age < BAR_GUARD_MS || (g.landing() && age < FLY_MAX_MS)) return;
+  thrown = performance.now();
+  appShakeThrown(APP_SHAKE, thrown);
   unlockAudio();
   g.launch(v, fl);
   App.busy = true;
@@ -483,6 +492,7 @@ export function initCup(): void {
 
 /** Tisch verlassen oder neue Partie: nichts klappert mehr, nichts hängt nach */
 export function resetCup(): void {
+  thrown = -Infinity;
   clearTimeout(appDue);
   Object.assign(APP_SHAKE, appShakeInit());
   HOLD.id = -1;
