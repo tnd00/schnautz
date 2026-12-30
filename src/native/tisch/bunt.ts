@@ -282,7 +282,8 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
   const S = v.bu;
   if (!S || !prev.bu || prev.games !== v.games || prev.bu.r !== S.r || calm()) return undefined;
   const weg = fresh.filter((x) => x.k === 'buplay').at(-1);
-  if (weg?.k === 'buplay' && weg.off && weg.c === S.pile.at(-1) && v.phase !== 'over')
+  // Neu gemischt liegt nur noch „Alles weg“ da, was unter sie ging, ist schon im Stapel
+  if (weg?.k === 'buplay' && weg.off && weg.c === S.pile.at(-1) && S.pile.length > weg.off && v.phase !== 'over')
     return alleWeg(weg.p, S.pile, weg.off);
   const i = fresh.findIndex((x) => x.k === 'buswap' || x.k === 'bugive');
   const e = fresh[i];

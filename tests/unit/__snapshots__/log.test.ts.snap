@@ -232,27 +232,27 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "buout {"k":"buout","p":"a","four":true} aus Sicht von a (shithead)": [
     "big",
-    "Alles weg! <b>Du</b> hast keine Karten mehr, die letzte war eine Farbwahl +4.",
+    "Hand leer! <b>Du</b> hast keine Karten mehr, die letzte war eine Farbwahl +4.",
   ],
   "buout {"k":"buout","p":"a","four":true} aus Sicht von b (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
   ],
   "buout {"k":"buout","p":"a","four":true} aus Sicht von o (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr, die letzte war eine Farbwahl +4.",
   ],
   "buout {"k":"buout","p":"a"} aus Sicht von a (shithead)": [
     "big",
-    "Alles weg! <b>Du</b> hast keine Karten mehr.",
+    "Hand leer! <b>Du</b> hast keine Karten mehr.",
   ],
   "buout {"k":"buout","p":"a"} aus Sicht von b (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr.",
   ],
   "buout {"k":"buout","p":"a"} aus Sicht von o (shithead)": [
     "big",
-    "Alles weg! <b>Lena</b> hat keine Karten mehr.",
+    "Hand leer! <b>Lena</b> hat keine Karten mehr.",
   ],
   "bupass {"k":"bupass","p":"a"} aus Sicht von a (shithead)": [
     "",

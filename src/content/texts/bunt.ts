@@ -66,7 +66,7 @@ export const BU_LOG: LogTexts<BuLog['k']> = {
   bugive: () => ['', 'Alle geben ihre Hand weiter.'],
   buout: (t, e) => [
     'big',
-    'Alles weg! ' +
+    'Hand leer! ' +
       t.who(e.p, e.name) +
       t.vb(e.p, ' hast', ' hat') +
       ' keine Karten mehr' +

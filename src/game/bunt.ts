@@ -16,7 +16,7 @@
 import { BU_COLORS, buCards, buKind, buRest } from './bunt-karten';
 import type { BuAction, BuColor, BuRules, BuState, BuView } from './bunt-typen';
 import { rnd, shuffle } from './cards';
-import { BU_FORGOT, BU_HAND, buTurns, DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
+import { BU_COINS, BU_FORGOT, BU_HAND, buTurns, DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
 import { reignOf, setReign } from './games';
 import type { GameLogic } from './lazy-games';
 import { phaseReject, rj, type Reject, type RejectArgs, type RejectCode } from './reject';
@@ -36,7 +36,9 @@ const SHOW_HAND = 5;
 const COINS_MUST = true;
 export const buMust = (t: Pick<Table, 'rules'>): boolean => COINS_MUST && !!t.rules.stake;
 
-export const buRules = (t: Pick<Table, 'rules'>): BuRules => t.rules.bu ?? DEFAULT_RULES.bu;
+/** Um Coins gelten feste Regeln, auch wenn ein Gastgeber andere in seinen Stand schreibt (wie raRules) */
+export const buRules = (t: Pick<Table, 'rules'>): BuRules =>
+  t.rules.stake ? BU_COINS : (t.rules.bu ?? DEFAULT_RULES.bu);
 /** Wie `rj`, aber nur mit den Gründen dieses Spiels */
 const no = (e: Extract<RejectCode, `bu.${string}`>, a?: RejectArgs): Reject => rj(e, a);
 

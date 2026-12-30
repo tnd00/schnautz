@@ -536,6 +536,27 @@ describe('Bunt am nativen Tisch', () => {
     }
   });
 
+  it('„Alles weg“ mit einer Karte: `kino` nennt genau, was dazukam, nach neuem Mischen fliegt nichts', () => {
+    const st = lage(['2a 27 w 13', '14 15 16'], { pile: '35 25' }, { wild: true });
+    const vor = zone(blick(st), 'pile').anzahl as number;
+    leg(st, '2a');
+    const s = blick(st, 'h', 'weg-eine-nachher');
+    const teile = ((s.kino as J).schritte as J[]).flatMap((x) => x.teile as string[]);
+    expect(teile).toEqual(['pile:u2a:0', 'pile:u27:0']);
+    expect(zone(s, 'pile').anzahl).toBe(vor + teile.length);
+    // Oben liegen trotzdem drei
+    expect(zone(s, 'pile').teile).toHaveLength(3);
+
+    const leer = lage(['2a 27 2s w 13', '36 37'], { pile: '35 25', deck: '' }, { wild: true });
+    blick(leer);
+    leg(leer, '2a');
+    ok(leer, { type: 'budraw' });
+    expect(leer.log.some((e) => e.k === 'bumix')).toBe(true);
+    const n = blick(leer);
+    expect(zone(n, 'pile').teile.map((t) => t.id)).toEqual(['pile:u2a:0']);
+    expect(n.kino).toBeUndefined();
+  });
+
   it('Offene Hand nach der Runde: Eine kurze liest sich vor, eine lange nennt ihre Anzahl', () => {
     const st = lage(['17', '21 22', '11 12 13 14 16 18 19 23 24 26 27 28 29'], {}, { rounds: 3 });
     leg(st, '17');

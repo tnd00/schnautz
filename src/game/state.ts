@@ -2,6 +2,7 @@ import { BOT_NAMES } from '../content/names';
 import { APP_VERSION, cmpVersion } from '../content/version';
 import { rnd } from './cards';
 import {
+  BU_COINS,
   CB_TARGETS,
   cloneRules,
   DEFAULT_RULES,
@@ -447,8 +448,8 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   // Diese drei gibt es nur am privaten Tisch
   if (o.open) o.ra.haus = o.ra.tor = o.ra.sechs = false;
   if (o.stake && o.ra.figs === 2) o.ra.figs = DEFAULT_RULES.ra.figs;
-  // Bunt: Um Coins immer eine Runde und immer mit Stapeln, ohne Tausch und ohne „Ziehen, bis es passt“ (a0, 29.12.2026)
-  if (o.stake) o.bu = { rounds: 1, stack: true, swap: false, draw: false, wild: false };
+  // Bunt: buRules (bunt.ts) sichert es noch einmal
+  if (o.stake) o.bu = { ...BU_COINS };
   // Wild spielt immer mit Stapeln
   if (o.bu.wild) o.bu.stack = true;
   // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)

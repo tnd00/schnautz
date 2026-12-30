@@ -343,6 +343,8 @@ export const BU_RUF_MS = 4000;
 export const BU_FORGOT = 2;
 /** Bunt, Notbremse: Züge je Platz nach Zahl der Leute, ab fünf gilt der letzte Wert. Gezählt werden alle zusammen */
 const BU_BRAKE: readonly number[] = [0, 0, 100, 55, 40, 35];
+/** Zieh Vier um Coins: eine Runde, immer mit Stapeln, sonst nichts dazu (a0, 29. und 30.12.2026) */
+export const BU_COINS = { rounds: 1, stack: true, swap: false, draw: false, wild: false };
 /** Mit „Ziehen, bis es passt“ dauern Runden länger, dort sind es doppelt so viele (a0, 29.12.2026) */
 export const buTurns = (people: number, draw: boolean): number =>
   BU_BRAKE[Math.min(people, BU_BRAKE.length - 1)] * (draw ? 2 : 1);
