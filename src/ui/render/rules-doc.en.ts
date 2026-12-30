@@ -1056,7 +1056,7 @@ function rulesMaumau(r: Rules): Secs {
   ];
 }
 
-/** Bunt: vorläufig, Name und Wort für den Ruf wählt der User noch */
+/** Zieh Vier (Kennung bunt) */
 function rulesBunt(r: Rules): Secs {
   const R = r.bu ?? DEFAULT_RULES.bu;
   const title = LOSER_NAME.bunt;

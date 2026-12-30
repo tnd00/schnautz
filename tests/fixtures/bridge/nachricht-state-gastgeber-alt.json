@@ -162,12 +162,12 @@
       },
       {
         "id": "bunt",
-        "name": "Bunt",
+        "name": "Zieh Vier",
         "aka": "",
         "tag": "Farbe oder Zahl, sonst ziehst du",
         "mark": "🌈",
         "category": "karten",
-        "color": "#b06bff",
+        "color": "#f0385c",
         "min": 2,
         "max": 8
       }
