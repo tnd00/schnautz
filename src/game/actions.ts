@@ -10,7 +10,6 @@ import {
   turnDefault,
 } from './constants';
 import { afterGame, beginGame, checkReady, nextRound, openPot, toLobby } from './flow';
-import { countMomente } from './momente';
 import { checkInstant, endTurn, renewMiddle, szAuto } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
 import { challenge, rematchOpen } from './rematch';
@@ -40,7 +39,7 @@ import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { LINE_ID } from './chat-ids';
 import { openGuard, strangerSits } from './open-guard';
-import { isLazy, logicOf, showLogic, showOf } from './lazy-games';
+import { countMomente, isLazy, logicOf, showLogic, showOf } from './lazy-games';
 import { chatOk, cut } from './names-filter';
 import { APP_VERSION, cmpVersion } from '../content/version';
 

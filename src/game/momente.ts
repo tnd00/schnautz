@@ -5,6 +5,7 @@
  * erst später fertig wird (ein Angriff, eine Runde), hängt an Merkern in `m`. Am Partieende wandern die Zahlen in
  * `st.prev` und in die Zeilen des Abends, vorher steht in keiner Ansicht etwas davon.
  */
+import { registerMomente } from './lazy-games';
 import { pIdx } from './state';
 import type { LogEntry, Momente, State } from './types';
 
@@ -32,9 +33,6 @@ const VOLL = 'voll-';
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';
 
-/** Eine Partie beginnt (beginGame), `at` ist der Stand des Verlaufs davor */
-export const newMomente = (at: number): Momente => ({ at, n: {}, ki: [], m: {} });
-
 /** Wessen Momente hier nicht zählen. Das Zählwerk der KI (`M.k`) kennt keinen Unterschied */
 const istKi = (st: State, M: Momente, id: string): boolean => !M.alle && !!st.players[pIdx(st, id)]?.bot;
 
@@ -53,6 +51,8 @@ export function countMomente(st: State, actor: string | null, vor = 0): void {
   if (st.mo?.k) zaehle(st, st.mo.k, actor, vor);
   if (st.mo) zaehle(st, st.mo, actor, vor);
 }
+
+registerMomente(countMomente);
 
 function zaehle(st: State, M: Momente, actor: string | null, vor: number): void {
   if (st.n <= M.at) return;
