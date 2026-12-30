@@ -137,13 +137,14 @@ export function wheelOf(t: Table, no?: GameKind): [GameKind, number][] {
 
 /**
  * Kurze Fassung an (`true`) oder zurück auf `to`, liefert den alten Stand. Spicker und Pasch haben dafür einen Schalter,
- * Bunt spielt mit der Vorgabe (seine fünf Handkarten gibt der Kern). Andere Spiele haben keine
+ * Schocken spielt nur eine Hälfte (User, 30.12.2026), Bunt spielt mit der Vorgabe (seine fünf Handkarten gibt der Kern). Andere Spiele haben keine
  */
-function kurz(st: State, g: GameKind | undefined, to: boolean | BuRules): Show['keep'] {
-  const { bu, cb, pa } = st.rules;
+function kurz(st: State, g: GameKind | undefined, to: boolean | number | BuRules): Show['keep'] {
+  const { bu, cb, pa, sc } = st.rules;
   let old: Show['keep'];
   if (g === 'cabo') [old, cb.rounds] = [cb.rounds, to === true];
   if (g === 'pasch') [old, pa.short] = [pa.short, to === true];
+  if (g === 'schocken') [old, sc.halves] = [sc.halves, typeof to === 'number' ? to : 1];
   if (g === 'bunt') [old, st.rules.bu] = [bu, asBuRules(to)];
   return old;
 }

@@ -7,7 +7,7 @@
  * Die Wertung macht die App, hier stehen nur Zahlen. `p.stats` (Bilanz am Platz) bleibt davon unberührt.
  */
 import type { BuRules } from './bunt-typen';
-import { BU_ROUNDS, BU_WILD_COINS, COUNT_MAX, DEFAULT_RULES } from './constants';
+import { BU_ROUNDS, BU_WILD_COINS, COUNT_MAX, DEFAULT_RULES, SC_HALVES } from './constants';
 import type {
   AbortSeat,
   ActResult,
@@ -295,7 +295,7 @@ function asShow(x: unknown): Show | null {
   if (o.frei === true) s.frei = true;
   if (Array.isArray(o.off)) s.off = GAMES.filter((g) => (o.off as unknown[]).includes(g));
   if (o.ki === true) s.ki = true;
-  if (typeof o.keep === 'boolean') s.keep = o.keep;
+  if (typeof o.keep === 'boolean' || SC_HALVES.includes(o.keep as number)) s.keep = o.keep as boolean | number;
   else if (o.keep && typeof o.keep === 'object') s.keep = asBuRules(o.keep);
   if (Array.isArray(o.res)) s.res = [idList(o.res[0]), idList(o.res[1])];
   if (Array.isArray(o.win)) s.win = idList(o.win);

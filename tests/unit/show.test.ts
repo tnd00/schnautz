@@ -9,6 +9,7 @@ import { asEvening, EVENING_ROWS } from '../../src/game/evening';
 import { lobbyFromView, quitPlayer } from '../../src/game/flow';
 import { GAMES } from '../../src/game/games';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
+import { scHalves } from '../../src/game/schocken';
 import { canRespin, halt, showFew, wheelOf } from '../../src/game/show';
 import { addBot, addPlayer, countGame, maxSeats, newState, pIdx, seatLimit, tableMax } from '../../src/game/state';
 import type { Evening, GameKind, Show, State } from '../../src/game/types';
@@ -229,6 +230,23 @@ describe('Spielshow, Regeln', () => {
         else expect(act(st, 'h', { type: 'show', of: 0 })).toBeNull();
         expect(lies()).toEqual({ cabo: von, pasch: von });
       }
+  });
+
+  it.each([0, 1, 2])('Schocken geht über eine Hälfte, danach steht wieder %i', (von) => {
+    const st = party(2);
+    st.rules.sc.halves = von;
+    const felder = wheelOf(st).map(([g]) => g);
+    act(st, 'h', { type: 'spin' }, () => (felder.indexOf('schocken') + 0.5) / felder.length);
+    halt(st);
+    expect([show(st).next, st.rules.sc.halves, scHalves(st)]).toEqual(['schocken', 1, 1]);
+    // Der gemerkte Wert übersteht den Speicher, ein krummer nicht
+    expect(asEvening(JSON.parse(JSON.stringify(st.evening)))!.show!.keep).toBe(von);
+    expect(asEvening({ ...st.evening!, show: { ...show(st), keep: 3 } })!.show!.keep).toBeUndefined();
+    alleBereit(st);
+    act(st, 'h', { type: 'start' }, rngF(1));
+    ende(st, { h: 1, a: 2 });
+    act(st, 'h', { type: 'tolobby' });
+    expect([show(st).at, st.rules.sc.halves]).toEqual(['wahl', von]);
   });
 
   it('Sterne: 3, 2, 1, zu zweit 2 und 0, ohne KI, gleicher Platz gleich viele', () => {
