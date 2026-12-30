@@ -226,11 +226,13 @@ export function openRulesReject(r: Rules, g: GameKind, max: number, old?: Rules)
 
 /**
  * Schlüssel der Sonderregeln wie in konto.regeln_ok, ohne turnSecs. Um Coins ist `ra.zwang` Pflicht und nicht gewählt: Der
- * Tisch meldet es, damit der Server es prüfen kann, es zählt aber nicht mit
+ * Tisch meldet es, damit der Server es prüfen kann, es zählt aber nicht mit. `bu.wild` ist für alle frei, auch ohne
+ * Premium (User, 30.12.2026)
  */
 function openKeys(r: Rules, g: GameKind): Set<string> {
   const keys = new Set(ruleTags(r, g).map((t) => t.split('=')[0]));
   keys.delete('turnSecs');
+  keys.delete('bu.wild');
   if (r.stake) keys.delete('ra.zwang');
   return keys;
 }

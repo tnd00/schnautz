@@ -15,7 +15,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Draw Four',
         items: [
-          'A new switch among friends called “Wild”: twice as many cards, plus “Clean sweep”. It takes all your cards of one color to the discard pile.',
+          'A new switch called “Wild”: twice as many cards, plus “Clean sweep”. It takes all your cards of one color to the discard pile. It works with friends and at open tables, just not for coins yet.',
           'Only another +4 now goes on a +4. A +2 in the color that was picked is no longer enough.',
         ],
       },

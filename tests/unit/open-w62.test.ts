@@ -110,6 +110,25 @@ describe('W62 offene Tische: Zeit und Sonderregeln', () => {
     expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 0, lives: 6 } })).toBeNull();
   });
 
+  it('Wild ist für alle frei, andere Regeln bleiben bei Premium, auch zusammen mit Wild (User, 30.12.2026)', () => {
+    const st = lobby('bunt');
+    expect(codeOf(open(st, { bu: { wild: true, swap: true } }))).toBe('open.rules');
+    expect(st.rules.open).toBe(false);
+    expect(open(st, { bu: { wild: true } })).toBeNull();
+    expect(st.rules).toMatchObject({ open: true, bu: { wild: true, swap: false } });
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { bu: { swap: true } } }))).toBe('open.rules');
+    expect(st.rules.bu.swap).toBe(false);
+    // Auch am schon offenen Tisch geht es ohne Premium an und aus
+    for (const wild of [false, true]) {
+      expect(act(st, 'h', { type: 'rules', rules: { bu: { wild } } })).toBeNull();
+      expect(st.rules.bu.wild).toBe(wild);
+    }
+    // Mit Premium bleiben neben Wild drei andere
+    const prem = lobby('bunt', true);
+    expect(open(prem, { bu: { wild: true, swap: true, draw: true, rounds: 3 } })).toBeNull();
+    expect(prem.rules.bu).toMatchObject({ wild: true, swap: true, draw: true, rounds: 3 });
+  });
+
   it('mit Premium bis zu drei, mehr lehnt ab, die Zeit nur in Stufen', () => {
     const st = lobby('pasch', true);
     expect(open(st, { pa: { short: true, force: true, call: true } })).toBeNull();

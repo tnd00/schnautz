@@ -17,7 +17,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Zieh Vier',
         items: [
-          'Neuer Schalter „Wild“ unter Freunden: doppelt so viele Karten und dazu „Alles weg“. Sie nimmt alle deine Karten einer Farbe mit auf die Ablage.',
+          'Neuer Schalter „Wild“: doppelt so viele Karten und dazu „Alles weg“. Sie nimmt alle deine Karten einer Farbe mit auf die Ablage. Er geht mit Freunden und an offenen Tischen, nur noch nicht um Coins.',
           'Gegen eine +4 hilft jetzt nur noch eine +4. Eine +2 in der gewünschten Farbe reicht nicht mehr.',
         ],
       },
