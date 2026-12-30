@@ -29,7 +29,7 @@ import { newEvening } from '../game/evening';
 import { cosmeticOnly, migrate, newState, pIdx, removePlayer, uniqueName } from '../game/state';
 import type { Action, GameKind, LogEntry, State, View } from '../game/types';
 import { fitView, viewFor } from '../game/view';
-import { App, watch } from '../ui/app';
+import { App, drawFail, watch } from '../ui/app';
 import { applyView } from '../ui/apply';
 import { num, type Timer } from '../ui/dom';
 import { resetTableUI } from '../ui/reset';
@@ -1000,7 +1000,7 @@ function drawOwn(st: State): void {
   try {
     applyView(hostOwnView(st));
   } catch (e) {
-    console.error(e);
+    drawFail(e);
   }
 }
 

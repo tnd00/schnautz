@@ -12,6 +12,7 @@ import {
   glStill,
   glVerdict,
 } from '../../src/game/glocke-zeit';
+import { glAim, glForget, glSeen } from '../../src/net/glocke';
 
 const B = (bild: number, five: boolean, at: number): { bild: number; five: boolean; at: number } => ({
   bild,
@@ -35,10 +36,25 @@ describe('Am Gerät', () => {
   });
 
   it('eine Fünf, die liegen bleibt, zählt ab ihrem ersten Bild', () => {
-    expect(glClaim([B(3, false, 0), B(4, true, 500), B(5, true, 1500), B(6, true, 2500)], 2900)).toEqual({
-      bild: 4,
-      ms: 2400,
-    });
+    glForget();
+    glSeen({ t: 3 }, 0);
+    for (const [t, at] of [
+      [4, 500],
+      [5, 1500],
+      [6, 2500],
+    ])
+      glSeen({ t, five: 4 }, at);
+    expect(glAim(2900)).toMatchObject({ bild: 4, ms: 2400 });
+  });
+
+  it('nach einer zugedeckten Fünf meint der Schlag die neue, auch wenn das Gerät das Bild dazwischen nie zeigte', () => {
+    // Dreht jemand sofort weiter, kommt die nächste Karte, bevor die letzte ganz umgedreht ist
+    glForget();
+    glSeen({ t: 13, five: 13 }, 0);
+    glSeen({ t: 15, five: 15 }, 800);
+    expect(glAim(1700)).toMatchObject({ bild: 15, ms: 900 });
+    // Kurz danach gilt er weiter noch der vorigen
+    expect(glAim(1000)).toMatchObject({ bild: 13, ms: 1000 });
   });
 
   it('ein Bild, das noch gar nicht da ist, zählt nicht', () => {

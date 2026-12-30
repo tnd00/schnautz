@@ -45,6 +45,9 @@ export function pruef(S: GlState): void {
   if (!S.over && !!S.five !== glFive(S)) throw new Error('five stimmt nicht mit den Karten überein');
 }
 
+/** Was glClaim bekommt: jedes Bild einmal, mit dem Moment, in dem es zum ersten Mal zu sehen war */
+const einmal = (seen: GlSeen[]): GlSeen[] => seen.filter((x, i) => x.bild !== seen[i - 1]?.bild);
+
 interface Geraet {
   id: string;
   weg: number;
@@ -147,13 +150,14 @@ export function partie(n: number, R: GlRules, seed: number, netz: Netz, lvl: (i:
 
   /** Alle Geräte bekommen den Stand und zeigen ihn zur vereinbarten Zeit */
   const zeig = (at: number): void => {
-    const bild = S.t;
+    // Eine Fünf heißt wie ihr erstes Bild (glSeen in src/net/glocke.ts)
+    const bild = S.five ?? S.t;
     const five = !!S.five;
     const P = structuredClone(S.P);
     for (const g of G.values())
       zumGast(g, () =>
         um(at, () => {
-          g.seen = [...g.seen.slice(-6), { bild, five, at: now }];
+          g.seen = [...g.seen.slice(-30), { bild, five, at: now }];
           if (P[g.id].out) return;
           const war = g.seen.at(-2)?.five;
           // Die Fünf ist weg: Wer den Finger nicht schon in Bewegung hat, lässt es
@@ -174,7 +178,7 @@ export function partie(n: number, R: GlRules, seed: number, netz: Netz, lvl: (i:
   };
 
   const melde = (g: Geraet): void => {
-    const c = glClaim(g.seen, now);
+    const c = glClaim(einmal(g.seen), now);
     if (!c || !g.meldet) return;
     g.meldet = g.seen.at(-1)!.five || !!g.seen.find((x) => x.bild === c.bild)?.five;
     zumWirt(g, () => glStill(races, g.id, c));
@@ -182,7 +186,7 @@ export function partie(n: number, R: GlRules, seed: number, netz: Netz, lvl: (i:
   };
 
   const hau = (g: Geraet): void => {
-    const c = glClaim(g.seen, now);
+    const c = glClaim(einmal(g.seen), now);
     g.plan = null;
     if (!c) return;
     const sieht = g.seen.at(-1)!;

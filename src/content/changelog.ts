@@ -11,13 +11,13 @@ export interface Release {
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.44.0',
-    date: '2026-12-29',
+    date: '2026-12-30',
     title: 'Bekenne Farbe',
     groups: [
       {
         h: 'Neues Spiel',
         items: [
-          'Bunt ist da, mit 108 Karten in vier Farben. Leg eine Karte mit derselben Farbe, derselben Zahl oder demselben Zeichen. Wer zuerst alle los ist, gewinnt.',
+          'Zieh Vier ist da, mit 108 Karten in vier Farben. Leg eine Karte mit derselben Farbe, derselben Zahl oder demselben Zeichen. Wer zuerst alle los ist, gewinnt.',
           'Jemand legt dir eine Ziehkarte vor die Nase? Leg selbst eine drauf, dann zieht die nächste Person alles zusammen.',
           'Mit der vorletzten Karte musst du rufen. Wer es verschläft, zieht zwei Karten zur Strafe.',
           'Wer am Ende die meisten Punkte auf der Hand hat, ist das Schlusslicht. Unter Freunden gibt es Zusatzregeln, zum Beispiel tauscht ihr bei jeder Sieben die Hände.',
@@ -33,6 +33,9 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Behoben',
         items: [
           'Gehst du zurück an deinen Tisch, brichst ab und versuchst es gleich noch mal, klappt das jetzt ohne Umweg.',
+          'Mit Code oder Einladung kommst du jetzt auch an einen privaten Tisch, den du vorher in der Liste gefunden hattest.',
+          'In Klingelstreich bleibt der Tisch ab der zweiten Partie nicht mehr stehen. Auch dreht sich jede Karte wieder erst um, bevor man sie sieht.',
+          'In Rausschmiss liegt nach der zweiten Partie nur noch ihr Letzter auf dem Sofa, nicht auch der aus der ersten.',
         ],
       },
     ],

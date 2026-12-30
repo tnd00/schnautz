@@ -28,6 +28,12 @@ export const wegOf = (S: RaState, id: string, m: Pick<RaMove, 'i' | 'v' | 'z'>):
 
 export const figId = (id: string, i: number): string => `${id}:f${i}`;
 
+/** Der Letzte dieser Partie. Im Verlauf können auch die Enden früherer Partien stehen */
+export function stubenhocker(v: View): string | undefined {
+  const e = v.log.filter((x) => x.k === 'raend').at(-1);
+  return e?.k === 'raend' ? e.last : undefined;
+}
+
 /** Ich habe gewürfelt und muss jetzt ziehen */
 export const waehlt = (v: View): boolean => v.phase === 'play' && !!raOf(v)?.pick && turnId(v) === App.me;
 /** Meine Züge mit diesem Wurf, sonst leer */

@@ -1,7 +1,7 @@
 /* Gast: verbindet sich mit dem Gastgeber, schickt Züge und zeigt die empfangene Ansicht. */
 import type { DataConnection, Peer } from 'peerjs';
 import { loadPeer, peerLib } from './peerlib';
-import { App, watch } from '../ui/app';
+import { App, drawFail, watch } from '../ui/app';
 import { applyView } from '../ui/apply';
 import { $, num, type Timer } from '../ui/dom';
 import { showReject, toast } from '../ui/feedback';
@@ -762,7 +762,11 @@ export function guestMsg(raw: unknown): void {
       if (win && win.left != null) win.at = Date.now() + num(win.left);
       if (m.s.clock) m.s.clock.at = Date.now() + num(m.s.clock.left);
       const first = !App.view;
-      applyView(m.s);
+      try {
+        applyView(m.s);
+      } catch (e) {
+        drawFail(e);
+      }
       // W27: Ohne vorige Ansicht laufen keine Effekte, den Wechsel nach einem Absturz meldet dann diese Stelle
       if (G.note && first) lostNote(m.s);
       G.note = false;

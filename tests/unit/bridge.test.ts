@@ -160,6 +160,14 @@ describe('Beitreten über die Brücke', () => {
     expect(SS.get('otcode', '')).toBe('ABCDE');
   });
 
+  it('vergisst die Liste, wenn man mit Code oder Einladung kommt', () => {
+    br.frame.send({ t: 'join', code: 'abcde', name: 'Tina', fromList: true });
+    // Inzwischen ist der Tisch privat, jemand schickt den Code: Als Gast aus der Liste käme man nicht mehr hinein
+    br.frame.send({ t: 'join', code: 'abcde', name: 'Tina' });
+    expect(guestStart).toHaveBeenCalledTimes(2);
+    expect(SS.get('otcode', '')).toBe('');
+  });
+
   it('meldet einen falschen Code als Fehler, ohne beizutreten', () => {
     br.frame.send({ t: 'join', code: 'abc', name: 'Tina' });
     expect(guestStart).not.toHaveBeenCalled();

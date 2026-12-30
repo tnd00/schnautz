@@ -8,6 +8,7 @@ import { nameOf, pById } from '../helpers';
 import { type Sheet, type SheetRow, winHead } from '../render/result';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
+import { stubenhocker } from './logic';
 
 export function raSheet(v: View): Sheet | null {
   const S = raOf(v);
@@ -15,8 +16,8 @@ export function raSheet(v: View): Sheet | null {
   const stand = Object.fromEntries(S.ids.map((id) => [id, raStand(S, id)]));
   const place = (id: string): number => 1 + S.ids.filter((x) => stand[x] > stand[id]).length;
   const nm = (id: string): string => esc(nameOf(v, id));
-  const end = v.log.filter((e) => e.k === 'raend').at(-1);
-  const lose = end?.k === 'raend' && end.last && end.last in stand ? end.last : null;
+  const last = stubenhocker(v);
+  const lose = last && last in stand ? last : null;
   const win = v.winner && v.winner in stand ? v.winner : null;
   const rows = v.players
     .map((p) => p.id)

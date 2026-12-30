@@ -7,6 +7,7 @@ import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import '../../src/ui/raus/index';
 import { App, watch } from '../../src/ui/app';
+import { raPlan } from '../../src/ui/raus/ceremony';
 import { raReset, raSync } from '../../src/ui/raus/fx';
 import { ablauf, RF } from '../../src/ui/raus/logic';
 import type { MeModel } from '../../src/ui/table/types';
@@ -45,6 +46,20 @@ describe('Zeichnen', () => {
       expect(figs).toHaveLength(n * 3);
       expect(zaehl(mitte(v), / tor /g)).toBe(n);
     });
+
+  it('nach der zweiten Partie ist nur deren Letzter der Stubenhocker, nicht auch der aus der ersten', () => {
+    const st = tisch(3);
+    st.log.push({ k: 'raend', p: 'p1', last: 'h', n: ++st.n } as never, { k: 'game', g: 2, n: ++st.n } as never);
+    st.log.push({ k: 'raend', p: 'h', last: 'p2', n: ++st.n } as never);
+    st.phase = 'over';
+    const schild = (ich: string): (string | undefined)[] => {
+      const v = sicht(st, ich);
+      return v.players.map((p) => raSpecBase.seat(v, p)?.tag?.kind);
+    };
+    expect(schild('p1')).toEqual([undefined, undefined, 'loser']);
+    const hoert = (ich: string): boolean => raPlan.nach!.wer(sicht(st, ich));
+    expect(['h', 'p1', 'p2'].map(hoert)).toEqual([false, false, true]);
+  });
 
   it('wen mein Zug träfe, trägt ein Kreuz, und nur bei mir', () => {
     const st = tisch(2);
