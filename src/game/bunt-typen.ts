@@ -1,5 +1,5 @@
 /*
- * Bunt (Arbeitsname, das zwölfte Spiel): Typen und Vertrag. Nur Typen, kein Code: types.ts holt sie sich mit
+ * Bunt (Kennung, das Spiel heißt „Zieh Vier“): Typen und Vertrag. Nur Typen, kein Code: types.ts holt sie sich mit
  * `import type`, das Einstiegsstück wächst dadurch nicht. Die Regeln (R1 bis R21) stehen im Plan vom 29.12.2026 im
  * Swift-Repo, die Härtefälle H1 bis H40 dort in docs/spiele. Vorbild für Aufbau und Abläufe ist maumau-typen.ts.
  *

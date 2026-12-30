@@ -203,7 +203,7 @@ describe('W28 Abstimmen', () => {
     const st = table();
     const bot = st.players.find((p) => p.bot)!;
     expect(act(st, bot.id, { type: 'vote', game: 'durak' })).toBeNull();
-    expect(act(st, 'p-mia', { type: 'vote', game: 'uno' as never })).toEqual({ e: 'any.unknown' });
+    expect(act(st, 'p-mia', { type: 'vote', game: 'skat' as never })).toEqual({ e: 'any.unknown' });
     expect(st.votes).toBeUndefined();
     st.rules.open = true;
     st.rules.fixed = true;

@@ -143,12 +143,12 @@
     "loserName": "Homebody"
   },
   "bunt": {
-    "name": "Colors",
+    "name": "Draw Four",
     "aka": "",
     "tag": "Match the color or the number",
     "mark": "🌈",
     "category": "karten",
-    "color": "#b06bff",
+    "color": "#f23b5e",
     "since": "2.44.0",
     "tilt": "st-l2",
     "startTilt": 3,

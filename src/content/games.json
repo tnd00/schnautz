@@ -143,12 +143,12 @@
     "loserName": "Stubenhocker"
   },
   "bunt": {
-    "name": "Bunt",
+    "name": "Zieh Vier",
     "aka": "",
     "tag": "Farbe oder Zahl, sonst ziehst du",
     "mark": "🌈",
     "category": "karten",
-    "color": "#b06bff",
+    "color": "#f23b5e",
     "since": "2.44.0",
     "tilt": "st-l2",
     "startTilt": 3,

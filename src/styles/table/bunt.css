@@ -134,55 +134,175 @@
     backdrop-filter: blur(6px);
   }
 
-  /* ---------- Vorderseite, vorläufig: volle Farbe, großes Zeichen, Wert in der Ecke ---------- */
+  /* ---------- Vorderseite: Kartenbild D, gezeichnet in src/ui/bunt/face.ts ---------- */
   & .busign {
     font-style: normal;
-  }
-  & .card.bk {
-    background: var(--bk, #221f2e);
-    color: #fff;
-    container-type: size;
-    overflow: hidden;
-    & .bkix {
-      position: absolute;
-      top: 4cqh;
-      left: 8cqw;
-      display: grid;
-      justify-items: center;
-      font-weight: 800;
-      font-size: 27cqw;
-      line-height: 1;
-      & i {
-        font-style: normal;
-        font-size: 18cqw;
-      }
-    }
-    & .bkbig {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      font-size: 52cqw;
-      &::before {
-        content: attr(data-sign);
-        position: absolute;
-        font-size: 78cqw;
-        opacity: 0.28;
-      }
+    & svg {
+      display: inline-block;
+      width: 1.25em;
+      height: 1.25em;
+      vertical-align: -0.28em;
     }
   }
-  & .card.bk1 {
+  & .bk1 {
     --bk: #e5323e;
   }
-  & .card.bk2 {
+  & .bk2 {
     --bk: #ffc21f;
-    color: #1c1b18;
   }
-  & .card.bk3 {
+  & .bk3 {
     --bk: #138a43;
   }
-  & .card.bk4 {
+  & .bk4 {
     --bk: #1f6fe5;
+  }
+  & :is(.busign, .card.bk) {
+    --ink: #1a1830;
+    --rim: #fff;
+    & path,
+    & rect {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    & .rim {
+      stroke: var(--rim);
+    }
+    & :is(.ink, .o, .v) {
+      stroke: var(--ink);
+    }
+    & path.c {
+      fill: var(--bk);
+    }
+    & path.pup {
+      fill: var(--ink);
+    }
+    & path:is(.w, .eye) {
+      fill: #fff;
+    }
+    & .l {
+      stroke: #fff;
+    }
+  }
+  & .card.bk {
+    /* --f ist die Farbe der Fläche, blass gemischt. Die Mischungen darunter folgen ihr */
+    --f: var(--bk, #15132b);
+    --hi: 10%;
+    background: linear-gradient(
+      144.46deg,
+      color-mix(in srgb, var(--f), #fff var(--hi)),
+      var(--f) 50%,
+      color-mix(in srgb, var(--f), var(--ink) 10%)
+    );
+    border-radius: calc(var(--cw) * 0.14);
+    container-type: size;
+    overflow: hidden;
+    &::before {
+      display: none;
+    }
+    & .bkp {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    & .t {
+      fill: color-mix(in srgb, var(--f), #fff var(--t, 26%));
+    }
+    & .t2 {
+      fill: color-mix(in srgb, var(--f), #fff var(--t2, 14%));
+    }
+    & .bkv {
+      transform: translate(20px, 19.5px);
+    }
+    & .bkz {
+      transform: translate(20px, 44.5px);
+    }
+    /* Kleine Karten liegen immer übereinander, zu sehen ist nur ihre Ecke: Sie wird größer, die Mitte weicht aus */
+    @container (width < 64px) {
+      & .bkv {
+        transform: translate(21px, 21px) scale(1.44);
+      }
+      & .bkz {
+        transform: translate(21px, 46px) scale(1.16);
+      }
+      & .bkm {
+        transform: translate(13px, 21.5px) scale(0.86);
+      }
+    }
+    @container (width < 34px) {
+      & :is(.bkm, .bkf) {
+        display: none;
+      }
+      & .bkc {
+        transform: translate(-6px, -2px) scale(1.4);
+      }
+    }
+  }
+  /* Schwarz hat keine eigene Farbe in --bk, sonst erbte sie die nächste Karte */
+  & .card.bk0 {
+    --f: #15132b;
+    --hi: 14%;
+    & .o {
+      stroke: none;
+    }
+  }
+  /* Auf Gelb trägt Weiß nicht, dort steht alles in Tinte */
+  & .card.bk2 {
+    --t: 50%;
+    --t2: 30%;
+  }
+  /* Passt nicht: Nur die Farbe der Karte wird blass, Wert und Zeichen stehen kräftig in Tinte */
+  & .card.bk.dim {
+    --pale: #fff;
+    filter: none;
+    &:not(.bk0) {
+      --f: color-mix(in srgb, var(--bk), var(--pale));
+    }
+    &.bk0 {
+      --f: color-mix(in srgb, #15132b, var(--pale) 30%);
+    }
+    & > * {
+      filter: none;
+      opacity: 1;
+    }
+    &.bk0 .bkf {
+      opacity: 0.6;
+    }
+    & rect.ink {
+      stroke: color-mix(in srgb, var(--ink), var(--pale));
+    }
+  }
+  & .card:is(.bk2, .bk.dim:not(.bk0)) {
+    & .o {
+      stroke: none;
+    }
+    & path.w {
+      fill: var(--ink);
+    }
+    & .l {
+      stroke: var(--ink);
+    }
+    & .v {
+      stroke: var(--f);
+    }
+  }
+  /* Zwei Reihen: Von der oberen bleiben 45 von 140 zu sehen, Wert und Zeichen rücken zusammen */
+  & .buhand:has(.hbr) .card.bk .bkc {
+    transform: translate(1.2px, 1.2px) scale(0.8);
+  }
+  /* Auf dunklem Tisch leuchtete Weiß stärker als eine Karte, die passt */
+  :root:is([data-theme='dark'], [data-look='legacy']) & .card.bk.dim {
+    --pale: #a9a6c4;
+    --rim: #cfcde0;
+  }
+
+  /* ---------- Rahmen am Zug und am Ziel ---------- */
+  /* Die Spielfarbe liegt nah am Rot der Karten und sähe hier nach einem Farbwunsch aus */
+  :root:not([data-look='legacy']) & {
+    --tb-accent: var(--tb-turn-line);
+    --tb-target-ring: 0 0 0 3px var(--tb-turn-line), 0 0 0 6px var(--tb-bubble-bg);
+    --tb-target-soft: 0 0 0 2px var(--tb-turn-line);
   }
 
   /* ---------- Offene Resthand ---------- */
