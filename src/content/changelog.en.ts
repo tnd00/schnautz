@@ -31,6 +31,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Fixed',
         items: [
           'Going back to your table, canceling and trying again right away now works without a detour.',
+          'With a code or an invite you can now also join a private table that you once found in the list.',
           'In Ding Dong Ditch, the table no longer freezes from the second game on, and every card flips again before you can see it.',
           'In Ludo, only the last place of the second game ends up on the sofa now, not the one from the first game too.',
         ],

@@ -1657,8 +1657,8 @@ export const frame = {
         post({ e: 'busy', op });
         $<HTMLInputElement>('#name').value = c.name;
         $<HTMLInputElement>('#joincode').value = c.code;
-        // Wie ein Tipp in der Liste offener Tische (src/open/tables.ts)
-        if (c.fromList) SS.set('otcode', cleanCode(c.code));
+        // Wie ein Tipp in der Liste offener Tische (src/open/tables.ts). Mit Code oder Einladung darf man auch an private
+        SS.set('otcode', c.fromList ? cleanCode(c.code) : '');
         return startJoin();
       case 'resume':
         return resume(c.code);
