@@ -14,6 +14,7 @@ import {
   msgs,
   noLeak,
   REAL,
+  results,
   stakeLobby,
   stakeTable,
   type Msg,
@@ -219,6 +220,96 @@ test('Allein mit KI um Coins geht es los: nach dem Countdown, mit „Neue Partie
   await host.waitForTimeout(6000);
   expect(net.gefragt).toEqual([]);
   expect(await phase(host)).not.toBe('lobby');
+  noLeak(net);
+  expect(errors.list).toEqual([]);
+});
+
+/** Meldungen ans Verzeichnis: freie Plätze, Nummer der Partie und Konten, die für sie setzen dürfen */
+function merkVerzeichnis(p: Page): { frei: number; laeuft: boolean; n?: number; konten: string[] }[] {
+  const out: ReturnType<typeof merkVerzeichnis> = [];
+  p.context().on('request', (r) => {
+    if (!r.url().endsWith('/rpc/tisch_melden') || r.method() !== 'POST') return;
+    const b = r.postDataJSON() as { p_frei: number; p_laeuft: boolean; p_n?: number; p_konten?: string[] };
+    out.push({ frei: b.p_frei, laeuft: b.p_laeuft, n: b.p_n, konten: b.p_konten ?? [] });
+  });
+  return out;
+}
+
+test('R1: Wer allein mit KI um Coins spielt, bleibt in der Liste, gesetzt wird erst ab der nächsten Partie', async ({
+  browser,
+}) => {
+  test.setTimeout(5 * 60_000);
+  const errors = new Errors();
+  const net: Net = { seen: [], routed: [], tisch: new Map(), ohne: new Set(), gefragt: [] };
+  const host = await appPage(browser, errors, 'host', net, { acc: H_ACC });
+  const guest = await appPage(browser, errors, 'gast', net, { acc: G_ACC });
+  const liste = merkVerzeichnis(host);
+  for (const p of [host, guest]) {
+    await p.goto(START + FAST);
+    await startReady(p);
+    await expect.poll(async () => (await msgs(p)).some((m) => m.e === 'ready')).toBe(true);
+  }
+  await frameSend(host, {
+    t: 'host',
+    name: 'Tina',
+    game: 'schnautz',
+    open: true,
+    bots: true,
+    autostart: 3,
+    stake: 400,
+  });
+  await expect(host.locator('#scr-lobby')).toBeVisible();
+  await expect.poll(() => phase(host), { timeout: 20_000 }).not.toBe('lobby');
+  await expect.poll(() => lastMatch(host)).toMatchObject({ own: false, solo: true });
+  const { n, table } = (await lastMatch(host))!;
+  const code = await host.evaluate(() => window.__schnautz!.App.code);
+  // Die Liste zeigt den laufenden Tisch mit freien Plätzen, setzen darf für diese Partie niemand
+  await expect.poll(() => liste.at(-1), { timeout: 15_000 }).toMatchObject({ laeuft: true, n, konten: [] });
+  expect(liste.at(-1)!.frei).toBeGreaterThan(0);
+
+  await frameSend(guest, { t: 'join', name: 'Kalle', code, fromList: true });
+  await expect.poll(async () => (await view(guest))?.phase, { timeout: 30_000 }).toBeTruthy();
+  const gid = await guest.evaluate(() => window.__schnautz!.App.me);
+  expect((await mustView(host)).players.find((p) => p.id === gid)).toMatchObject({ name: 'Kalle', joined: true });
+  await expect.poll(() => lastMatch(guest)).toMatchObject({ n, table, own: false, solo: true });
+
+  // Die Partie läuft echt zu Ende, für die beiden Menschen zieht die normale KI
+  const ziehen = () =>
+    host.evaluate(() => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      s.BOTS.quick = true;
+      for (const p of st.players) {
+        if (p.bot || st.phase === 'over') continue;
+        const a =
+          st.phase === 'end' ? ({ type: 'ready' } as const) : s.botDecide(s.viewFor(st, p.id), Math.random, 'normal');
+        if (a && !(st.phase === 'end' && p.ready)) s.act(st, p.id, a);
+      }
+      s.hostCommit();
+      return st.phase;
+    });
+  await expect.poll(ziehen, { timeout: 150_000, intervals: [250] }).toBe('over');
+  for (const p of [host, guest]) await expect.poll(async () => (await results(p)).length, { timeout: 30_000 }).toBe(1);
+  const [rh, rg] = [(await results(host))[0], (await results(guest))[0]];
+  expect(rg).toMatchObject({ n, table, place: 0, humans: 1 });
+  expect(rh).toMatchObject({ n, table, humans: 1, bots: rg.of - 1 });
+  expect(rh.place).toBeGreaterThan(0);
+  // Bis hier nannte der Tisch für diese Nummer nie ein Konto, und niemand fragte nach Einsätzen
+  expect(liste.filter((m) => m.n === n && m.konten.length)).toEqual([]);
+  expect(net.gefragt).toEqual([]);
+
+  // Die nächste geht für beide um Coins
+  await guest.waitForFunction(
+    () => window.__schnautz!.App.view?.players.find((p) => p.id === window.__schnautz!.App.me)?.acc,
+    null,
+    { timeout: 45_000 },
+  );
+  for (const p of [guest, host]) await frameSend(p, { t: 'act', a: { type: 'ready' } });
+  for (const p of [host, guest])
+    await expect.poll(() => lastMatch(p), { timeout: 30_000 }).toMatchObject({ n: n + 1, own: true });
+  expect((await lastMatch(guest))!.solo).toBeUndefined();
+  expect(liste.filter((m) => m.n === n + 1 && m.konten.length === 2).length).toBeGreaterThan(0);
+  await expect.poll(async () => (await lastMatch(host))?.stakers, { timeout: 30_000 }).toBe(2);
   noLeak(net);
   expect(errors.list).toEqual([]);
 });

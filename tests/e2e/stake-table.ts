@@ -153,7 +153,9 @@ export const results = async (p: Page): Promise<Result[]> =>
 export const lastMatch = async (p: Page) =>
   (await msgs(p))
     .filter((m) => m.e === 'state' || m.e === 'ready')
-    .map((m) => (m.state as { match?: { table: string; n: number; own?: boolean; stakers?: number } }).match)
+    .map(
+      (m) => (m.state as { match?: { table: string; n: number; own?: boolean; solo?: true; stakers?: number } }).match,
+    )
     .filter((x) => !!x)
     .at(-1);
 export const frameSend = (p: Page, cmd: unknown) =>
