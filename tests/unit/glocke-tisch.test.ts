@@ -16,10 +16,11 @@ import { viewFor } from '../../src/game/view';
 import type { TischT } from '../../src/native/bridge';
 import type { J } from '../../src/native/tisch/base';
 import { glocke } from '../../src/native/tisch/glocke';
-import { GL_FLY_MS } from '../../src/net/glocke';
+import { GL_FLY_MS, glClock, glSeen } from '../../src/net/glocke';
 import { G } from '../../src/net/guest';
 import { newRateBook } from '../../src/net/rate';
 import { App } from '../../src/ui/app';
+import { glTap } from '../../src/ui/glocke/input';
 import { GL, glLook, glReset, nearFive } from '../../src/ui/glocke/logic';
 import { glSays } from '../../src/ui/glocke/say';
 import { openHTML } from '../../src/ui/glocke/table';
@@ -285,6 +286,35 @@ describe('Klingeln über das Netz', () => {
     net().msg('p2', { b, ms: 640 });
     expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'p2', ms: 640, lead: 260 });
     expect(net().hot()).toBe(false);
+  });
+
+  // Fällt die App auf den Web-Tisch zurück, stehen die Bilder in ihrer Uhr, getippt wird in der des Browsers
+  it('Rückfall auf den Web-Tisch: Der Schlag auf die Fünf, die schon dalag, zählt mit der ganzen Zeit', () => {
+    vi.stubGlobal('document', { querySelector: () => null });
+    start();
+    vi.advanceTimersByTime(GL_FLIP_MS);
+    zeit('gesehen', Date.now());
+    vi.advanceTimersByTime(300);
+    zeit('still', Date.now());
+    vi.advanceTimersByTime(600);
+    expect(glTap('glring')).toBe(true);
+    expect(host.no).not.toHaveBeenCalled();
+    for (const id of ['p1', 'p2']) net().msg(id, { b: gl().t, ms: 1200 });
+    expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'h', ms: 900 });
+    vi.unstubAllGlobals();
+  });
+
+  it('und umgekehrt: Zeichnet wieder die App, zählt ein Bild vom Web-Tisch mit der ganzen Zeit', () => {
+    start();
+    vi.advanceTimersByTime(GL_FLIP_MS);
+    glClock(false);
+    glSeen(gl(), performance.now());
+    vi.advanceTimersByTime(300);
+    zeit('still', Date.now());
+    vi.advanceTimersByTime(600);
+    zeit('klingeln', Date.now());
+    for (const id of ['p1', 'p2']) net().msg(id, { b: gl().t, ms: 1200 });
+    expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'h', ms: 900 });
   });
 
   it('ein stummes Gerät hält das Urteil nur bis zur Frist auf', () => {

@@ -4,7 +4,7 @@
  */
 import type { LogEntry, View } from '../../game/types';
 import { GL_STILL_MS } from '../../game/glocke-zeit';
-import { GL_FLY_MS, glQuiet, glSeen } from '../../net/glocke';
+import { GL_FLY_MS, glClock, glQuiet, glSeen } from '../../net/glocke';
 import { App, watch } from '../app';
 import { say } from '../a11y/say';
 import { $opt, reduceMotion } from '../dom';
@@ -28,7 +28,10 @@ function listen(): void {
       clearInterval(quiet);
       // Die Szene sagt der App, dass sie nicht mehr melden muss
       watch.table?.();
-    } else if (!native()) glQuiet(performance.now() - LATE_MS);
+    } else if (!native()) {
+      glClock(false);
+      glQuiet(performance.now() - LATE_MS);
+    }
   }, GL_STILL_MS);
 }
 
@@ -46,7 +49,10 @@ function reveal(bild: number): void {
   if (GL.neu) sfx('gl_karte');
   watch.table?.();
   if (native()) return;
-  requestAnimationFrame((ts) => glSeen(S, ts));
+  requestAnimationFrame((ts) => {
+    glClock(false);
+    glSeen(S, ts);
+  });
   if (GL.neu && v.phase === 'play') say(`${nameOf(v, GL.neu.p)}, ${openSay(S, GL.neu.p)}`);
 }
 

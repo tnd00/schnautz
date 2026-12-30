@@ -4,7 +4,7 @@
  * immer, egal welcher Knopf gerade den Fokus hat.
  */
 import type { View } from '../../game/types';
-import { glAim, glRing } from '../../net/glocke';
+import { glAim, glClock, glRing } from '../../net/glocke';
 import { doAct } from '../../net/dispatch';
 import { App } from '../app';
 import { $opt } from '../dom';
@@ -48,6 +48,7 @@ function ring(at: number): void {
   last = performance.now();
   unlockAudio();
   if (canRing(v)) {
+    glClock(false);
     ringAt(v, at);
     $opt('#glbell')?.classList.add('an');
     clearTimeout(up);

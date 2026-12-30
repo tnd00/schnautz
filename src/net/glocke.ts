@@ -210,7 +210,24 @@ const D = {
   rang: 0,
   /** Die Karten werden vorgelesen (App) */
   read: false,
+  /** Uhr, in der `seen` steht: die der App oder die des Browsers */
+  app: false,
+  /** Uhr der App minus die des Browsers */
+  off: 0,
 };
+
+/**
+ * Vor jeder Meldung: In wessen Uhr stehen die Zeiten? Fällt die App auf den Web-Tisch zurück, gelten die Bilder weiter,
+ * nur in der anderen Uhr. Ohne Umrechnen läge die Fünf auf dem Tisch weit in der Zukunft und kein Schlag träfe sie.
+ * Mit `um`, der Zeit der App bei dieser Meldung
+ */
+export function glClock(app: boolean, um = 0): void {
+  if (app) D.off = um - performance.now();
+  if (D.app === app) return;
+  D.app = app;
+  const d = app ? D.off : -D.off;
+  D.seen = D.seen.map((s) => ({ ...s, at: s.at + d, ...(s.read === undefined ? {} : { read: s.read + d }) }));
+}
 
 /** Uhr des Gastgebers in eigene Zeit (Date.now) umgerechnet. Ohne Ping (gerade beigetreten) dreht die Karte ganz um */
 export function glLocal(at: number): number {

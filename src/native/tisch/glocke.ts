@@ -10,7 +10,7 @@
 import type { Player, View } from '../../game/types';
 import { glCardName } from '../../content/texts/glocke';
 import { GL_SHEET, GL_UI } from '../../content/texts/glocke-say';
-import { glQuiet, glRead, glSeen } from '../../net/glocke';
+import { glClock, glQuiet, glRead, glSeen } from '../../net/glocke';
 import { App } from '../../ui/app';
 import { glFlipNow, ringAt } from '../../ui/glocke/input';
 import {
@@ -164,6 +164,7 @@ export const glocke: TischGame = {
   zeit(v, x) {
     const um = x.um;
     if (typeof um !== 'number' || !Number.isFinite(um) || um < 0) return;
+    glClock(true, um);
     if (x.t === 'klingeln') return ringAt(v, um);
     if (x.t === 'still') return glQuiet(um);
     const bild = x.bild as number;
