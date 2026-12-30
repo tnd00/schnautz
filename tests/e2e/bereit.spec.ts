@@ -267,10 +267,11 @@ test('R1: Wer allein mit KI um Coins spielt, bleibt in der Liste, gesetzt wird e
   await expect.poll(() => liste.at(-1), { timeout: 15_000 }).toMatchObject({ laeuft: true, n, konten: [] });
   expect(liste.at(-1)!.frei).toBeGreaterThan(0);
 
-  await frameSend(guest, { t: 'join', name: 'Kalle', code, fromList: true });
+  // So heißt keine KI, sonst hieße der Gast „… 2“
+  await frameSend(guest, { t: 'join', name: 'Wilhelmine', code, fromList: true });
   await expect.poll(async () => (await view(guest))?.phase, { timeout: 30_000 }).toBeTruthy();
   const gid = await guest.evaluate(() => window.__schnautz!.App.me);
-  expect((await mustView(host)).players.find((p) => p.id === gid)).toMatchObject({ name: 'Kalle', joined: true });
+  expect((await mustView(host)).players.find((p) => p.id === gid)).toMatchObject({ name: 'Wilhelmine', joined: true });
   await expect.poll(() => lastMatch(guest)).toMatchObject({ n, table, own: false, solo: true });
 
   // Die Partie läuft echt zu Ende, für die beiden Menschen zieht die normale KI
