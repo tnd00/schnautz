@@ -33,7 +33,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Behoben',
         items: [
           'Gehst du zurück an deinen Tisch, brichst ab und versuchst es gleich noch mal, klappt das jetzt ohne Umweg.',
-          'In Klingelstreich bleibt der Tisch ab der zweiten Partie nicht mehr stehen, und jede Karte dreht sich wieder erst um, bevor man sie sieht.',
+          'In Klingelstreich bleibt der Tisch ab der zweiten Partie nicht mehr stehen. Auch dreht sich jede Karte wieder erst um, bevor man sie sieht.',
           'In Rausschmiss liegt nach der zweiten Partie nur noch ihr Letzter auf dem Sofa, nicht auch der aus der ersten.',
         ],
       },
