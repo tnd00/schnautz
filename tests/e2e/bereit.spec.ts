@@ -310,6 +310,13 @@ test('R1: Wer allein mit KI um Coins spielt, bleibt in der Liste, gesetzt wird e
   expect((await lastMatch(guest))!.solo).toBeUndefined();
   expect(liste.filter((m) => m.n === n + 1 && m.konten.length === 2).length).toBeGreaterThan(0);
   await expect.poll(async () => (await lastMatch(host))?.stakers, { timeout: 30_000 }).toBe(2);
+  // Die App setzt je Schlüssel mit `own` einmal: Bei beiden gab es genau einen, für die erste Partie keinen
+  for (const p of [host, guest]) {
+    const own = (await msgs(p))
+      .map((m) => (m.state as { match?: { table: string; n: number; own?: boolean } } | undefined)?.match)
+      .flatMap((m) => (m?.own ? [`${m.table}|${m.n}`] : []));
+    expect([...new Set(own)]).toEqual([`${table}|${n + 1}`]);
+  }
   noLeak(net);
   expect(errors.list).toEqual([]);
 });
