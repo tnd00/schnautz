@@ -264,6 +264,11 @@ export function stopShake(): void {
 let thrown = -Infinity;
 const FLY_MAX_MS = 3000;
 
+/** Neue Ansicht: Waren andere dran, ist mein Wurf vorbei. Was dann noch fliegt, gehört ihnen und hält meinen nicht auf */
+export function cupSync(v: View): void {
+  if (turnId(v) !== App.me) thrown = -Infinity;
+}
+
 /** Wurf auslösen: geht er nicht, wackelt der Becher mit Grund, sonst fliegen die Würfel sofort los */
 export function throwCup(v: View, fl: PaFling): void {
   const g = cupOf(v);

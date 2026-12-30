@@ -184,6 +184,20 @@ describe('Doppeltipp auf „Würfeln“', () => {
     expect(wuerfe()).toBe(2);
   });
 
+  it('fliegt der Wurf von jemand anderem, wirft mein nächster trotzdem', () => {
+    throwDice(App.view!, TAP_FLING);
+    expect(wuerfe()).toBe(1);
+    // Beim Anwürfeln und Stechen bin ich nach einem fremden Wurf gleich wieder dran, dessen Würfel fliegen noch
+    st.turn = 1;
+    zeig();
+    wait(1000);
+    st.turn = 0;
+    zeig();
+    PA.land = true;
+    throwDice(App.view!, TAP_FLING);
+    expect(wuerfe()).toBe(2);
+  });
+
   it('bleibt die Landung aus, geht es nach drei Sekunden trotzdem weiter', () => {
     throwDice(App.view!, TAP_FLING);
     wurf([6, 6, 6, 2, 1]);

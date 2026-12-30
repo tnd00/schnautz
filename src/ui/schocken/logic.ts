@@ -16,6 +16,7 @@ import { SC_NAME } from '../../content/texts/common';
 import { SC_UI } from '../../content/texts/schocken-say';
 import { App } from '../app';
 import { turnId } from '../helpers';
+import { cupSync } from '../pasch/cup';
 
 /** Spiele ich selbst im Finale: gegen wen */
 export const rival = (ids: readonly string[], nm: (id: string) => string): string | undefined =>
@@ -216,6 +217,7 @@ export function scSync(prev: View | null, v: View): void {
   const Q = prev?.sc;
   const same = !!S && !!Q && prev?.games === v.games && S.t === Q.t;
   const moved = !same || S.roll !== Q.roll || S.fix.length !== Q.fix.length;
+  cupSync(v);
   if (moved) SC.pend.clear();
   else for (const [i, h] of SC.pend) if (!!S.held[i] === h) SC.pend.delete(i);
   if (moved) SC.grip = false;

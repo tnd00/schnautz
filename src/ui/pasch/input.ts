@@ -18,6 +18,7 @@ import { TAP_FLING } from './dice3d';
 import { diceRects, flipDice } from './fx';
 import { INK, INK_MS, paCalling } from './logic';
 import { isHeld, PA, paWhy } from './table';
+import { cupSync } from './cup';
 import { cupAte, resetThrow, throwDice } from './throw';
 
 /** Nur neu zeichnen, ohne dass etwas erneut hereinfliegt */
@@ -118,6 +119,7 @@ export function paSync(prev: View | null, v: View): void {
   const P = v.pa;
   const Q = prev?.pa;
   const moved = !P || !Q || prev?.games !== v.games || P.t !== Q.t || P.roll !== Q.roll;
+  cupSync(v);
   if (moved) PA.pend.clear();
   if (moved) PA.call = false;
   else for (const [i, h] of PA.pend) if (!!P.held[i] === h) PA.pend.delete(i);
