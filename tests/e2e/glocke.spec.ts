@@ -315,6 +315,20 @@ async function offen(page: Page, c: string): Promise<void> {
   await page.waitForTimeout(GL_GRACE_MS + 100);
 }
 
+type Schlag = { auf?: number; tipp?: number };
+
+/** Merkt sich auf der Uhr der Seite, wann sie die Karte zeigt und wann der erste Finger kommt. Gezählt wird je Gerät ab dort */
+const merke = (page: Page, c: string): Promise<void> =>
+  page.evaluate((k) => {
+    const z: Schlag = ((window as unknown as { __schlag: Schlag }).__schlag = {});
+    const bild = (ts: number): void => {
+      if (document.querySelector(`#table .glopen .glc[data-fk="gl:${k}"]:not(.zu)`)) z.auf = ts;
+      else requestAnimationFrame(bild);
+    };
+    requestAnimationFrame(bild);
+    addEventListener('pointerdown', (e) => (z.tipp ??= e.timeStamp), { capture: true });
+  }, c);
+
 /** Trifft ein Finger auf der Klingel auch wirklich die Klingel? Playwright wartet sonst still, bis nichts mehr darüber liegt */
 const klingelFrei = (page: Page): Promise<boolean> =>
   page.evaluate(() => {
@@ -347,6 +361,7 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
   await expect(host.locator(`#opps .opp[data-pid="${ich}"] .glopen .glc:not(.zu)`)).toHaveCount(1);
 
   // Eine Fünf liegt: Der Gast klingelt, der Gastgeber erst danach. Der Haufen geht an den Gast
+  for (const p of [gast, host]) await merke(p, 'a31');
   await stelle(host, {
     offen: await fuer(host, ids, [['a21'], ['a31'], ['d11']]),
     neu: reihe.indexOf(ich),
@@ -354,20 +369,31 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
   await offen(gast, 'a31');
   await offen(host, 'a31');
   await gast.locator('#glbell').tap();
-  await gast.waitForTimeout(250);
-  await host.locator('#glbell').click();
+  const ms = await gast.evaluate(() => {
+    const z = (window as unknown as { __schlag: Required<Schlag> }).__schlag;
+    return z.tipp - z.auf;
+  });
+  // „Danach“ heißt nach eigener Uhr: Eine langsame Seite zeigt die Karte später und wäre sonst zu Recht schneller
+  await host.waitForFunction(
+    (m) => performance.now() - (window as unknown as { __schlag: Required<Schlag> }).__schlag.auf > m,
+    ms + 250,
+  );
+  // Meldung und Spruch liegen jetzt über der Klingel und fangen keinen Schlag ab, auch nicht den des Gastgebers
+  await Promise.all([
+    host.locator('#glbell').click(),
+    ...[gast, host].map(async (p) => {
+      await expect(p.locator(':is(.fieldlbl, .tauntlbl, .fxboom, #announce .ann)').first()).toBeVisible();
+      for (let k = 0; k < 4; k++) {
+        expect(await klingelFrei(p)).toBe(true);
+        await p.waitForTimeout(150);
+      }
+    }),
+  ]);
   await expect
     .poll(async () => host.evaluate(() => window.__schnautz!.H.st!.log.some((e) => e.k === 'glwin')))
     .toBe(true);
   const win = await host.evaluate(() => window.__schnautz!.H.st!.log.filter((e) => e.k === 'glwin').at(-1));
   expect(win, JSON.stringify(win)).toMatchObject({ p: ich, cnt: 3 });
-  // Meldung und Spruch liegen jetzt über der Klingel und fangen keinen Schlag ab
-  await expect(gast.locator(':is(.fieldlbl, .tauntlbl, .fxboom, #announce .ann)').first()).toBeVisible();
-  for (const p of [gast, host])
-    for (let i = 0; i < 4; i++) {
-      expect(await klingelFrei(p)).toBe(true);
-      await p.waitForTimeout(150);
-    }
   // Der zweite Schlag kam zu spät, er kostet nichts
   expect(await host.evaluate(() => window.__schnautz!.H.st!.log.some((e) => e.k === 'glfalse'))).toBe(false);
 
