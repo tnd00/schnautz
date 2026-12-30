@@ -312,7 +312,11 @@ const fuer = async (host: Page, ids: string[], o: string[][]): Promise<string[][
 /** Die Karte liegt offen, und so lange, dass ein Schlag ihr gilt und nicht mehr der davor (GL_GRACE_MS) */
 async function offen(page: Page, c: string): Promise<void> {
   await expect(page.locator(`#table .glopen .glc[data-fk="gl:${c}"]:not(.zu)`)).toBeVisible();
-  await page.waitForTimeout(GL_GRACE_MS + 100);
+  // Ab dem Bild gerechnet, das die Seite wirklich zeichnet: Kommt es spät, meint ein Tipp in der Schonfrist noch das alte
+  await page.evaluate(
+    (ms) => new Promise<void>((ok) => requestAnimationFrame(() => setTimeout(ok, ms))),
+    GL_GRACE_MS + 100,
+  );
 }
 
 type Schlag = { auf?: number; tipp?: number };
