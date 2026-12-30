@@ -2,7 +2,6 @@ import { BOT_NAMES } from '../content/names';
 import { APP_VERSION, cmpVersion } from '../content/version';
 import { rnd } from './cards';
 import {
-  BU_COINS,
   CB_TARGETS,
   cloneRules,
   DEFAULT_RULES,
@@ -25,7 +24,7 @@ import type { Evening, GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, R
 import { forCoins, GAME_SINCE, GAMES, isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
 import { dropLog } from './view';
-import { asBuRules, asEvening, countEvening, joinEvening, newEvening } from './evening';
+import { asBuRules, asEvening, buCoins, countEvening, joinEvening, newEvening } from './evening';
 import { cosmFix } from './cosmetics';
 import { cut } from './names-filter';
 
@@ -449,7 +448,7 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   if (o.open) o.ra.haus = o.ra.tor = o.ra.sechs = false;
   if (o.stake && o.ra.figs === 2) o.ra.figs = DEFAULT_RULES.ra.figs;
   // Bunt: buRules (bunt.ts) sichert es noch einmal
-  if (o.stake) o.bu = { ...BU_COINS };
+  if (o.stake) o.bu = buCoins(o.bu);
   // Wild spielt immer mit Stapeln
   if (o.bu.wild) o.bu.stack = true;
   // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)
