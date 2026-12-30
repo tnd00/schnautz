@@ -285,8 +285,9 @@ function step(st: State, now: number): boolean {
   }
   if (now < C.open) return false;
   C.ask ||= now;
-  dirNext(true);
-  dirTick(st, App.code);
+  // R1: Allein setzt niemand, die Nummer geht erst nach dem Start hinaus und dann ohne Konten
+  dirNext(!solo);
+  if (!solo) dirTick(st, App.code);
   const err = beginNow(st, now, solo);
   if (err === 'wait') {
     // Bis zu 6 Sekunden (directory.ts): Alle sind bereit, gleich geht es los
