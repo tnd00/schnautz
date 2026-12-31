@@ -40,6 +40,7 @@ export const MM_UI = {
 };
 
 export const MM_LINE = {
+  last: (n: number): string => `${n} ${n === 1 ? 'turn' : 'turns'} left, then we count.`,
   match: (suit: string, rank: string): string => `${suit} or ${rank}, otherwise draw a card.`,
   suit: (suit: string): string => `${suit}, otherwise draw a card.`,
   wish: (suit: string): string => `${suit} was called. Play ${suit} or draw.`,
@@ -85,6 +86,11 @@ export const MM_SAY = {
   }),
   out: 'All gone!',
   outs: { text: 'is out of cards', mine: 'played your last card' },
+  soon: 'Counting soon!',
+  soonSub: (n: number): string => `${n} ${n === 1 ? 'turn' : 'turns'} left for everyone together.`,
+  stop: "That's it, time to count!",
+  stuckSub: 'Nobody can play or draw anymore.',
+  brakeSub: (n: number): string => `${n} turns each is plenty.`,
   stuck: 'Nobody can play or draw, time to count.',
   brake: (n: number): string => `${n} turns each is plenty. Time to count.`,
 };
@@ -93,6 +99,8 @@ export const MM_SAY = {
 export const MM_RUF = { mau: 'mm_letzte', out: 'jout_rm' } as const;
 
 export const MM_SHEET = {
+  why: (n: number | null): string =>
+    n === null ? 'Nobody could play or draw anymore.' : `Stopped after ${n} turns each.`,
   out: (name: string | null, me: boolean): string =>
     name === null
       ? 'Nobody got rid of their cards, we count anyway'

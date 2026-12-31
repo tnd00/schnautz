@@ -11,7 +11,7 @@ import type { MmAction } from '../../game/maumau-typen';
 import type { Player, Suit, View } from '../../game/types';
 import { rj } from '../../game/reject';
 import { dragLabel } from '../../content/texts/drag';
-import { MM_SHEET, MM_UI } from '../../content/texts/maumau-say';
+import { MM_LINE, MM_SHEET, MM_UI } from '../../content/texts/maumau-say';
 import { SUIT_NAME } from '../../content/texts/table';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
@@ -25,6 +25,7 @@ import {
   late,
   MM,
   mmHint,
+  mmLeft,
   mmNews,
   mmNote,
   type Move,
@@ -206,11 +207,14 @@ function build(v: View): Built {
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const spec = { ...mmSpecBase, status: mmStatus, sheet: mmSheet };
   const hint = mmHint(v);
+  // Kurz vor der Notbremse zählt der freie Hinweis mit, was passt, steht weiter in status.unter
+  const left = plays(v, App.me) ? mmLeft(v) : 0;
+  const last = left ? MM_LINE.last(left) : '';
   const sheet = mmSheet(v);
   b.szene = sceneOf(v, spec, plaetze, {
     mitte: middle(v, b),
     leiste: bar(v, b),
-    hinweis: hint ? { text: hint } : undefined,
+    hinweis: hint || last ? { text: hint || last } : undefined,
     ergebnis: sheetOf(v, b, sheet, {
       kopf: v.phase === 'end' ? 'karten' : sheet?.key ? 'krone' : 'handschlag',
       zeile: (r) => (r.tone === 'lose' ? 'hamster' : v.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),

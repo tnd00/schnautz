@@ -40,6 +40,8 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Behoben',
         items: [
+          'Endet eine Runde in Zieh Vier oder Mau-Mau, weil zu viele Züge gespielt sind, sagt der Tisch das jetzt rechtzeitig an. In der App zählt ein Hinweis bis zum Schluss mit. Im Ergebnis steht der Grund.',
+          'Gewinnst du in Shithead, steht im Ergebnis kein Spruch mehr, der so klingt, als liefe die Partie noch.',
           'Gehst du nach dem Ende einer Partie, heißt es nicht mehr, dass die KI für dich weiterspielt. Sitzt außer dir nur die KI am Tisch, gehst du ohne Rückfrage.',
           'In Schnautz verdeckt bei 31 und Feuer kein Hinweis mehr die Karten.',
         ],

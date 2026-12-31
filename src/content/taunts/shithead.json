@@ -28,6 +28,13 @@
       "{name} sammelt Shithead-Titel. Inzwischen sind es {n} 💩",
       "Der Haufen kennt den Weg zu {name} inzwischen auswendig. Zum {n}. Mal."
     ],
+    "shWinEnd": [
+      "So macht man das. Hat jemand mitgeschrieben?",
+      "Das ging schnell. Fast schon unhöflich schnell.",
+      "Zuerst raus. Der Haufen riecht heute bei jemand anderem 💩",
+      "Platz eins. Von oben sieht so ein Haufen ganz klein aus 😎",
+      "Hände leer, Weste weiß. Bitte nicht zu laut angeben."
+    ],
     "shWinSelf": [
       "Zuerst fertig. Die anderen dürfen noch ein bisschen üben.",
       "Hände leer, Gewissen rein. Viel Spaß noch da unten 😎",

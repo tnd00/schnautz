@@ -36,6 +36,7 @@ export const BU_UI = {
 };
 
 export const BU_LINE = {
+  last: (n: number): string => `${n} ${n === 1 ? 'turn' : 'turns'} left, then we count.`,
   /** `black`: I hold a black card that can be played right now */
   match: (color: string, value: string, black: boolean): string =>
     black ? `${color}, ${value} or a black card, otherwise draw.` : `${color} or ${value}, otherwise draw a card.`,
@@ -92,11 +93,18 @@ export const BU_SAY = {
   gives: 'Everyone passes their hand on!',
   out: 'All gone!',
   outs: { text: 'is out of cards', mine: 'played your last card' },
+  soon: 'Counting soon!',
+  soonSub: (n: number): string => `${n} ${n === 1 ? 'turn' : 'turns'} left for everyone together.`,
+  stop: "That's it, time to count!",
+  stuckSub: 'Nobody can play or draw anymore.',
+  brakeSub: (n: number): string => `${n} turns each is plenty.`,
   stuck: 'Nobody can play or draw, time to count.',
   brake: (n: number): string => `${n} turns each is plenty. Time to count.`,
 };
 
 export const BU_SHEET = {
+  why: (n: number | null): string =>
+    n === null ? 'Nobody could play or draw anymore.' : `Stopped after ${n} turns each.`,
   out: (name: string | null, me: boolean): string =>
     name === null
       ? 'Nobody got rid of their cards, we count anyway'

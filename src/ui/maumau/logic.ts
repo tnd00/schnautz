@@ -5,7 +5,7 @@
  */
 import { rankOf, suitOf } from '../../game/cards';
 import { SH_ORD, SUIT_ORD } from '../../game/constants';
-import { mmCanDraw, mmFits, mmPlayable, mmRules, mmWhyNot } from '../../game/maumau';
+import { mmBrake, mmCanDraw, mmFits, mmPlayable, mmRules, mmWhyNot } from '../../game/maumau';
 import type { MmAction } from '../../game/maumau-typen';
 import { rj, type Reject } from '../../game/reject';
 import type { Card, Suit, View } from '../../game/types';
@@ -96,6 +96,21 @@ export function mmNews(v: View): string {
 export function forgot(v: View, id: string): boolean {
   const e = v.log.filter((x) => x.k.startsWith('mm') && x.k !== 'mmmix').pop();
   return v.phase === 'play' && e?.k === 'mmforgot' && e.p === id;
+}
+
+/** Züge pro Kopf bis zur Notbremse */
+export function mmPerHead(v: View): number {
+  const people = Object.keys(v.mm?.sum ?? {}).length;
+  return mmBrake(people);
+}
+
+/** So viele Züge kommen noch, bis gezählt wird. 0, solange noch jede Person mehr als zweimal drankommt */
+export function mmLeft(v: View): number {
+  const S = v.mm;
+  if (!S || v.phase !== 'play') return 0;
+  const people = Object.keys(S.sum).length;
+  const left = people * mmPerHead(v) - S.n;
+  return left > 0 && left <= 2 * people ? left : 0;
 }
 
 /** Worauf ich gerade achten muss, leer in einem gewöhnlichen Zug. Klartext, Namen unmaskiert */

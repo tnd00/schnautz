@@ -49,6 +49,8 @@ export const MM_UI = {
 
 /** Zeilen am eigenen Platz und für den Vorleser */
 export const MM_LINE = {
+  /** Zählt vor der Notbremse mit */
+  last: (n: number): string => `Noch ${n} ${n === 1 ? 'Zug' : 'Züge'}, dann wird gezählt.`,
   match: (suit: string, rank: string): string => `${suit} oder ${rank}, sonst zieh eine Karte.`,
   /** Ein Bube liegt ohne Wunsch, auf den darf keiner */
   suit: (suit: string): string => `${suit}, sonst zieh eine Karte.`,
@@ -101,6 +103,12 @@ export const MM_SAY = {
   }),
   out: 'Mau-Mau!',
   outs: { text: 'hat keine Karten mehr', mine: 'hast keine Karten mehr' },
+  /** Notbremse kurz vorher, `n`: Züge aller zusammen */
+  soon: 'Gleich wird gezählt!',
+  soonSub: (n: number): string => `Noch ${n} ${n === 1 ? 'Zug' : 'Züge'} für alle zusammen.`,
+  stop: 'Schluss, jetzt wird gezählt!',
+  stuckSub: 'Niemand kann mehr legen oder ziehen.',
+  brakeSub: (n: number): string => `${n} Züge pro Kopf, das reicht.`,
   stuck: 'Niemand kann mehr legen oder ziehen, jetzt wird gezählt.',
   brake: (n: number): string => `${n} Züge pro Kopf, das reicht. Jetzt wird gezählt.`,
 };
@@ -109,6 +117,9 @@ export const MM_SAY = {
 export const MM_RUF = { mau: 'mm_mau', out: 'mm_maumau' } as const;
 
 export const MM_SHEET = {
+  /** Warum Schluss war, obwohl niemand fertig wurde. `n`: Züge pro Kopf, null, wenn nichts mehr ging */
+  why: (n: number | null): string =>
+    n === null ? 'Niemand konnte mehr legen oder ziehen.' : `Schluss nach ${n} Zügen pro Kopf.`,
   /** Titel nach einer Runde, `name` null: Niemand wurde fertig */
   out: (name: string | null, me: boolean): string =>
     name === null

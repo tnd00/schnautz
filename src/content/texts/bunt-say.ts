@@ -48,6 +48,8 @@ export const BU_UI = {
 
 /** Zeilen am eigenen Platz und für den Vorleser */
 export const BU_LINE = {
+  /** Zählt vor der Notbremse mit */
+  last: (n: number): string => `Noch ${n} ${n === 1 ? 'Zug' : 'Züge'}, dann wird gezählt.`,
   /** `black`: Ich halte eine schwarze Karte, die gerade geht */
   match: (color: string, value: string, black: boolean): string =>
     black
@@ -116,11 +118,20 @@ export const BU_SAY = {
   gives: 'Alle geben ihre Hand weiter!',
   out: 'Hand leer!',
   outs: { text: 'hat keine Karten mehr', mine: 'hast keine Karten mehr' },
+  /** Notbremse kurz vorher, `n`: Züge aller zusammen */
+  soon: 'Gleich wird gezählt!',
+  soonSub: (n: number): string => `Noch ${n} ${n === 1 ? 'Zug' : 'Züge'} für alle zusammen.`,
+  stop: 'Schluss, jetzt wird gezählt!',
+  stuckSub: 'Niemand kann mehr legen oder ziehen.',
+  brakeSub: (n: number): string => `${n} Züge pro Kopf, das reicht.`,
   stuck: 'Niemand kann mehr legen oder ziehen, jetzt wird gezählt.',
   brake: (n: number): string => `${n} Züge pro Kopf, das reicht. Jetzt wird gezählt.`,
 };
 
 export const BU_SHEET = {
+  /** Warum Schluss war, obwohl niemand fertig wurde. `n`: Züge pro Kopf, null, wenn nichts mehr ging */
+  why: (n: number | null): string =>
+    n === null ? 'Niemand konnte mehr legen oder ziehen.' : `Schluss nach ${n} Zügen pro Kopf.`,
   /** Titel nach einer Runde, `name` null: Niemand wurde fertig */
   out: (name: string | null, me: boolean): string =>
     name === null

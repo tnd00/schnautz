@@ -28,6 +28,13 @@
       "{name} collects Shithead titles. That's {n} now 💩",
       "The pile knows the way to {name} by heart by now. Visit number {n}."
     ],
+    "shWinEnd": [
+      "That's how it's done. Anyone taking notes?",
+      "That was quick. Almost rudely quick.",
+      "Out first. The pile smells like someone else today 💩",
+      "First place. From up here the pile looks tiny 😎",
+      "Empty hands, spotless record. Try not to brag too loudly."
+    ],
     "shWinSelf": [
       "Out first. The others can keep practicing.",
       "Empty hands, clear conscience. Have fun down there 😎",

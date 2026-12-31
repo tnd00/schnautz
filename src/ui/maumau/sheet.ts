@@ -11,6 +11,7 @@ import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf, pById } from '../helpers';
 import { type Sheet, type SheetRow, winHead } from '../render/result';
+import { mmPerHead } from './logic';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
 
@@ -46,6 +47,10 @@ export function mmSheet(v: View): Sheet | null {
     }));
   const seed = `mm${v.games}|${S.r}`;
   const shared = { bets: '', rows, cls: 'mmsheet' };
+  // Niemand wurde fertig: Der Grund steht dabei, die Meldung am Tisch ist dann schon weg
+  const stop = by ? undefined : v.log.filter((e) => e.k === 'mmstop').pop();
+  const why = stop?.k === 'mmstop' ? MM_SHEET.why(stop.how === 'brake' ? mmPerHead(v) : null) : '';
+  const withWhy = (lead: string): string => [why, lead].filter(Boolean).join(' ');
   if (!over) {
     const mine = by === App.me;
     const out = v.log.filter((e) => e.k === 'mmout').pop();
@@ -54,7 +59,7 @@ export function mmSheet(v: View): Sheet | null {
       ...shared,
       icon: by ? sign('🏆') : sign('🤝'),
       title: MM_SHEET.out(by && nm(by), mine),
-      lead: MM_SHEET.next(Math.max(1, rounds - S.r)),
+      lead: withWhy(MM_SHEET.next(Math.max(1, rounds - S.r))),
       key: by,
       taunt: by
         ? {
@@ -68,9 +73,11 @@ export function mmSheet(v: View): Sheet | null {
   const times = num(pById(v, lose ?? '')?.stats?.maumau?.lost);
   const name = lose ? nameOf(v, lose) : '';
   const pot = lose === App.me ? 'mmLoserSelf' : times >= 2 ? 'mmLoserAgain' : 'mmLoserOther';
+  const head = winHead(v, win, lose ? MM_SHEET.loser(esc(name), lose === App.me) : '');
   return {
     ...shared,
-    ...winHead(v, win, lose ? MM_SHEET.loser(esc(name), lose === App.me) : ''),
+    ...head,
+    lead: withWhy(head.lead),
     taunt:
       win === App.me
         ? { text: taunt('mmWinSelf', null, seed), good: true }

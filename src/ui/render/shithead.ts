@@ -807,7 +807,7 @@ export function shSheet(v: View): Sheet | null {
   if (loser) {
     const seed = `o${v.games}`;
     if (loser === App.me) tt = { text: taunt('shLoserSelf', null, seed), good: false };
-    else if (first === App.me) tt = { text: taunt('shWinSelf', null, seed), good: true };
+    else if (first === App.me) tt = { text: taunt('shWinEnd', null, seed), good: true };
     else tt = { text: taunt('shLoserOther', { name: nameOf(v, loser, names[loser]) }, seed), good: false };
   }
   const order = loser ? [...r.ranking, loser] : r.ranking;

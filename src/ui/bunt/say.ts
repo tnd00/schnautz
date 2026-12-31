@@ -2,8 +2,6 @@
  * Bunt: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts). Legen und Ziehen klingen nur
  * (flights.ts). Am Partieende nennt hier nichts Punkte oder das Schlusslicht.
  */
-import { buRules } from '../../game/bunt';
-import { buTurns } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
 import { buColor, buWord } from '../../content/texts/bunt-namen';
 import { BU_LINE, BU_SAY } from '../../content/texts/bunt-say';
@@ -16,13 +14,31 @@ import { cueOf, SAY, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { BU_OUT_MS } from './ceremony';
-import { handCount, plays } from './logic';
+import { buLeft, buPerHead, handCount, plays } from './logic';
 
 /** Ein Satz hinter einem Namen als ganzer Satz, für die Zeile unter einem großen Titel */
 const whole = (v: View, pid: string, m: { text: string; mine: string }): string =>
   esc(`${nameOf(v, pid)} ${pid === App.me ? m.mine : m.text}`);
 
+/** Runde, in der die Notbremse schon angekündigt ist */
+let warned = '';
+
+/** Notbremse: einmal ansagen, bevor Schluss ist. Danach zählt der Hinweis in der App mit */
+function warn({ prev, v }: LevelCtx): void {
+  const left = buLeft(v);
+  const key = `${App.code}|${v.games}|${v.bu?.r}`;
+  if (!left || warned === key || ffwdInLog(v.log)) return;
+  warned = key;
+  // Nach dem Neuladen mittendrin steht es schon im Hinweis
+  if (buLeft(prev)) return;
+  emit(
+    { level: 'big', beat: true },
+    { text: BU_LINE.last(left), title: BU_SAY.soon, sub: esc(BU_SAY.soonSub(left)), ms: 2000 },
+  );
+}
+
 export function buSays(c: LevelCtx, e: LogEntry): void {
+  warn(c);
   const cue = cueOf(e, c);
   // Nach der Runde wartet das Blatt auf die Meldungen. Beim Vorspulen kommt keins, am Partieende wartet die Zeremonie
   const last = c.v.phase === 'end' && !ffwdInLog(c.v.log);
@@ -136,7 +152,12 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
         sfx: 'jout_rm',
       });
     case 'bustop':
-      return say({ text: e.how === 'brake' ? BU_SAY.brake(buTurns(people, buRules(c.v).draw)) : BU_SAY.stuck });
+      return say({
+        text: e.how === 'brake' ? BU_SAY.brake(buPerHead(c.v)) : BU_SAY.stuck,
+        title: BU_SAY.stop,
+        sub: esc(e.how === 'brake' ? BU_SAY.brakeSub(buPerHead(c.v)) : BU_SAY.stuckSub),
+        ms: 2000,
+      });
     case 'buscore': {
       // Pech klingt nur, wo ich hinten liege, erst nach „Alles weg“ und am Partieende nie (Enthüllung)
       const most = Math.max(...Object.values(e.pts));

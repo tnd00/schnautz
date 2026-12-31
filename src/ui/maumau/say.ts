@@ -2,7 +2,6 @@
  * Mau-Mau: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts). Legen und Ziehen klingen nur
  * (flights.ts). Am Partieende nennt hier nichts Punkte oder den Hamster.
  */
-import { mmBrake } from '../../game/maumau';
 import type { LogEntry, View } from '../../game/types';
 import { MM_LINE, MM_RUF, MM_SAY } from '../../content/texts/maumau-say';
 import { SUIT_NAME } from '../../content/texts/table';
@@ -15,13 +14,31 @@ import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { MM_OUT_MS } from './ceremony';
-import { handCount, plays } from './logic';
+import { handCount, mmLeft, mmPerHead, plays } from './logic';
 
 /** Ein Satz hinter einem Namen als ganzer Satz, für die Zeile unter einem großen Titel */
 const whole = (v: View, pid: string, m: { text: string; mine: string }): string =>
   esc(`${nameOf(v, pid)} ${pid === App.me ? m.mine : m.text}`);
 
+/** Runde, in der die Notbremse schon angekündigt ist */
+let warned = '';
+
+/** Notbremse: einmal ansagen, bevor Schluss ist. Danach zählt der Hinweis in der App mit */
+function warn({ prev, v }: LevelCtx): void {
+  const left = mmLeft(v);
+  const key = `${App.code}|${v.games}|${v.mm?.r}`;
+  if (!left || warned === key || ffwdInLog(v.log)) return;
+  warned = key;
+  // Nach dem Neuladen mittendrin steht es schon im Hinweis
+  if (mmLeft(prev)) return;
+  emit(
+    { level: 'big', beat: true },
+    { text: MM_LINE.last(left), title: MM_SAY.soon, sub: esc(MM_SAY.soonSub(left)), ms: 2000 },
+  );
+}
+
 export function mmSays(c: LevelCtx, e: LogEntry): void {
+  warn(c);
   const cue = cueOf(e, c);
   // Nach der Runde wartet das Blatt auf die Meldungen. Beim Vorspulen kommt keins, am Partieende wartet die Zeremonie
   const last = c.v.phase === 'end' && !ffwdInLog(c.v.log);
@@ -119,7 +136,10 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
       });
     case 'mmstop':
       return say({
-        text: e.how === 'brake' ? MM_SAY.brake(mmBrake(Object.keys(c.v.mm?.sum ?? {}).length)) : MM_SAY.stuck,
+        text: e.how === 'brake' ? MM_SAY.brake(mmPerHead(c.v)) : MM_SAY.stuck,
+        title: MM_SAY.stop,
+        sub: esc(e.how === 'brake' ? MM_SAY.brakeSub(mmPerHead(c.v)) : MM_SAY.stuckSub),
+        ms: 2000,
       });
     case 'mmscore': {
       // Pech klingt nur, wo ich hinten liege, erst nach „Mau-Mau“ und am Partieende nie (Enthüllung)

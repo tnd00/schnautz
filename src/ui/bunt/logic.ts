@@ -5,6 +5,7 @@
  */
 import { buCanDraw, buFits, buMust, buPlayable, buRules, buToOne, buWhyNot } from '../../game/bunt';
 import { buKind } from '../../game/bunt-karten';
+import { buTurns } from '../../game/constants';
 import type { BuAction, BuColor } from '../../game/bunt-typen';
 import { rj, type Reject } from '../../game/reject';
 import type { Card, View } from '../../game/types';
@@ -104,6 +105,21 @@ export function buNews(v: View): string {
 export function forgot(v: View, id: string): boolean {
   const e = v.log.filter((x) => x.k.startsWith('bu') && x.k !== 'bumix').pop();
   return v.phase === 'play' && e?.k === 'buforgot' && e.p === id;
+}
+
+/** Züge pro Kopf bis zur Notbremse */
+export function buPerHead(v: View): number {
+  const people = Object.keys(v.bu?.sum ?? {}).length;
+  return buTurns(people, buRules(v).draw);
+}
+
+/** So viele Züge kommen noch, bis gezählt wird. 0, solange noch jede Person mehr als zweimal drankommt */
+export function buLeft(v: View): number {
+  const S = v.bu;
+  if (!S || v.phase !== 'play') return 0;
+  const people = Object.keys(S.sum).length;
+  const left = people * buPerHead(v) - S.n;
+  return left > 0 && left <= 2 * people ? left : 0;
 }
 
 /** Worauf ich gerade achten muss, leer in einem gewöhnlichen Zug. Klartext, Namen unmaskiert */

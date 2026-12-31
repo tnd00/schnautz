@@ -18,6 +18,7 @@ import { buBar, buGo, buPick, buSend } from '../../ui/bunt/input';
 import {
   BU,
   buHint,
+  buLeft,
   buMatch,
   buNews,
   cardWhy,
@@ -229,11 +230,14 @@ function build(v: View): Built {
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const spec = { ...buSpecBase, status: buStatus, sheet: buSheet };
   const hint = buHint(v);
+  // Kurz vor der Notbremse zählt der freie Hinweis mit, was passt, steht weiter in status.unter
+  const left = plays(v, App.me) ? buLeft(v) : 0;
+  const last = left ? BU_LINE.last(left) : '';
   const sheet = buSheet(v);
   b.szene = sceneOf(v, spec, plaetze, {
     mitte: middle(v, b),
     leiste: bar(v, b),
-    hinweis: hint ? { text: hint } : undefined,
+    hinweis: hint || last ? { text: hint || last } : undefined,
     ergebnis: sheetOf(v, b, sheet, {
       kopf: v.phase === 'end' ? 'karten' : sheet?.key ? 'krone' : 'handschlag',
       zeile: (r) => (r.tone === 'lose' ? 'schlusslicht' : v.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),
