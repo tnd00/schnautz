@@ -101,7 +101,7 @@ describe('Sonderregeln mit Sprungziel', () => {
     expect(sec('pasch', { pa: { ...DEFAULT_RULES.pa, drop: false } }, 'Ohne „Würfel fällt vom Tisch“')).toBe(
       'Würfel vom Tisch',
     );
-    expect(sec('pasch', { turnSecs: 45 }, '45 s pro Wurf')).toBe('Zeitlimit');
+    expect(sec('pasch', { turnSecs: 45 }, 'etwa 45 s pro Wurf')).toBe('Zeitlimit');
   });
 
   it('im Regelfenster ist jede Sonderregel ein Knopf auf den Abschnitt mit diesem Titel', () => {

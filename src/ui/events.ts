@@ -9,6 +9,7 @@ import { ctxOfView, rejectText } from '../content/texts';
 import { SEAT } from '../content/texts/seat';
 import { BRIDGE_TEXT, START_TEXT } from '../content/texts/ui-core';
 import { UI_TEXT } from '../content/texts/ui-sheets';
+import { stakersOf } from '../game/abort';
 import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../game/constants';
 import type { Action, GameKind, TossItem, View } from '../game/types';
 import { fastForward } from '../net/bots';
@@ -51,7 +52,7 @@ import { renderEmotes } from './render/emotes';
 import { render } from './render/index';
 import { legendOn, renderLegend } from './legend';
 import { renderLog } from './render/log';
-import { abortQuestion, FFWD_ON_HTML, running, stakersOf } from './render/result';
+import { abortQuestion, FFWD_ON_HTML, running } from './render/result';
 import { renderGame } from './render/schnautz';
 import { layoutSwapOpps, renderSh, shBtnTap, shMine, shSrc } from './render/shithead';
 import { barGuard } from './table/bar';
@@ -282,7 +283,7 @@ function leaveAsk(): [text: string, ok: string] {
       const rest = v.players.filter((p) => p.id !== App.me);
       const alone = rest.every((p) => p.bot) && rest.some((p) => p.gone);
       if (closesPot()) return [SEAT.closeStake, A.closeOk];
-      const lost = alone ? SEAT.closeStakeGone : stakersOf(v) === 2 ? SEAT.closeStakeTwo : SEAT.closeStakeLost;
+      const lost = alone ? SEAT.closeStakeGone : stakersOf(v, v.me) === 2 ? SEAT.closeStakeTwo : SEAT.closeStakeLost;
       return [lost(mine), A.closeOk];
     }
     return [mine ? SEAT.leaveStakeTo(next.name, mine) : SEAT.leaveTo(next.name, running(v)), A.leaveOk];
@@ -1287,7 +1288,7 @@ export function initEvents(): void {
     const val = document.querySelector('#tval');
     const L = lobbyUI();
     if (!L) return;
-    if (val) val.textContent = L.turnLabel(s);
+    if (val) val.textContent = L.turnLabel(s, App.view?.game ?? 'schnautz');
     t.setAttribute('aria-valuetext', L.turnText(s, App.view?.game ?? 'schnautz'));
   });
   $('#btn-host').onclick = startHost;

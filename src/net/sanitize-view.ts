@@ -992,6 +992,8 @@ export function sanitizeView(v: View): boolean {
       t.call = { ms: clamp(c.ms, NEXT_MAX_MS), wait: ids(c.wait) };
     }
     if (t.hold !== 'wait' && t.hold !== 'long') delete t.hold;
+    // Nur zur Anzeige des Topfs, gesetzt haben mindestens zwei
+    if (!Number.isInteger(t.stakers) || (t.stakers as number) < 2 || (t.stakers as number) > 8) delete t.stakers;
     if (t.eve != null)
       t.eve = nums(t.eve)
         .slice(0, 4)

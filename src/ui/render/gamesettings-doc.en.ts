@@ -287,7 +287,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
       kind: 'choice',
       value: s,
       // W62: at an open table only the three steps of the game
-      options: (r.open ? openTurnSecs(g) : TURN_SECS).map((n) => ({ value: n, label: turnLabel(n) })),
+      options: (r.open ? openTurnSecs(g) : TURN_SECS).map((n) => ({ value: n, label: turnLabel(n, g) })),
     },
   ];
 }

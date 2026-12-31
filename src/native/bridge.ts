@@ -38,7 +38,7 @@ import { canRespin, showFew, wheelOf } from '../game/show';
 import type { Action, CosmIn, Evening, GameKind, LogEntry, Show, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
-import { report } from '../net/directory';
+import { dirListing, report } from '../net/directory';
 import { SETS } from '../net/dispatch';
 import { G } from '../net/guest';
 import { H, hostCommit } from '../net/host';
@@ -73,7 +73,6 @@ import { designOf, setCosmLook, setDeck, setLook, type Design } from '../ui/look
 import { callSecs, nextSecs } from '../ui/nextround';
 import { loadGuard, openCmd } from '../ui/open';
 import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
-import { stakersOf } from '../ui/render/result';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, seenAt, SS } from '../ui/storage';
@@ -378,10 +377,16 @@ export interface BridgeState {
   /**
    * W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby. W100: `own` nur mit
    * Einsatz, true, wenn an diesem Gerät jemand für diese Partie zugesagt hat (`noteYes`). Nur dann setzt die App.
-   * Q36: `stakers` nur beim Gastgeber, so viele haben gesetzt, auch wer seitdem ging. Fehlt, solange es nicht sicher ist
+   * Q36: `stakers`, so viele haben gesetzt, auch wer seitdem ging. Fehlt, solange es nicht sicher ist, und dient nur der
+   * Anzeige. Seit 2.46 auch bei Gästen, dort kommt die Zahl ungeprüft vom Gastgeber
    * R1: `solo` heißt, diese Partie begann mit nur einem Menschen und geht für niemanden um Coins, auch nicht für Dazukommende
    */
   match?: { table: string; n: number; own?: boolean; solo?: true; stakers?: number };
+  /**
+   * W134: nur beim Gastgeber eines offenen Tisches, der gerade nicht in der Liste steht. `missing` kann gleich vorbei
+   * sein, bei `gone` gehört der Eintrag jemand anderem. Fehlt sonst, auch bei einer Störung
+   */
+  listing?: 'missing' | 'gone';
   /** W94: nur auf dem Startbildschirm und nur, wenn es einen Tisch zum Zurückkehren gibt */
   saved?: BridgeSaved;
 }
@@ -721,6 +726,7 @@ export function bridgeState(): BridgeState {
   const f = frameState();
   const p = prefs();
   const saved = savedNow();
+  const listing = f.role === 'host' && H.st ? dirListing(H.st) : undefined;
   return {
     screen: screenNow,
     role: f.role,
@@ -746,8 +752,15 @@ export function bridgeState(): BridgeState {
     ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
     ...(f.view?.rules.stake ? { stake: f.view.rules.stake } : {}),
     ...(f.view && f.view.phase !== 'lobby' && f.code
-      ? { match: { ...matchOf(f.view, f.code), ...ownYes(f.view), ...stakers(f.view) } }
+      ? {
+          match: {
+            ...matchOf(f.view, f.code),
+            ...ownYes(f.view),
+            ...(f.view.stakers ? { stakers: f.view.stakers } : {}),
+          },
+        }
       : {}),
+    ...(listing ? { listing } : {}),
     ...(saved ? { saved } : {}),
   };
 }
@@ -1353,14 +1366,6 @@ function ownYes(v: View): { own?: boolean; solo?: true } {
   const own = !soloAt(v, n) && isYes(v, n);
   // Wer selbst zugesagt hat, dem sagt es der Gastgeber nicht
   return { own, ...(!own && v.solo === n ? { solo: true } : {}) };
-}
-
-/** Q36: Sicher ist die Zahl erst, wenn der Server alle Einsätze bestätigt hat (`paid`, src/net/unpaid.ts) */
-function stakers(v: View): { stakers?: number } {
-  const st = App.role === 'host' ? H.st : null;
-  if (!st?.rules.stake || !abortable(v) || v.phase === 'pot' || st.paid !== st.evening?.starts) return {};
-  const n = stakersOf(v);
-  return n ? { stakers: n } : {};
 }
 
 /** Jeder eigene Tipp, bevor er hinausgeht. „Neu starten“ mitten in der Partie sagt schon für die nächste zu */

@@ -91,7 +91,7 @@ function timeRow(r: Rules, g: GameKind, edit: boolean): string {
     `<div class="rrow rtime${dev ? ' dev' : ''}"><span class="rt">${timeTitle(g)}${dev && !edit ? DEV_TAG : ''}</span>` +
     `<input type="range" class="range" min="${lo}" max="${hi}" step="1" value="${i}" data-range="turnSecs" ` +
     `aria-label="${timeTitle(g)}" aria-valuetext="${turnText(s, g)}"${dis(edit)}>` +
-    `<b class="st-num tval" id="tval">${turnLabel(s)}</b><small id="tsub">${turnSub(s, g)}</small></div>`
+    `<b class="st-num tval" id="tval">${turnLabel(s, g)}</b><small id="tsub">${turnSub(s, g)}</small></div>`
   );
 }
 

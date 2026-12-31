@@ -5,9 +5,9 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Action, State } from '../../src/game/types';
+import type { Action, State, View } from '../../src/game/types';
 
-const scr = vi.hoisted(() => ({ now: 'lobby' }));
+const scr = vi.hoisted(() => ({ now: 'lobby', liste: undefined as 'missing' | 'gone' | undefined }));
 const leaveTable = vi.hoisted(() => vi.fn());
 vi.mock('../../src/ui/screens', async (orig) => ({
   ...(await orig<object>()),
@@ -16,6 +16,8 @@ vi.mock('../../src/ui/screens', async (orig) => ({
   },
 }));
 vi.mock('../../src/net/host', async (orig) => ({ ...(await orig<object>()), hostCommit: vi.fn() }));
+// Was das Verzeichnis dazu weiß, prüft directory.test.ts
+vi.mock('../../src/net/directory', async (orig) => ({ ...(await orig<object>()), dirListing: () => scr.liste }));
 vi.mock('../../src/net/device', () => ({ deviceHash: () => new Promise(() => {}) }));
 // Wie die echte Fassung, nur ohne DOM: Die Brücke hört jede Ablehnung über watch.rej
 vi.mock('../../src/ui/feedback', async (orig) => ({
@@ -488,10 +490,6 @@ describe('match.own, die Zusage dieses Geräts', () => {
     expect(await zahl()).toBe(3);
     unpaidSeat(st, 'k');
     expect(await zahl()).toBe(2);
-    // Einem Gast sagt es niemand, abbrechen kann er auch nicht
-    App.role = 'guest';
-    expect(await zahl()).toBeUndefined();
-    App.role = 'host';
     // Spielt niemand mehr dagegen, gewinnt beim Abbruch auch niemand
     toBot(st, 'g');
     expect(await zahl()).toBeUndefined();
@@ -501,6 +499,47 @@ describe('match.own, die Zusage dieses Geräts', () => {
     st.players.forEach((p) => delete p.bot);
     play(st);
     expect(await zahl()).toBeUndefined();
+  });
+
+  it('8.3: Auch Gäste sehen, wie viele gesetzt haben, aber erst, wenn es sicher ist', async () => {
+    const { sanitizeView } = await import('../../src/net/sanitize-view');
+    const { viewFor } = await import('../../src/game/view');
+    const { st, App } = await table('g');
+    // Wie über das Netz: als JSON und geprüft
+    const zahl = (x?: unknown): unknown => {
+      const v = JSON.parse(JSON.stringify({ ...viewFor(st, 'g'), ...(x === undefined ? {} : { stakers: x }) })) as View;
+      expect(sanitizeView(v)).toBe(true);
+      expect(v).not.toHaveProperty('paid');
+      App.view = v;
+      return br.bridgeState().match?.stakers;
+    };
+    play(st);
+    expect(zahl()).toBeUndefined();
+    st.paid = st.evening!.starts;
+    expect(zahl()).toBe(3);
+    for (const x of [2, 8]) expect(zahl(x)).toBe(x);
+    for (const x of [0, 1, 9, 2.5, -3, '3', null, {}, [3], true]) expect(zahl(x), JSON.stringify(x)).toBeUndefined();
+    st.phase = 'over';
+    expect(zahl()).toBeUndefined();
+    // Ein Rest aus einem übergebenen Stand zählt nicht
+    Object.assign(st, { stakers: 5 });
+    expect(zahl()).toBeUndefined();
+  });
+
+  it('W134: Der Gastgeber erfährt, dass sein Tisch nicht in der Liste steht, wie im Beispiel', async () => {
+    const { App, state } = await table();
+    expect(br.bridgeState()).not.toHaveProperty('listing');
+    scr.liste = 'gone';
+    expect(br.bridgeState().listing).toBe('gone');
+    scr.liste = 'missing';
+    const want = JSON.parse(
+      readFileSync(new URL('../fixtures/bridge/nachricht-state-liste.json', import.meta.url), 'utf8'),
+    ) as ReturnType<typeof state>;
+    expect(want.state.listing).toBe('missing');
+    expect(Object.keys(want.state).sort()).toEqual(Object.keys(state().state).sort());
+    App.role = 'guest';
+    expect(br.bridgeState()).not.toHaveProperty('listing');
+    scr.liste = undefined;
   });
 
   it('ein Gast glaubt dem Gastgeber nicht, dass die Partie ohne Einsatz läuft', async () => {

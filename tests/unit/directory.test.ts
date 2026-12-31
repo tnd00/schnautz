@@ -375,6 +375,30 @@ describe('2.30 Schlüssel des Tisches', () => {
     expect(lost()).toBe(false);
   });
 
+  it('W134: Steht der Tisch nicht in der Liste, weiß es die Brücke, bei einer Störung nicht', async () => {
+    const st = table();
+    const liste = () => dir.dirListing(st);
+    expect(liste()).toBeUndefined();
+    const nach = async (a: typeof answer): Promise<unknown> => {
+      answer = a;
+      await beat(st, 35_000);
+      return liste();
+    };
+    const ja = () => new Response('{"gesperrt":[]}');
+    expect(await nach(no(403, '42501'))).toBe('missing');
+    expect(dir.dirListing(table()), 'anderer Tisch').toBeUndefined();
+    expect(await nach(no(503, ''))).toBeUndefined();
+    expect(await nach(no(403, '42501'))).toBe('missing');
+    expect(await nach(ja)).toBeUndefined();
+    expect(await nach(no(410, 'PT410'))).toBe('gone');
+    // Eine Störung ändert daran nichts, ein privater Tisch gehört nicht in die Liste
+    expect(await nach(no(503, ''))).toBe('gone');
+    st.rules.open = false;
+    expect(liste()).toBeUndefined();
+    st.rules.open = true;
+    expect(await nach(ja)).toBeUndefined();
+  });
+
   it('eine Übergabe während der Meldung bleibt stehen', async () => {
     keep(K1, K2);
     // Die Kette ändert sich, während die Antwort noch unterwegs ist

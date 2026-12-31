@@ -87,7 +87,13 @@ describe('rulesDoc', () => {
     expect(d.atTable).toBe(true);
     expect(d.sonder.map((n) => n.title)).toContain(
       // Bei Rommé sind 45 Sekunden der Standard
-      g === 'pasch' || g === 'schocken' ? '45 s pro Wurf' : g === 'romme' ? '3 Runden' : '45 s pro Zug',
+      g === 'pasch'
+        ? 'etwa 45 s pro Wurf'
+        : g === 'schocken'
+          ? '45 s pro Wurf'
+          : g === 'romme'
+            ? '3 Runden'
+            : '45 s pro Zug',
     );
     expect(d.sonder.length).toBeGreaterThanOrEqual(2);
     expect(d.sections.at(-1)?.paragraphs[0]).toContain('45 Sekunden');

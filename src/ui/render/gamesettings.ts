@@ -76,12 +76,15 @@ const figsDev = (r: Rules, g: GameKind): number => {
   const n = g === 'raus' ? (r.ra ?? DEFAULT_RULES.ra).figs : 0;
   return n === DEFAULT_RULES.ra.figs ? 0 : n;
 };
+/** Bei Pasch ist es in der ersten Runde kürzer und beim Eintragen länger (src/game/clock.ts) */
+const about = (g: GameKind): string => (g === 'pasch' ? 'etwa ' : '');
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
-export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
+export const turnLabel = (s: number, g: GameKind): string => (s ? `${about(g)}${s} s` : 'aus');
 /** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
 export const perTurn = (g: GameKind): string => (g === 'pasch' || g === 'schocken' ? 'pro Wurf' : 'pro Zug');
 /** Dasselbe zum Vorlesen am Regler */
-export const turnText = (s: number, g: GameKind): string => (s ? `${s} Sekunden ${perTurn(g)}` : 'ohne Zeitlimit');
+export const turnText = (s: number, g: GameKind): string =>
+  s ? `${about(g)}${s} Sekunden ${perTurn(g)}` : 'ohne Zeitlimit';
 
 /** Eine Regel als Schalter. Gesperrt bei Gästen. */
 export type RuleDef = {
@@ -579,7 +582,9 @@ export function deviations(r: Rules, g: GameKind): string[] {
   const target = targetDev(r, g);
   if (target) out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
   if (s !== turnDefault(g))
-    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s ${perTurn(g)}` : 'Ohne Zeitlimit'}</li>`);
+    out.push(
+      `<li class="rc on num">${ICON_CLOCK}${s ? `${about(g)}${num(s)} s ${perTurn(g)}` : 'Ohne Zeitlimit'}</li>`,
+    );
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) =>
@@ -606,7 +611,8 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (figs) out.push(`${num(figs)} Figuren`);
   const target = targetDev(r, g);
   if (target) out.push(`bis ${num(target)} Punkte`);
-  if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
+  if (r.turnSecs !== turnDefault(g))
+    out.push(r.turnSecs ? `${about(g)}${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) => out.push(`${d.label} ${d.on ? 'an' : 'aus'}`));
@@ -684,7 +690,7 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
     out.push(
       r.turnSecs
         ? {
-            title: `${num(r.turnSecs)} s ${perTurn(g)}`,
+            title: `${about(g)}${num(r.turnSecs)} s ${perTurn(g)}`,
             text:
               g === 'maumau' || g === 'bunt'
                 ? 'Läuft die Zeit ab, ziehst du von selbst.'

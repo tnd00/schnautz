@@ -92,6 +92,16 @@ export const abortable = (t: Pick<Table, 'phase'>): boolean =>
   t.phase === 'end' ||
   t.phase === 'pot';
 
+/**
+ * Q36: Wie viele in dieser Partie gesetzt haben, auch wer seitdem ging, und 0, wenn niemand mehr dagegen spielt. Bei 2
+ * gewinnt nach einem Abbruch die andere Person, sonst bekommt den Einsatz zurück, wer noch mitspielt. Fremde kommen
+ * mitten in einer Partie um Coins an keinen Platz. Wer ohne Einsatz ging, hat kein `left` mehr (unpaidSeat)
+ */
+export function stakersOf(t: Pick<Table, 'players'>, me: string): number {
+  const paid = t.players.filter((p) => (!p.bot || (p.gone && p.left)) && !p.late);
+  return paid.some((p) => !p.gone && p.id !== me) ? paid.length : 0;
+}
+
 /** W37 Fall 12: Nummer `m` der Partie und Wertung für den abort-Eintrag, nur an Tischen mit Einsatz */
 export const abortStake = (t: Table, by: string, m: number): { m?: number; rk?: AbortSeat[] } =>
   t.rules.stake ? { m, rk: abortRanking(t, by) } : {};

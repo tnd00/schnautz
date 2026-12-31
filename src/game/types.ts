@@ -1159,6 +1159,8 @@ export interface View extends Omit<
   call?: { ms: number; wait: string[] };
   /** 2.30: Um Coins wartet der Tisch auf den Server, vorher läuft keine Uhr. `long`: schon über 90 Sekunden */
   hold?: 'wait' | 'long';
+  /** So viele haben in dieser Partie gesetzt (`stakersOf`), nur zur Anzeige. Fehlt, bis der Server alle bestätigt hat */
+  stakers?: number;
   /** Spielshow: Millisekunden, bis sie von selbst weitergeht (src/net/show.ts), fehlt ohne laufende Frist */
   show?: number;
   /**

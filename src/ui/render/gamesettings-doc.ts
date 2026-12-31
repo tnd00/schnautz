@@ -293,7 +293,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
       kind: 'choice',
       value: s,
       // W62: am offenen Tisch nur die drei Stufen des Spiels
-      options: (r.open ? openTurnSecs(g) : TURN_SECS).map((n) => ({ value: n, label: turnLabel(n) })),
+      options: (r.open ? openTurnSecs(g) : TURN_SECS).map((n) => ({ value: n, label: turnLabel(n, g) })),
     },
   ];
 }

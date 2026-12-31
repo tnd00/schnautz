@@ -1,4 +1,5 @@
 import { DEFAULT_RULES } from './constants';
+import { abortable, stakersOf } from './abort';
 import { cosmView } from './cosmetics';
 import { isLazy, logicOf } from './lazy-games';
 import { strangerSits } from './open-guard';
@@ -52,6 +53,11 @@ export function fitView(v: View, max = VIEW_MAX_BYTES): View {
   dropLog(v.log, cut);
   return v;
 }
+
+/** Sicher ist die Zahl erst, wenn der Server alle Einsätze dieser Partie bestätigt hat (`paid`, src/net/unpaid.ts) */
+const stakersIn = (st: State, me: string): number | undefined =>
+  (st.rules.stake && abortable(st) && st.phase !== 'pot' && st.paid === st.evening?.starts && stakersOf(st, me)) ||
+  undefined;
 
 /**
  * Ansicht für einen Platz am Tisch: fremde Handkarten und alle verdeckten Karten werden zu Anzahlen.
@@ -172,6 +178,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     ...(isLazy(copy.game) ? logicOf(copy.game)?.view?.(copy, pid) : {}),
     log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,
+    stakers: stakersIn(st, pid),
     ...(ev ? { eve: ev.show ? [ev.since, ev.games, ev.starts, 1] : [ev.since, ev.games, ev.starts] } : {}),
   };
 }

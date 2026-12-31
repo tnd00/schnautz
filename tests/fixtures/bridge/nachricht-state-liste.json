@@ -1,0 +1,247 @@
+{
+  "e": "state",
+  "state": {
+    "screen": "lobby",
+    "role": "host",
+    "code": "ABCDE",
+    "net": "online",
+    "name": "",
+    "version": "x",
+    "game": "shithead",
+    "phase": "lobby",
+    "seats": 2,
+    "open": true,
+    "fixedGame": true,
+    "openLocked": false,
+    "device": "",
+    "blocked": [],
+    "lastGame": "shithead",
+    "prefs": {
+      "look": "sticker",
+      "sound": true,
+      "haptic": true,
+      "soundboard": true,
+      "auto": true,
+      "deck": "vinyl",
+      "volume": 100,
+      "turnTone": "away",
+      "music": true,
+      "musicVol": 100,
+      "musicTable": true,
+      "tableVol": 60,
+      "calm": "auto",
+      "drag": true,
+      "dragSame": true,
+      "hitZones": false,
+      "zoom": false,
+      "shake": true,
+      "dev": false
+    },
+    "games": [
+      {
+        "id": "schnautz",
+        "name": "Schnautz",
+        "aka": "Auch Schwimmen oder 31",
+        "tag": "31 jagen, nicht absaufen",
+        "mark": "🌊",
+        "category": "karten",
+        "color": "#ff9a3c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "shithead",
+        "name": "Shithead",
+        "aka": "Auch Palace oder Karma",
+        "tag": "Letzter wird Shithead",
+        "mark": "💩",
+        "category": "karten",
+        "color": "#ff7eb6",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "durak",
+        "name": "Durak",
+        "aka": "Russisch für Narr",
+        "tag": "Abwehren oder Narr sein",
+        "mark": "🤡",
+        "category": "karten",
+        "color": "#5ee6c2",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "cabo",
+        "name": "Spicker",
+        "aka": "Wie Cabo",
+        "tag": "Merken, bluffen, Spick rufen",
+        "mark": "👑",
+        "category": "karten",
+        "color": "#c8f25c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "pasch",
+        "name": "Pasch",
+        "aka": "Wie Kniffel oder Yahtzee",
+        "tag": "Fünf Würfel, drei Würfe, null Gnade",
+        "mark": "🎲",
+        "category": "wuerfel",
+        "color": "#80c4ff",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "schocken",
+        "name": "Schocken",
+        "aka": "Auch Jule oder Mörkeln",
+        "tag": "Einsen sammeln, Deckel abwimmeln",
+        "mark": "🥤",
+        "category": "wuerfel",
+        "color": "#ff7a66",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "romme",
+        "name": "Rommé",
+        "aka": "Auch Rummy",
+        "tag": "Reihen legen, Joker klauen",
+        "mark": "🎴",
+        "category": "karten",
+        "color": "#ba99d6",
+        "min": 2,
+        "max": 6
+      },
+      {
+        "id": "maumau",
+        "name": "Mau-Mau",
+        "aka": "In der Schweiz Tschau Sepp",
+        "tag": "Siebenen stapeln, Mau nicht verpennen",
+        "mark": "🐱",
+        "category": "karten",
+        "color": "#43b3b6",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "gier",
+        "name": "Gierschlund",
+        "aka": "Wie Flip 7 oder 17 und 4",
+        "tag": "Karten schlingen, bloß keine doppelt",
+        "mark": "👾",
+        "category": "karten",
+        "color": "#2fb563",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "glocke",
+        "name": "Klingelstreich",
+        "aka": "Wie Halli Galli",
+        "tag": "Fünf Gleiche? Klingeln und weg!",
+        "mark": "🏃",
+        "category": "karten",
+        "color": "#6f8cff",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "raus",
+        "name": "Rausschmiss",
+        "aka": "",
+        "tag": "Wer im Weg steht, fliegt raus",
+        "mark": "🥾",
+        "category": "brett",
+        "color": "#e05cc0",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "bunt",
+        "name": "Zieh Vier",
+        "aka": "",
+        "tag": "Farbe oder Zahl, sonst ziehst du",
+        "mark": "🌈",
+        "category": "karten",
+        "color": "#f23b5e",
+        "min": 2,
+        "max": 8
+      }
+    ],
+    "lobby": {
+      "seats": [
+        {
+          "id": "h",
+          "name": "Tina",
+          "bot": false,
+          "host": true,
+          "me": true,
+          "online": true,
+          "ready": false,
+          "dh": ""
+        },
+        {
+          "id": "g",
+          "name": "Ben",
+          "bot": false,
+          "host": false,
+          "me": false,
+          "online": true,
+          "ready": false,
+          "dh": "",
+          "coins": false
+        }
+      ],
+      "limit": 4,
+      "min": 2,
+      "max": 6,
+      "canStart": true,
+      "startWhy": "",
+      "fill": false,
+      "countdown": 0,
+      "chat": [],
+      "votes": [],
+      "myVote": null,
+      "sonder": [],
+      "evening": {
+        "since": 0,
+        "games": 0,
+        "rows": [
+          {
+            "id": "h",
+            "name": "Tina",
+            "bot": false,
+            "me": true,
+            "played": 0,
+            "wins": 0,
+            "last": 0,
+            "bets": 0,
+            "betHits": 0,
+            "betPts": 0,
+            "hearts": 0,
+            "perGame": {}
+          },
+          {
+            "id": "g",
+            "name": "Ben",
+            "bot": false,
+            "me": false,
+            "played": 0,
+            "wins": 0,
+            "last": 0,
+            "bets": 0,
+            "betHits": 0,
+            "betPts": 0,
+            "hearts": 0,
+            "perGame": {}
+          }
+        ]
+      }
+    },
+    "stake": 400,
+    "listing": "missing"
+  }
+}

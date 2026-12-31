@@ -146,6 +146,8 @@ const D = {
   heard: false,
   /** 2.30: Der Schlüssel dieses Gastgebers gilt nicht mehr (PT410), der Eintrag gehört jemand anderem */
   lost: false,
+  /** Die letzte Meldung ist abgelehnt, die nächste kann wieder durchgehen */
+  miss: false,
   /** Letzter Takt oder letzte Antwort des Vermittlungsservers an `peer` */
   at: 0,
   peer: null as Peer | null,
@@ -200,6 +202,10 @@ export const dirEarly = (st: State): boolean => dirAllowed() && !noLive() && !(D
  * Schlüssel mit, eine verlorene Antwort führt dort also nie zu PT410 (anders bei `belege`)
  */
 export const dirLost = (st: State): boolean => D.st === st && D.lost;
+
+/** W134: Steht der offene Tisch gerade nicht in der Liste? `gone` heißt, der Eintrag gehört jemand anderem. Eine Störung zählt nicht */
+export const dirListing = (st: State): 'missing' | 'gone' | undefined =>
+  D.st !== st || !st.rules.open ? undefined : D.lost ? 'gone' : D.miss ? 'missing' : undefined;
 
 /**
  * W37 Nachtrag: Konto-Kennungen der Plätze für die Spalte `konten`, nur an Tischen mit Einsatz (sonst leer, dann darf
@@ -300,7 +306,8 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     tableKeys(code).length,
   ]);
   const now = Date.now();
-  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', last: '', no: 0, heard: false, lost: false, n: null });
+  if (D.st !== st)
+    Object.assign(D, { st, base: now, sure: '', last: '', no: 0, heard: false, lost: false, miss: false, n: null });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
   // W114: Eine höhere Nummer nimmt der Server immer und ganz an, darauf wartet beim Start der ganze Tisch. Eine kleinere
@@ -330,6 +337,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
       if (ok === true && (counts || change)) heirsKnown(code, keys);
       if (D.st !== st) return;
       D.base = Date.now();
+      D.miss = ok === false;
       // Eine andere Absage (etwa zu viele Tische hinter einer Adresse) kann gleich vorbei sein, und bis dahin kann kein
       // Gast sein Konto beweisen. Also läuft um Coins auch keine Frist für ihn
       if (ok === true || ok === 'lost') Object.assign(D, { heard: true, lost: ok === 'lost' });
