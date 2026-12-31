@@ -10,6 +10,25 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.46.0',
+    date: '2026-12-31',
+    title: 'Mit Ansage',
+    groups: [
+      {
+        h: 'Am Tisch',
+        items: [
+          'Klingelstreich endet nach 900 Karten und Rausschmiss nach 200 Runden. Das wird jetzt kurz vorher angesagt und im Ergebnis steht, warum Schluss war.',
+          'Läuft in Gierschlund bei Feierabend oder Nachschlag deine Zeit ab, trifft es per Zufall jemand anderen und nie mehr dich selbst.',
+          'Verbrennst du in Shithead mit einer 10 den Stapel, steht dabei, dass du noch mal dran bist.',
+          'Um Coins liegt in Zieh Vier eine gezogene Karte sofort, wenn sie passt. Das wird dir jetzt auch gesagt.',
+          'Der Knopf zum Rufen kommt in Zieh Vier und Mau-Mau erst, wenn du auch eine Karte legen kannst.',
+          'Warst du weg und die KI hat für dich gespielt, erfährst du es, wenn du zurückkommst.',
+          'Spielen in der Spielshow nur noch KIs, steht dort nur noch „Vorspulen“. Die Knopfreihe kann das Spiel nicht mehr aus Versehen abbrechen.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.45.0',
     date: '2026-12-31',
     title: 'Die KI springt ein',

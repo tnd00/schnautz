@@ -8,6 +8,25 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.46.0',
+    date: '2026-12-31',
+    title: 'Fair warning',
+    groups: [
+      {
+        h: 'At the table',
+        items: [
+          'Ding Dong Ditch ends after 900 cards and Ludo after 200 rounds. You now get a warning shortly before, and the results say why it stopped.',
+          'If your time runs out on home time or an extra helping in Greedy Guts, somebody else gets it at random and never you.',
+          'When you burn the pile with a 10 in Shithead, it now says that you go again.',
+          'For coins, a card you draw in Draw Four goes right down if it fits. The table now tells you so.',
+          'In Draw Four and Last Card, the button for your call only shows up when you can actually play a card.',
+          'If the AI played for you while you were away, you now find out when you come back.',
+          'When only AIs are left in a game show, the only button there is “Fast-forward”. That row can no longer end the game by accident.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.45.0',
     date: '2026-12-31',
     title: 'The AI steps in',
