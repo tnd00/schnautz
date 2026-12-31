@@ -350,10 +350,10 @@ export const BU_CATCH_MS = 3000;
 /** Bunt, Notbremse: Züge je Platz nach Zahl der Leute, ab fünf gilt der letzte Wert. Gezählt werden alle zusammen */
 const BU_BRAKE: readonly number[] = [0, 0, 100, 55, 40, 35];
 /**
- * „Wild“ um Coins (User, 30.12.2026): Nur hier geht es an und aus. Bleibt aus, bis server nachgerechnet hat, ob zwei mit
- * Absprache dabei gewinnen. Vorher muss auch `nie_um_coins` in der Datenbank passen
+ * „Wild“ um Coins (User, 30.12.2026): Nur hier geht es an und aus. An seit 109 in cards ist (31.12.2026). Zum Abschalten
+ * zuerst hier aus, erst danach nimmt server 109 zurück, sonst fallen laufende Tische aus der Liste
  */
-export const BU_WILD_COINS: boolean = false;
+export const BU_WILD_COINS: boolean = true;
 /** Mit „Ziehen, bis es passt“ dauern Runden länger, dort sind es doppelt so viele (a0, 29.12.2026) */
 export const buTurns = (people: number, draw: boolean): number =>
   BU_BRAKE[Math.min(people, BU_BRAKE.length - 1)] * (draw ? 2 : 1);

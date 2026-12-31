@@ -33,6 +33,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "bu.empty": "Es gibt keine Karten mehr zum Ziehen.",
   "bu.late": "Dafür ist es zu spät.",
   "bu.mustPlay": "Um Coins musst du legen, wenn du kannst.",
+  "bu.noCatch": "Hier gibt es gerade nichts zu erwischen.",
   "bu.noKeep": "Zieh zuerst eine Karte.",
   "bu.noMatch": "Die passt nicht. Gefragt ist Rot (Flamme) oder 7.",
   "bu.noSwap": "Getauscht wird nur nach einer 7.",

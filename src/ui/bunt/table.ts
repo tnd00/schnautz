@@ -13,7 +13,7 @@ import { TABLE } from '../../content/texts/table';
 import { App } from '../app';
 import { cardHTML, cardName } from '../cards';
 import { esc, hashStr, num } from '../dom';
-import { pById, turnId } from '../helpers';
+import { nameOf, pById, turnId } from '../helpers';
 import { reignHTML } from '../render/marks';
 import { twoLabel } from '../table/bar';
 import { fitHand, handHTML } from '../table/hand';
@@ -25,6 +25,8 @@ import { signHTML } from './face';
 import {
   callMove,
   catching,
+  catchMove,
+  caught,
   cardWhy,
   choosing,
   drawMove,
@@ -116,7 +118,14 @@ export function buSeat(v: View, p: Player): SeatModel | null {
     name: p.name,
     marks: late(v) ? '' : reignHTML(v, p.id),
     bot: !!p.bot,
-    value: has ? valueHTML({ k: 'cards', html: String(handCount(v, p.id)), title: buBrief(v, p.id) }) : '',
+    // Beim Erwischen stünde dort immer 1
+    value: has
+      ? valueHTML({
+          k: 'cards',
+          html: catching(v, p.id) && !swap ? BU_UI.catch : String(handCount(v, p.id)),
+          title: buBrief(v, p.id),
+        })
+      : '',
     count: '',
     tag: buTag(v, p),
     body: !has
@@ -131,7 +140,7 @@ export function buSeat(v: View, p: Player): SeatModel | null {
     badges: swap
       ? `<button type="button" class="bupick" data-act="buseat" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.swapWith(p.name, handCount(v, p.id)))}"></button>`
       : catching(v, p.id)
-        ? `<button type="button" class="bupick bucatch" data-act="bucatch" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.catchWho(p.name))}"><span>${BU_UI.catch}</span></button>`
+        ? `<button type="button" class="bupick bucatch" data-act="bucatch" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.catchWho(p.name))}"></button>`
         : undefined,
     say: buSeatSay(v, p),
   };
@@ -154,7 +163,19 @@ export function buBtns(v: View): BarButton[] {
     ...{ act, label, intent, cls, ok: !m.no, why: m.no },
   });
   const ruf = callMove(v);
-  const call = ruf.no || idle(v) ? [] : [btn('buruf', BU_UI.call, 'call', 'primary buruf', ruf)];
+  // Wer selbst noch rufen kann, sieht nur das und erwischt andere am Platz
+  const who = caught(v);
+  const call =
+    !ruf.no && !idle(v)
+      ? [btn('buruf', BU_UI.call, 'call', 'primary buruf', ruf)]
+      : who
+        ? [
+            {
+              ...btn('bucatch', BU_UI.catch, 'call', 'primary buruf', catchMove(v, who)),
+              aria: BU_UI.catchWho(nameOf(v, who)),
+            },
+          ]
+        : [];
   if (myTurn(v) && S.pick) {
     const hand = handOf(v);
     return [

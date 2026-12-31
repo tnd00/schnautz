@@ -126,20 +126,6 @@
       inset 0 0 0 4px var(--tb-pick-line);
     cursor: pointer;
   }
-  /* Erwischen: Das Wort steht in der Kachel unter dem Namen, Etikett und Kartenzahl bleiben frei */
-  & .bucatch span {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    translate: -50% 0;
-    padding: 1px 9px;
-    border-radius: 999px;
-    background: var(--tb-accent);
-    color: var(--tb-on-accent);
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-  }
   /* Etikett und Kartenzahl ragen über den Rand, der Rahmen läuft dahinter, der Tipp geht hindurch */
   & .opp:has(> .bupick) > :is(.tag, .val) {
     z-index: 4;

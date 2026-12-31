@@ -31,7 +31,7 @@
         },
         {
           "label": "!",
-          "text": "**Letzte Karte** Vor deiner letzten Karte rufst du. Vergessen kostet zwei Karten."
+          "text": "**Letzte Karte** Vor deiner letzten Karte rufst du. Erwischt dich jemand ohne Ruf, kostet es zwei Karten."
         },
         {
           "label": "💤",
@@ -84,8 +84,10 @@
         "title": "Letzte Karte",
         "jump": "Rufen",
         "paragraphs": [
-          "Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast. Danach bleiben dir noch 4 Sekunden.",
-          "Wer es vergisst, bekommt zwei Strafkarten."
+          "Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast.",
+          "Danach hast du noch einen Moment für dich, um Coins 4 Sekunden. Hast du dann noch nicht gerufen, sehen die anderen bei dir „Erwischen!“.",
+          "Tippt jemand darauf, bekommst du zwei Strafkarten. Das geht mindestens drei Sekunden lang und bis die nächste Person fertig ist, solange kannst auch du noch rufen. Merkt es niemand, hast du Glück.",
+          "Legst du in der Zeit ohne Ruf deine letzte Karte, bekommst du die Strafkarten sofort."
         ]
       },
       {

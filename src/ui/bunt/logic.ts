@@ -84,9 +84,11 @@ export const keepMove = (v: View): Move => move(v, { type: 'bukeep' });
 export const callMove = (v: View): Move => move(v, { type: 'buruf' });
 export const wishMove = (v: View, f: BuColor): Move => move(v, { type: 'buwish', f });
 export const catchMove = (v: View, p: string): Move => move(v, { type: 'bucatch', p });
-/** Lässt sich diese Person gerade erwischen? Auch wer gerufen hat, sonst verriete es der Knopf */
+/** Lässt sich diese Person gerade erwischen? */
 export const catching = (v: View, id: string): boolean =>
   v.phase === 'play' && id !== App.me && plays(v, App.me) && !!v.bu?.eins?.includes(id);
+/** Wen der Knopf „Erwischen!“ meint: wer es zuletzt vergessen hat. Am Platz geht es bei allen */
+export const caught = (v: View): string | undefined => v.bu?.eins?.filter((id) => catching(v, id)).at(-1);
 export const swapMove = (v: View, p: string): Move => move(v, { type: 'buswap', p });
 
 /** Knopf und Farbe. Buchstaben statt Zahlen, weil ein data-act nur aus Buchstaben besteht */

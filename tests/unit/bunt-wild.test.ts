@@ -1,31 +1,12 @@
 /* Zieh Vier mit „Wild“: zwei Kartensätze, „Alles weg“ und Stapeln wie im Vertrag vom 30.12.2026 (Punkte 1 bis 6) */
 import { describe, expect, it } from 'vitest';
 import { botBunt } from '../../src/bots/bunt';
-import { buLogic, buRules } from '../../src/game/bunt';
 import { buCards, buKind, isBuCard } from '../../src/game/bunt-karten';
 import { DEFAULT_RULES } from '../../src/game/constants';
 import { asBuRules } from '../../src/game/evening';
 import { sanitizeRules } from '../../src/game/state';
-import { sanitizeState } from '../../src/net/sanitize-view';
-import { rngF } from './helpers';
 import type { BuAction } from '../../src/game/bunt-typen';
-import {
-  act,
-  alleKarten,
-  arten,
-  bu,
-  dran,
-  eintrag,
-  karte,
-  lage,
-  leg,
-  legNein,
-  leicht,
-  nein,
-  ok,
-  tisch,
-  zahl,
-} from './bunt-tisch';
+import { act, arten, bu, dran, eintrag, karte, lage, leg, legNein, leicht, nein, ok, tisch, zahl } from './bunt-tisch';
 
 const W = { wild: true };
 const ruf: BuAction = { type: 'buruf' };
@@ -153,24 +134,7 @@ describe('Schalter', () => {
     expect(asBuRules({ wild: 'ja' }).wild).toBe(false);
     const r = { ...structuredClone(DEFAULT_RULES), bu: { ...DEFAULT_RULES.bu, wild: true, stack: false } };
     expect(sanitizeRules(r).bu).toMatchObject({ wild: true, stack: true });
-    expect(sanitizeRules({ ...r, open: true, stake: 100 }).bu).toMatchObject({ wild: false });
-  });
-});
-
-describe('Um Coins', () => {
-  it('gibt es „Wild“ auch dann nicht, wenn ein Gastgeber es in seinen Stand schreibt', () => {
-    for (let s = 1; s <= 20; s++) {
-      const st = tisch(4, { wild: true, swap: true, draw: true, stack: false, rounds: 3 });
-      Object.assign(st.rules, { open: true, stake: 100 });
-      expect(buLogic.begin(st, rngF(s), true)).toBeNull();
-      expect(st.rules).toMatchObject({ stake: 100, bu: { wild: true } });
-      expect(alleKarten(st).sort()).toEqual([...buCards()].sort());
-      expect(buRules(st)).toEqual({ rounds: 1, stack: true, swap: false, draw: false, catch: true, wild: false });
-      // Beim Gast und nach einer Übergabe steht der Schalter wieder auf aus
-      const gast = JSON.parse(JSON.stringify(st)) as typeof st;
-      expect(sanitizeState(gast)).toBe(true);
-      expect(gast.rules.bu.wild).toBe(false);
-    }
+    expect(sanitizeRules({ ...r, open: true, stake: 100 }).bu).toMatchObject({ wild: true, stack: true });
   });
 });
 

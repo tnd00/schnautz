@@ -24,6 +24,7 @@ import {
   cardWhy,
   catching,
   catchMove,
+  caught,
   choosing,
   drawMove,
   handCount,
@@ -134,7 +135,6 @@ function seat(v: View, p: Player, b: Built): J {
       p.id,
       hit((v2) => swapMove(v2, p.id)),
     );
-  // Der Tipp geht immer, auch bei jemandem, der gerufen hat: Ein Grund in der Szene verriete, wer vergessen hat
   const faengt = !swap && catching(v, p.id);
   if (faengt)
     b.hits.set(
@@ -216,14 +216,18 @@ function middle(v: View, b: Built): J {
 
 const press = (act: string): Hit => (Object.hasOwn(buBar, act) ? hit(buBar[act]) : (v, t) => t.fail(v, null));
 
-/** Außer der Reihe steht nur der Ruf da, wenn er noch hilft */
+/** Außer der Reihe stehen nur der Ruf, wenn er noch hilft, und „Erwischen!“ da */
 function bar(v: View, b: Built): J | undefined {
   const btns = v.phase === 'play' && plays(v, App.me) ? buBtns(v) : [];
   const hand = handOf(v);
-  return barOf(v, b, myTurn(v) ? btns : btns.filter((k) => k.act === 'buruf'), press, {
+  // Der Knopf meint die Person dieser Szene, auch wenn seitdem noch jemand vergessen hat
+  const who = caught(v) ?? '';
+  const tipp = (act: string): Hit => (act === 'bucatch' ? hit((v2) => catchMove(v2, who)) : press(act));
+  return barOf(v, b, myTurn(v) ? btns : btns.filter((k) => /^bu(ruf|catch)$/.test(k.act)), tipp, {
     quick: buStatus(v).quick,
     more: (k) => {
       if (k.act === 'buruf') return { ausserReihe: true, symbol: 'megafon' };
+      if (k.act === 'bucatch') return { ausserReihe: true };
       if (!Object.hasOwn(WISH, k.act)) return {};
       const f = WISH[k.act];
       return {

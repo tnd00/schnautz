@@ -14,6 +14,7 @@ import {
   BU,
   callMove,
   catchMove,
+  caught,
   cardWhy,
   drawMove,
   handOf,
@@ -70,8 +71,8 @@ export function buTap(act: string, t: HTMLElement): boolean {
     return true;
   }
   if (act === 'bucatch') {
-    const to = t.dataset.to ?? '';
-    buGo(catchMove(v, to), [`#opps [data-act="bucatch"][data-to="${CSS.escape(to)}"]`]);
+    // Am Platz oder in der Leiste
+    buGo(catchMove(v, t.dataset.to ?? caught(v) ?? ''));
     return true;
   }
   if (App.busy) return true;

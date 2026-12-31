@@ -782,7 +782,7 @@ function bu(x: unknown, whole: boolean): void {
   if (s.sat != null) s.sat = id(s.sat);
   s.ruf = ids(s.ruf);
   s.late = ids(s.late);
-  for (const k of ['neu', 'eins']) if (s[k] != null) s[k] = ids(s[k]);
+  if (s.eins != null) s.eins = ids(s.eins);
   s.sum = rec(s.sum, num);
   if (s.res != null) {
     const r = obj(s.res);

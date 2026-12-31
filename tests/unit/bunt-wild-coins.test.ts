@@ -1,5 +1,5 @@
-/* „Wild“ um Coins, wenn BU_WILD_COINS an ist. Aus prüft es bunt-wild.test.ts („Um Coins“) */
-import { expect, it, vi } from 'vitest';
+/* „Wild“ um Coins (BU_WILD_COINS) */
+import { expect, it } from 'vitest';
 import { buLogic, buRules } from '../../src/game/bunt';
 import { buCards } from '../../src/game/bunt-karten';
 import { ruleTags } from '../../src/game/games';
@@ -9,8 +9,6 @@ import { sanitizeState } from '../../src/net/sanitize-view';
 import { ruleDefs } from '../../src/ui/render/gamesettings';
 import { alleKarten, tisch } from './bunt-tisch';
 import { rngF } from './helpers';
-
-vi.mock('../../src/game/constants', async (orig) => ({ ...(await orig<object>()), BU_WILD_COINS: true }));
 
 const um = { rounds: 1, stack: true, swap: false, draw: false, catch: true };
 

@@ -210,6 +210,7 @@ const HOME: Record<string, string[]> = {
   swap: ['The 7 and the 0'],
   draw: ['Your turn'],
   wild: ['Clean sweep'],
+  catch: ['Last card'],
   // Ding Dong Ditch
   hauls: ['Who wins'],
   // Ludo
@@ -1119,9 +1120,9 @@ function rulesBunt(r: Rules): Secs {
       `When you play your second to last card, call out. You can do it earlier in your turn, as soon as you're down to two cards${R.wild ? ' or a “Clean sweep” would leave you with one' : ''}.${R.catch ? '' : ` After that you have ${num(BU_RUF_MS / 1000)} seconds left.`}`,
       ...(R.catch
         ? [
-            `After that you get a moment to yourself, ${num(BU_RUF_MS / 1000)} seconds when playing for coins. Then the others see “Catch!” at your seat, whether you called or not.`,
-            'Whoever catches you without a call gives you two penalty cards. That works for at least three seconds and until the next person is done, and you can still call until then. If nobody notices, lucky you.',
-            'If you play your last card in that time without a call, you get the penalty cards right away. Suspecting you for no reason costs nothing.',
+            `After that you get a moment to yourself, ${num(BU_RUF_MS / 1000)} seconds when playing for coins. If you still haven't called, the others see “Catch!” at your seat.`,
+            'If somebody taps it, you get two penalty cards. That works for at least three seconds and until the next person is done, and you can still call until then. If nobody notices, lucky you.',
+            'If you play your last card in that time without a call, you get the penalty cards right away.',
           ]
         : ['Whoever forgets gets two penalty cards.']),
     ),

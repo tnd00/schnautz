@@ -77,7 +77,7 @@ describe('Einstellungen', () => {
   });
 
   it('um Coins gibt es eine Runde mit Stapeln und weder Tausch noch „Ziehen, bis es passt“, auch wenn der Einsatz später kommt', () => {
-    const um = { rounds: 1, stack: true, swap: false, draw: false, catch: true, wild: false };
+    const um = { rounds: 1, stack: true, swap: false, draw: false, catch: true, wild: true };
     expect(sanitizeRules({ open: true, stake: 100, bu: alles }, undefined, 'bunt').bu).toEqual(um);
     const vorher = sanitizeRules({ open: true, bu: alles }, undefined, 'bunt');
     expect(vorher.bu).toEqual(alles);
@@ -87,7 +87,7 @@ describe('Einstellungen', () => {
     expect(sanitizeRules({ bu: { stack: false } }, jetzt, 'bunt').bu).toEqual(um);
     const punkte = (r: State['rules']) => ruleDefs(r, 'bunt').map((d) => [d.key, d.on, !!d.lock]);
     expect(punkte(jetzt)).toEqual([
-      ['wild', false, true],
+      ['wild', true, false],
       ['stack', true, true],
       ['swap', false, true],
       ['draw', false, true],

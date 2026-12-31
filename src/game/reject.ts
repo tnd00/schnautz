@@ -251,8 +251,6 @@ export const REJECT_CODES = [
   'bu.early',
   'bu.done',
   'bu.late',
-  // `p` hat gerufen
-  'bu.called',
   'bu.noCatch',
   'bu.empty',
   'bu.mustPlay',
