@@ -23,7 +23,7 @@ export const GL_UI = {
 export const GL_LINE = {
   turn: 'Flip your top card.',
   hint: 'Five of a kind? Ring any time!',
-  bare: "No card left to flip. Ring at five of a kind, or you're out.",
+  bare: "No cards left. Ring at five of a kind, or you're out.",
   over: "We're about to find out who wins.",
 };
 

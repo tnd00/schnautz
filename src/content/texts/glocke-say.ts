@@ -28,7 +28,7 @@ export const GL_UI = {
 export const GL_LINE = {
   turn: 'Dreh deine oberste Karte um.',
   hint: 'Fünf Gleiche? Klingeln darfst du immer!',
-  bare: 'Keine Karte mehr zum Umdrehen. Klingle bei fünf Gleichen, sonst bist du raus.',
+  bare: 'Stapel leer. Klingle bei fünf Gleichen, sonst bist du raus.',
   over: 'Gleich steht fest, wer gewinnt.',
 };
 
