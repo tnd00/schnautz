@@ -44,6 +44,7 @@ import {
   type Built,
   card,
   countWords,
+  endWord,
   dropKey,
   faceOf,
   type Hit,
@@ -356,6 +357,7 @@ function build(v: View): Built {
     ergebnis: sheetOf(v, built, sheet, {
       kopf: sheet?.key === App.me ? 'clown' : sheet?.key ? 'pokal' : 'handschlag',
       zeile: (r) => (r.id === sheet?.key ? 'clown' : r.tone === 'win' ? 'krone' : undefined),
+      kurz: endWord(DK_SHEET),
     }),
   });
   return built;

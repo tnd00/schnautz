@@ -23,6 +23,7 @@ import { CB_UI } from '../../content/texts/status-cb';
 import { TABLE } from '../../content/texts/table';
 import { CB_TABLE } from '../../content/texts/table-cb';
 import { CB_KINO } from '../../content/texts/table-cb-kino';
+import { TISCH } from '../../content/texts/tisch';
 import { TISCH_CB } from '../../content/texts/tisch-cb';
 import { App, watch } from '../../ui/app';
 import { cardName } from '../../ui/cards';
@@ -447,6 +448,7 @@ function result(v: View, b: Built): J | undefined {
     {
       kopf: v.phase === 'over' ? (s.key ? 'krone' : 'handschlag') : symOf(s.icon),
       zeile: (r) => (v.phase === 'over' && r.id === s.key ? 'krone' : symOf(r.hat)),
+      kurz: (r) => TISCH.points(r.val ?? ''),
     },
   );
 }

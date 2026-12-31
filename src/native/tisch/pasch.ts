@@ -14,6 +14,7 @@ import { PA_FIELD_NAME } from '../../content/texts/common';
 import { dragLabel } from '../../content/texts/drag';
 import { PA_UI } from '../../content/texts/pasch-say';
 import { PA_STATUS, paCalled } from '../../content/texts/status-pasch';
+import { TISCH } from '../../content/texts/tisch';
 import { TISCH_PA } from '../../content/texts/tisch-pa';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
@@ -443,6 +444,7 @@ function build(v: View): Built {
       ergebnis: sheetOf(v, b, s, {
         kopf: s?.key ? 'krone' : 'handschlag',
         zeile: (r) => (r.id === s?.key ? 'krone' : undefined),
+        kurz: (r) => TISCH.points(r.val ?? ''),
       }),
     },
   );

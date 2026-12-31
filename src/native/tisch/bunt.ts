@@ -218,7 +218,7 @@ const press = (act: string): Hit => (Object.hasOwn(buBar, act) ? hit(buBar[act])
 
 /** Außer der Reihe stehen nur der Ruf, wenn er noch hilft, und „Erwischen!“ da */
 function bar(v: View, b: Built): J | undefined {
-  const btns = v.phase === 'play' && plays(v, App.me) ? buBtns(v) : [];
+  const btns = v.phase === 'play' && plays(v, App.me) ? buBtns(v, true) : [];
   const hand = handOf(v);
   // Der Knopf meint die Person dieser Szene, auch wenn seitdem noch jemand vergessen hat
   const who = caught(v) ?? '';

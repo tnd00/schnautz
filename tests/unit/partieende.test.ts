@@ -13,9 +13,11 @@ vi.mock('../../src/ui/sound', async (orig) => ({
 }));
 
 import { loadTaunts } from '../../src/content/taunt-pots';
+import { TISCH } from '../../src/content/texts/tisch';
 import { act } from '../../src/game/actions';
 import { finalRanking } from '../../src/game/evening';
 import { LOSER_NAME } from '../../src/game/games';
+import { paTotal } from '../../src/game/pasch';
 import { addPlayer, maxSeats, newState } from '../../src/game/state';
 import type { GameKind, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -139,6 +141,41 @@ describe.each(PLAYABLE)('%s', (game) => {
     expect(gekroent).toBeGreaterThan(1);
   }, 60_000);
 });
+
+/** Endpunkte je Platz, wo es welche gibt */
+const PUNKTE: Partial<Record<GameKind, (st: State, id: string) => number>> = {
+  bunt: (st, id) => st.bu!.sum[id],
+  cabo: (st, id) => st.players.find((p) => p.id === id)!.cbp ?? 0,
+  gier: (st, id) => st.gi!.sum[id],
+  maumau: (st, id) => st.mm!.sum[id],
+  pasch: (st, id) => paTotal(st.pa!.P[id], st.pa!.x[id]),
+  romme: (st, id) => st.ro!.sum[id],
+};
+it.each(PLAYABLE)(
+  '%s um Coins: Neben dem Betrag passt `kurz`, wo es Punkte gibt, sind es die Endpunkte',
+  (game) => {
+    for (let s = 1; s <= 6; s++) {
+      const { st } = partie(game, s, s % 2 ? maxSeats(game) : 2 + (s % 3));
+      const zeilen = (me: string): J[] => (sicht(st, me).ergebnis as { zeilen: J[] }).zeilen;
+      for (const { id: me } of st.players) {
+        delete st.rules.stake;
+        const ohne = zeilen(me);
+        st.rules.stake = 100;
+        const mit = zeilen(me);
+        // Nur `kurz` ist anders
+        expect(mit.map((z) => ({ ...z, kurz: 0 }))).toEqual(ohne.map((z) => ({ ...z, kurz: 0 })));
+        for (const z of mit) {
+          const kurz = z.kurz as string;
+          expect(kurz, `${game} ${s}`).toBeTruthy();
+          expect(kurz.length, `${game} ${s}: ${kurz}`).toBeLessThanOrEqual(9);
+          const punkte = PUNKTE[game]?.(st, z.platz as string);
+          if (punkte !== undefined) expect(kurz).toBe(TISCH.points(punkte < 0 ? `−${-punkte}` : punkte));
+        }
+      }
+    }
+  },
+  60_000,
+);
 
 it('Schnautz: Wer in derselben Runde rausfliegt, teilt sich den Platz', () => {
   const { st } = partie('schnautz', 1, 4);

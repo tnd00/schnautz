@@ -290,6 +290,11 @@ function result(v: View, b: Built): J | undefined {
     {
       kopf: over ? 'pokal' : (mine ?? (Object.keys(r.changes).length ? 'karten' : 'handschlag')),
       zeile: (x) => (over && x.id === v.winner ? 'krone' : symOf(x.hat)),
+      // Punkte gibt es hier nicht: die Leben, die übrig sind, oder die Runde, in der jemand rausflog
+      kurz: (x) => {
+        const p = pById(v, x.id)!;
+        return p.out && p.outRound ? SZ_TABLE.cap(num(p.outRound), false) : SZ_TABLE.lives(p);
+      },
     },
   );
 }

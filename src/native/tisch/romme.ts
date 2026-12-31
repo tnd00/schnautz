@@ -12,6 +12,7 @@ import type { Card, LogEntry, Player, View } from '../../game/types';
 import { rj } from '../../game/reject';
 import { dragLabel } from '../../content/texts/drag';
 import { RO_SHEET, RO_UI } from '../../content/texts/romme-say';
+import { TISCH } from '../../content/texts/tisch';
 import { App } from '../../ui/app';
 import { num } from '../../ui/dom';
 import { nameOf, turnId } from '../../ui/helpers';
@@ -303,6 +304,7 @@ function build(v: View): Built {
     ergebnis: sheetOf(v, b, sheet, {
       kopf: v.phase === 'end' ? 'karten' : sheet?.key ? 'krone' : 'handschlag',
       zeile: (r) => (r.tone === 'lose' ? 'esel' : v.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),
+      kurz: (r) => TISCH.points(num(v.ro!.sum[r.id])),
     }),
   });
   return b;

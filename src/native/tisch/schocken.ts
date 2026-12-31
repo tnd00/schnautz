@@ -17,6 +17,7 @@ import { SC_SHEET, SC_UI } from '../../content/texts/schocken-say';
 import { TISCH_SC } from '../../content/texts/tisch-sc';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
+import { num } from '../../ui/dom';
 import { nameOf, turnId } from '../../ui/helpers';
 import { throwCup } from '../../ui/pasch/cup';
 import { TAP_FLING } from '../../ui/pasch/dice3d';
@@ -268,6 +269,7 @@ function build(v0: View): Built {
         : sheetOf(v0, b, s, {
             kopf: v0.phase === 'over' && s?.key === App.me ? 'zylinder' : v0.phase === 'over' ? 'pokal' : 'zylinder',
             zeile: (r) => (r.id === s?.key ? 'zylinder' : r.id === v0.winner ? 'krone' : undefined),
+            kurz: (r) => scCaps(num(v0.sc!.got[r.id])),
           }),
     },
   );
