@@ -2,8 +2,9 @@
  * Rückkehr an den Tisch: per Einladungslink auf den eigenen Platz (Lobby und laufende Partie), Neuladen ohne Tippen
  * ein zweiter Gastgeber-Tab, der den Tisch erst nach Rückfrage übernimmt, und die Neulade-Pflicht für alte Seiten.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { type Browser, expect, test, type Page } from '@playwright/test';
 import {
+  chooseGame,
   closeAll,
   desktop,
   Errors,
@@ -211,6 +212,101 @@ test('W102: Nach einem Deploy lädt der Gast erst nach der Partie neu, auch wenn
   await expect(guest.locator('#scr-lobby')).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => playerCount(host)).toBe(2);
   expect(errors.list.filter((e) => !/404|dynamically imported module/.test(e))).toEqual([]);
+});
+
+/** Gastgeber mit zwei KIs in einer Partie. Vorher verliert er `gone`, etwa das Kino, das erst am Tisch lädt */
+async function hostAlone(browser: Browser, game: 'durak' | 'schnautz', gone: RegExp) {
+  const errors = new Errors();
+  const ctx = await phone(browser);
+  const page = errors.watch(await ctx.newPage(), 'host');
+  await hostTable(page, 'Tahna');
+  await chooseGame(page, game);
+  await page.evaluate(() => {
+    const s = window.__schnautz!;
+    for (let i = 0; i < 2; i++) s.act(s.H.st!, s.App.me, { type: 'addbot' });
+    s.act(s.H.st!, s.App.me, { type: 'rules', rules: { lives: 1 } });
+    s.BOTS.quick = true;
+    s.hostCommit();
+    (window as unknown as { oldPage?: boolean }).oldPage = true;
+  });
+  await ctx.route(gone, (r) => r.abort());
+  await startGame(page);
+  return { errors, ctx, page };
+}
+
+/** Der Gastgeber zieht einmal wie die KI. Liefert die Phase, leer, sobald die Seite neu geladen hat */
+const hostMove = (page: Page): Promise<string> =>
+  page
+    .evaluate(() => {
+      const s = window.__schnautz;
+      if (!s?.H.st || !(window as unknown as { oldPage?: boolean }).oldPage) return '';
+      const st = s.H.st;
+      if (st.phase === 'over' || s.SEQ.busy) return st.phase;
+      const a = s.botDecide(s.viewFor(st, s.App.me), Math.random, 'normal');
+      if (a && !s.act(st, s.App.me, a)) s.hostCommit();
+      return st.phase;
+    })
+    .catch(() => '');
+
+for (const game of ['durak', 'schnautz'] as const)
+  test(`Ohne Netz spielt der Gastgeber ${game} zu Ende, fehlende Stücke laden später nach, die Seite nie neu`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const gone = /\/assets\/(kino|cosm-say|ceremony-kino)-[^/]+\.js/;
+    const { errors, ctx, page } = await hostAlone(browser, game, gone);
+    // Einmal meldet der Browser es selbst (navigator.onLine), einmal glaubt er weiter an ein Netz
+    const all = /^https?:/;
+    if (game === 'schnautz') await ctx.setOffline(true);
+    else await ctx.route(all, (r) => r.abort());
+    const phases = new Set<string>();
+    await expect
+      .poll(
+        async () => {
+          const ph = await hostMove(page);
+          phases.add(ph);
+          return ph === 'over' || ph === '';
+        },
+        { timeout: 180_000, intervals: [200] },
+      )
+      .toBe(true);
+    expect([...phases], 'Seite neu geladen').not.toContain('');
+    await expect(page.locator('#overlay .paper.result')).toBeVisible({ timeout: 30_000 });
+    // Das Netz ist zurück: Die nächste Partie holt das Kino nach, noch immer auf derselben Seite
+    if (game === 'schnautz') await ctx.setOffline(false);
+    else await ctx.unroute(all);
+    await ctx.unroute(gone);
+    const kino = page.waitForResponse((r) => /\/assets\/kino-[^/]+\.js/.test(r.url()) && r.ok(), { timeout: 60_000 });
+    await page.evaluate(() => {
+      const s = window.__schnautz!;
+      s.act(s.H.st!, s.App.me, { type: 'ready' });
+      s.hostCommit();
+    });
+    let da = false;
+    void kino.then(() => (da = true)).catch(() => undefined);
+    await expect.poll(async () => (await hostMove(page), da), { timeout: 60_000, intervals: [200] }).toBe(true);
+    expect(await hostMove(page)).not.toBe('');
+    expect(errors.list.filter((e) => !/console: |dynamically imported module/.test(e))).toEqual([]);
+  });
+
+test('Nach einem Deploy lädt der Gastgeber mitten in der Partie neu, wenn ein Stück der alten Seite fehlt', async ({
+  browser,
+}) => {
+  const { ctx, page } = await hostAlone(browser, 'durak', /\/assets\/kino-[^/]+\.js/);
+  // Der Server antwortet, hat aber noch denselben Stand: Das Stück fällt nur aus
+  const moves = async (ms: number): Promise<string> => {
+    let ph = '';
+    for (const t0 = Date.now(); Date.now() - t0 < ms; await page.waitForTimeout(200))
+      if (!(ph = await hostMove(page))) break;
+    return ph;
+  };
+  expect(await moves(5000)).not.toBe('');
+  const code = await page.evaluate(() => window.__schnautz!.App.code);
+  await ctx.route('**/version.json*', (r) => r.fulfill({ json: { version: '99.0.0', build: '99.0.0-zzzzzzzz' } }));
+  await expect.poll(() => hostMove(page), { timeout: 40_000, intervals: [200] }).toBe('');
+  // Und ist ohne Tippen zurück am eigenen Tisch
+  await expect.poll(() => page.evaluate(() => window.__schnautz?.App.role), { timeout: 30_000 }).toBe('host');
+  expect(await page.evaluate(() => window.__schnautz!.App.code)).toBe(code);
 });
 
 test('Gastgeber kennt den Schlüssel nicht mehr: der Gast kommt mit frischem Schlüssel zurück, statt abgewiesen zu werden', async ({
