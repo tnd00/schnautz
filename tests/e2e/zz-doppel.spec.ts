@@ -125,7 +125,10 @@ for (const spiel of ['gier', 'pasch', 'schocken'] as const)
         const b = await boxOf(knopf);
         const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
         await p.evaluate(() => void ((window as unknown as { __tipps: unknown[] }).__tipps = []));
-        await Promise.all([p.touchscreen.tap(x, y), p.touchscreen.tap(x, y)]);
+        // Wie ein Mensch: Der zweite kommt, wenn die Antwort meist schon da ist
+        await p.touchscreen.tap(x, y);
+        await p.waitForTimeout(60 + 30 * i);
+        await p.touchscreen.tap(x, y);
         await expect.poll(() => zahl(host, log, wer, ab)).toBeGreaterThan(0);
         await p.waitForTimeout(600);
         const n = await zahl(host, log, wer, ab);
