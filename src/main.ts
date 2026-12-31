@@ -35,6 +35,7 @@ import { renderSoundBtn } from './ui/sound';
 import { initStart } from './ui/start';
 import {
   heldMissing,
+  hostMissing,
   initBackMark,
   initUpdateCheck,
   reloadApp,
@@ -106,14 +107,16 @@ window.addEventListener('vite:preloadError', (e) => {
   // In der App liegt alles im Bündel, umgeschaltet wird nur auf ihr Wort (W102). Ein Gast lädt nicht mitten in der Partie
   // neu, wer das Stück wollte, kommt ohne aus
   if (isApp() || heldMissing()) return;
-  const last = SS.get<number>('preloadAt', 0);
-  if (Date.now() - last < 60_000) {
-    showUpdate(updateText(), true);
-    return;
-  }
-  e.preventDefault();
-  SS.set('preloadAt', Date.now());
-  reloadApp();
+  const again = (): boolean => Date.now() - SS.get<number>('preloadAt', 0) < 60_000;
+  const reload = (): void => {
+    if (again()) return showUpdate(updateText(), true);
+    SS.set('preloadAt', Date.now());
+    reloadApp();
+  };
+  // Der Gastgeber trägt den Tisch: In der Partie lädt er nur neu, wenn der Server wirklich einen anderen Stand hat
+  if (hostMissing(reload)) return;
+  if (!again()) e.preventDefault();
+  reload();
 });
 
 // Das Haupt-CSS lädt ohne zu blockieren, gezeichnet und vermessen wird erst mit ihm (src/ui/loading.ts). Kein

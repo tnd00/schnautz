@@ -914,9 +914,12 @@ export function chatBubble(pid: string | undefined, text: string, tier?: Rarity)
   }
   // Das Stück lädt nach: Ist der Bildschirm bis dahin gewechselt (Tisch und Lobby), bleibt die Blase weg
   const off = offGame();
-  void import('./bubble').then((m) => {
-    if (offGame() === off) m.chatBubble(pid, text, tier);
-  });
+  import('./bubble').then(
+    (m) => {
+      if (offGame() === off) m.chatBubble(pid, text, tier);
+    },
+    () => undefined,
+  );
 }
 
 /** Name vor dem Satz wie am Tisch üblich: „Lena nimmt 5 Karten“, für einen selbst „Du nimmst 5 Karten“. */

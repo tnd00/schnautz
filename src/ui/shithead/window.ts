@@ -30,7 +30,10 @@ export function syncWin(v: View | null): void {
   // einmal klein, bis wann. Nicht bei KIs am Zug, die legen gleich
   const t = v && turnId(v);
   if (v && w && !w.lock && WIN.id === w.id && t && t !== App.me && !pById(v, t)?.bot && shCanThrow(v, App.me))
-    void shKino().then((m) => m.openNote(v, t));
+    shKino().then(
+      (m) => m.openNote(v, t),
+      () => undefined,
+    );
   if (!w?.lock) {
     WIN.id = null;
     stopTicker();

@@ -98,7 +98,11 @@ export function effects(prev: View, v: View, seqd = false): void {
   // Neue Partie: kurzer Startjingle für alle (bei der Revanche klingt schon das Duell)
   if (fresh.some((e) => e.k === 'game') && !fresh.some((e) => e.k === 'rematch')) sfx('jstart');
   // Finale-Band bei Shithead und Durak (src/ui/shithead/kino.ts, lädt nach)
-  if (fresh.some((e) => e.k === 'shdone' || e.k === 'dkout')) void shKino().then((m) => m.finale(prev, v));
+  if (fresh.some((e) => e.k === 'shdone' || e.k === 'dkout'))
+    shKino().then(
+      (m) => m.finale(prev, v),
+      () => undefined,
+    );
   if (prev.phase === 'lobby' && v.phase === 'lobby') lobbyPeople(prev, v, fresh);
   // Zu Beginn der Revanche-Partie ein kurzer Hinweis am Tisch
   const started = fresh.some(
