@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { DEFAULT_RULES, openTurnSecs, turnDefault } from '../../src/game/constants';
 import { GAMES } from '../../src/game/games';
-import { addPlayer, newState } from '../../src/game/state';
+import { addPlayer, newState, sanitizeRules } from '../../src/game/state';
 import type { GameKind, Rules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { gameSettingsDoc, gameSettingsDocFor } from '../../src/ui/render/gamesettings-doc';
@@ -258,4 +258,39 @@ describe('gameSettingsDocFor (W67, ohne Tisch)', () => {
       expect(turn?.options?.map((o) => o.value)).toEqual([...openTurnSecs(g)]);
     }
   });
+});
+
+/** Offener Tisch, wie ihn der Kern nach sanitizeRules kennt. Den Wächter für Namen braucht es hier nicht */
+function offen(g: GameKind, stake: number): ReturnType<typeof viewFor> {
+  const st = table(g);
+  st.rules = sanitizeRules({ open: true, ...(stake ? { stake } : {}) }, st.rules, g);
+  return viewFor(st, 'h');
+}
+
+/** Zieh Vier nahm um Coins drei Runden an und stellte sie still auf eine zurück (design, 31.12.2026) */
+describe.each(GAMES)('%s: Was sich antippen lässt, bleibt auch stehen', (g) => {
+  it.each([0, 100])('offener Tisch, Einsatz %i', (stake) => {
+    const v = offen(g, stake);
+    expect(v.rules.stake ?? 0).toBe(stake);
+    let n = 0;
+    for (const it of gameSettingsDoc(v).items) {
+      if (it.locked || it.kind === 'stepper') continue;
+      for (const value of it.kind === 'toggle' ? [!it.value] : it.options!.map((o) => o.value)) {
+        const r = sanitizeRules(unfold({ [it.key]: value }), v.rules, g) as unknown as Record<string, unknown>;
+        const [a, b] = it.key.split('.');
+        const now = b ? (r[a] as Record<string, unknown>)[b] : r[a];
+        expect(now, `${it.key} auf ${value}`).toBe(value);
+        n++;
+      }
+      if (it.kind === 'choice') expect(it.options!.map((o) => o.value)).toContain(it.value);
+    }
+    expect(n).toBeGreaterThan(2);
+  });
+});
+
+it('Zieh Vier um Coins: Die Runden sind gesperrt, in der App und am Web-Tisch', () => {
+  const v = offen('bunt', 100);
+  const runden = gameSettingsDoc(v).items.find((i) => i.key === 'bu.rounds');
+  expect(runden).toMatchObject({ value: 1, locked: 'Um Coins gibt es das nicht.' });
+  expect(bodyHTML(v.rules, 'bunt', true, false).match(/data-act="burounds"[^>]*disabled/g)).toHaveLength(2);
 });

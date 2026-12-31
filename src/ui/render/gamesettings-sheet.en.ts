@@ -76,7 +76,7 @@ function extraRow(r: Rules, g: GameKind, edit: boolean, flip: boolean): string {
     'bu.rounds': 'burounds',
   }[d.key];
   const btn = (n: number) =>
-    `<button class="st-num seg${d.value === n ? ' on' : ''}" data-act="${act}" data-v="${n}" aria-pressed="${d.value === n}"${dis(edit)}>${d.key === 'cb.target' ? num(n) : deckLabel(n)}</button>`;
+    `<button class="st-num seg${d.value === n ? ' on' : ''}" data-act="${act}" data-v="${n}" aria-pressed="${d.value === n}"${dis(edit && !d.lock)}>${d.key === 'cb.target' ? num(n) : deckLabel(n)}</button>`;
   return head + `<div class="segs" role="group" aria-label="${d.title}">${d.options.map(btn).join('')}</div></div>`;
 }
 

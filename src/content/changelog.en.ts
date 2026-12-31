@@ -38,6 +38,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Fixed',
         items: [
+          "Settings that don't work with coins at stake can no longer be picked there. In Draw Four, rounds quietly jumped back to one.",
           'When a round of Draw Four or Last Card ends because too many turns have been played, the table now announces it in time. In the app, a hint counts down to the end. The result says why it is over.',
           'If you win in Shithead, the result no longer shows a line that sounds as if the game were still going.',
           'If you leave after a game has ended, it no longer says that the AI keeps playing for you. If only the AI is left at the table, you leave without being asked.',

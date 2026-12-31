@@ -40,6 +40,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Behoben',
         items: [
+          'Einstellungen, die um Coins nicht gehen, lassen sich dort nicht mehr antippen. In Zieh Vier sprangen die Runden still auf eine zurück.',
           'Endet eine Runde in Zieh Vier oder Mau-Mau, weil zu viele Züge gespielt sind, sagt der Tisch das jetzt rechtzeitig an. In der App zählt ein Hinweis bis zum Schluss mit. Im Ergebnis steht der Grund.',
           'Gewinnst du in Shithead, steht im Ergebnis kein Spruch mehr, der so klingt, als liefe die Partie noch.',
           'Gehst du nach dem Ende einer Partie, heißt es nicht mehr, dass die KI für dich weiterspielt. Sitzt außer dir nur die KI am Tisch, gehst du ohne Rückfrage.',

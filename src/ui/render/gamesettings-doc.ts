@@ -120,7 +120,12 @@ export type ExtraDef =
       value: number;
       def: number;
       options: readonly number[];
+      lock?: string;
     };
+
+/** Um Coins ohne den Wert, den sanitizeRules dort still zurückstellt */
+const unless = (r: Rules, all: readonly number[], bad: number): readonly number[] =>
+  r.stake ? all.filter((n) => n !== bad) : all;
 
 export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
   switch (g) {
@@ -159,7 +164,7 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         sub: 'Auto heißt zwei, ab 7 Leuten eine. Um Coins sind es immer zwei',
         value: (r.sc ?? DEFAULT_RULES.sc).halves,
         def: DEFAULT_RULES.sc.halves,
-        options: SC_HALVES,
+        options: unless(r, SC_HALVES, 1),
       };
     case 'romme':
       return {
@@ -178,7 +183,7 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         sub: 'Die Punkte aller Runden zählen zusammen. Um Coins höchstens 3',
         value: (r.mm ?? DEFAULT_RULES.mm).rounds,
         def: DEFAULT_RULES.mm.rounds,
-        options: MM_ROUNDS,
+        options: unless(r, MM_ROUNDS, 5),
       };
     case 'gier':
       // Um Coins nie 100 (sanitizeRules)
@@ -188,7 +193,7 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         sub: 'Mit 100 Punkten seid ihr in ein paar Minuten durch. Um Coins mindestens 200',
         value: (r.gi ?? DEFAULT_RULES.gi).goal,
         def: DEFAULT_RULES.gi.goal,
-        options: GI_GOALS,
+        options: unless(r, GI_GOALS, 100),
       };
     case 'glocke':
       // Um Coins nie 5 (sanitizeRules)
@@ -198,7 +203,7 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         sub: 'Nach so vielen gewonnenen Haufen ist Schluss. Um Coins mindestens 10',
         value: (r.gl ?? DEFAULT_RULES.gl).hauls,
         def: DEFAULT_RULES.gl.hauls,
-        options: GL_HAULS,
+        options: unless(r, GL_HAULS, 5),
       };
     case 'bunt':
       return {
@@ -208,6 +213,7 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         value: (r.bu ?? DEFAULT_RULES.bu).rounds,
         def: DEFAULT_RULES.bu.rounds,
         options: BU_ROUNDS,
+        ...(r.stake ? { lock: 'Um Coins gibt es das nicht.' } : {}),
       };
     case 'raus':
       return {
@@ -216,7 +222,7 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         sub: 'Mit mehr Figuren dauert es deutlich länger. Um Coins mindestens 3',
         value: (r.ra ?? DEFAULT_RULES.ra).figs,
         def: DEFAULT_RULES.ra.figs,
-        options: RA_FIGS,
+        options: unless(r, RA_FIGS, 2),
       };
     case 'shithead':
     case 'pasch':
@@ -266,6 +272,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
             kind: 'choice',
             value: x.value,
             options: x.options.map((n) => ({ value: n, label: x.key === 'cb.target' ? String(num(n)) : deckLabel(n) })),
+            ...(x.lock ? { locked: x.lock } : {}),
           },
         ];
   const s = r.turnSecs;
