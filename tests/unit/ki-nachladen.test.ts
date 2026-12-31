@@ -33,6 +33,8 @@ vi.mock('../../src/ui/shithead/window', () => ({ syncWin: vi.fn() }));
 import { botCabo } from '../../src/bots/cabo';
 import { registerBot } from '../../src/bots/lazy';
 import { act } from '../../src/game/actions';
+// Lädt sonst mit PeerJS, das es hier nicht gibt
+import '../../src/net/bots';
 import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { H, hostCommit } from '../../src/net/host';
