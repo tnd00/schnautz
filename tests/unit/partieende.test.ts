@@ -172,6 +172,13 @@ it.each(PLAYABLE)(
           if (punkte !== undefined) expect(kurz).toBe(TISCH.points(punkte < 0 ? `−${-punkte}` : punkte));
         }
       }
+      console.log(
+        game,
+        s,
+        zeilen('h')
+          .map((z) => z.kurz)
+          .join(' | '),
+      );
     }
   },
   60_000,
