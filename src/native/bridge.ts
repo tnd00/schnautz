@@ -756,7 +756,7 @@ export function bridgeState(): BridgeState {
           match: {
             ...matchOf(f.view, f.code),
             ...ownYes(f.view),
-            ...(f.view.stakers ? { stakers: f.view.stakers } : {}),
+            ...(f.view.stakers && abortable(f.view) && f.view.phase !== 'pot' ? { stakers: f.view.stakers } : {}),
           },
         }
       : {}),

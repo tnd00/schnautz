@@ -519,7 +519,11 @@ describe('match.own, die Zusage dieses Geräts', () => {
     expect(zahl()).toBe(3);
     for (const x of [2, 8]) expect(zahl(x)).toBe(x);
     for (const x of [0, 1, 9, 2.5, -3, '3', null, {}, [3], true]) expect(zahl(x), JSON.stringify(x)).toBeUndefined();
-    st.phase = 'over';
+    // Ein umgebauter Gastgeber lockt damit auch nicht im Vorraum oder nach dem Ende
+    for (const phase of ['pot', 'over'] as const) {
+      st.phase = phase;
+      expect(zahl(5), phase).toBeUndefined();
+    }
     expect(zahl()).toBeUndefined();
     // Ein Rest aus einem übergebenen Stand zählt nicht
     Object.assign(st, { stakers: 5 });
