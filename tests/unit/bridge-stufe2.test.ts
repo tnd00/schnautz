@@ -25,7 +25,7 @@ const els = vi.hoisted(() => new Map<string, { value: string }>());
 
 vi.mock('../../src/ui/events', async (orig) => ({ ...(await orig<object>()), startHost, toggleSound, toggleSb }));
 vi.mock('../../src/net/host', async (orig) => ({ ...(await orig<object>()), hostCommit }));
-vi.mock('../../src/net/directory', () => ({ report }));
+vi.mock('../../src/net/directory', () => ({ report, dirListing: () => undefined }));
 vi.mock('../../src/net/device', () => ({ deviceHash: async () => 'ab'.repeat(8) }));
 // Ablehnungen zeigt der Tisch als Toast, hier ohne DOM
 vi.mock('../../src/ui/feedback', async (orig) => ({ ...(await orig<object>()), toast: vi.fn() }));

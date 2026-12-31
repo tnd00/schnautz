@@ -189,7 +189,7 @@ describe('Szene Pasch je Lage', () => {
     // Ist die Person weg, geht das vor
     st.players[1].online = false;
     sit(st, 'h');
-    expect((pruefe('fremder-wurf-weg', st).status as J).unter).toMatch(/hat 1 von 3 Würfen\. Du hast oben/);
+    expect((pruefe('fremder-wurf-weg', st).status as J).unter).toMatch(/hat 1 von 3 Würfen\.$/);
   });
 
   it('Nach dem Wurf: halten per Tipp und Ziehen, Vorschläge und Punkte, Wurf per Knopf und Wischen', () => {

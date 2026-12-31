@@ -249,6 +249,16 @@ async function botMoveFor(host: Page, pid: string): Promise<void> {
   }, pid);
 }
 
+/** Die KI anhalten und einen schon geplanten Zug verwerfen (der Zeitgeber prüft hold nicht) */
+const stopBots = (host: Page): Promise<void> =>
+  host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.BOTS.hold = true;
+    if (s.BOTS.timer) clearTimeout(s.BOTS.timer);
+    s.BOTS.timer = null;
+    s.BOTS.key = null;
+  });
+
 /**
  * Warten, bis der Gast selbst etwas tun muss. Die KI spielt dabei für den Gastgeber mit. Nach 25 Sekunden wird
  * trotzdem gemessen, dann steht ein Hinweis am Test.
@@ -611,10 +621,13 @@ for (const { game, v } of TABLE_RUNS) {
         }
       }
 
-      if (!(await guestsMove(host, guest)))
+      if (!(await guestsMove(host, guest))) {
+        // Sonst endet beim Messen die Runde und das Blatt liegt über dem Menüknopf (Rommé, 31.12.2026)
+        await stopBots(host);
         test
           .info()
-          .annotations.push({ type: 'Hinweis', description: 'Gast war nicht am Zug, gemessen am laufenden Tisch' });
+          .annotations.push({ type: 'Hinweis', description: 'Gast war nicht am Zug, gemessen mit ruhender KI' });
+      }
       for (const s of PHONE) {
         await resize(guest, s);
         await check(guest, `Tisch ${s}`, ['.top', '#me']);
@@ -641,13 +654,7 @@ for (const { game, v } of TABLE_RUNS) {
 async function glideTwo(host: Page, guest: Page): Promise<string[]> {
   // Erst anhalten und einen schon geplanten Zug verwerfen (der Zeitgeber prüft hold nicht), dann ein laufendes Drehen
   // auslaufen lassen. Sonst dreht das Karussell mitten im Gleiten neu und die Messung sieht ein abgebrochenes Gleiten
-  await host.evaluate(() => {
-    const s = window.__schnautz!;
-    s.BOTS.hold = true;
-    if (s.BOTS.timer) clearTimeout(s.BOTS.timer);
-    s.BOTS.timer = null;
-    s.BOTS.key = null;
-  });
+  await stopBots(host);
   await resize(guest, '360x640');
   await guest.waitForTimeout(800);
   const pid = await guest.evaluate(() => {
