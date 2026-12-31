@@ -73,10 +73,10 @@ export const SC_SAY = {
     text: `stands, everyone gets ${throws(n)}`,
     mine: `stand, everyone gets ${throws(n)}`,
   }),
-  /** `top`: the highest roll, it sets the number. `by`: whose it is */
+  /** `top`: the highest roll, it sets the number. `by`: whose it is. Two sentences, short of space the app drops the second */
   gets: (n: number, top: string, by: string): Say => ({
     text: `gets ${scCaps(n)}`,
-    mine: top ? `rolled lowest, ${scCaps(n)} for ${top} by ${by}` : `get ${scCaps(n)}`,
+    mine: top ? `rolled lowest, ${scCaps(n)}. Best: ${top} by ${by}.` : `get ${scCaps(n)}`,
   }),
   /** Below the title for three ones */
   all: (name: string, me: boolean): string => `${name} ${me ? 'get' : 'gets'} every single lid.`,

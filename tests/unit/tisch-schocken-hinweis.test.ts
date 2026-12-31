@@ -145,7 +145,7 @@ describe('Schocken: Zeile am eigenen Platz in der App', () => {
     };
     expect(sagt('p1', 'h', 9001)).toMatchObject({
       pid: 'h',
-      mine: 'liegst am niedrigsten, 3 Deckel für Schock 3 von P1',
+      mine: 'liegst hinten, 3 Deckel. Vorn: Schock 3 von P1.',
     });
     expect(sagt('p1', 'p2', 9002)).toMatchObject({ pid: 'p2', text: 'bekommt 3 Deckel' });
   });

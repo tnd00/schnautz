@@ -268,36 +268,48 @@ describe('Verlassen (leave)', () => {
     expect(leaveTable).not.toHaveBeenCalled();
   });
 
-  /** Was die Frage sagt: Gast, Gastgeber mit und ohne Nachfolger, mit und ohne Einsatz, in der Party und in der Show */
-  const frage = async (me: string, phase: 'over' | 'end' | 'play', stake: number, show: boolean, allein = false) => {
-    const st = await table(me);
-    if (allein) for (const p of st.players) if (p.id !== 'h') p.bot = true;
+  /**
+   * Was die Frage sagt. `eigen`: Mein Einsatz steckt in dieser Partie, sonst schaue ich um Coins nur zu. Die Spielshow
+   * liest `leaveAsk` nicht, dort gilt dasselbe
+   */
+  const frage = async (wer: 'g' | 'h' | 'allein', phase: 'over' | 'end' | 'play', stake: number, eigen: boolean) => {
+    const st = await table(wer === 'g' ? 'g' : 'h');
+    if (wer === 'allein') for (const p of st.players) if (p.id !== 'h') p.bot = true;
     st.phase = phase;
     st.rules.stake = stake;
-    if (show)
-      st.evening = { rows: [], starts: 1, show: { at: 'halt', dreh: 1, done: [] } } as unknown as typeof st.evening;
     hostCommit();
     await flush();
+    (await import('../../src/ui/app')).watch.own = () => eigen;
     posted = [];
     br.frame.send({ t: 'leave' });
     return posted.at(-1)!.text as string;
   };
+  const LAGEN = [
+    [0, false],
+    [100, false],
+    [100, true],
+  ] as const;
 
   it.each(
-    [0, 100].flatMap((stake) =>
-      [false, true].flatMap((show) => (['g', 'h', 'allein'] as const).map((wer) => [wer, stake, show] as const)),
-    ),
-  )('nach der Partie spielt keine KI für mich weiter: %s, Einsatz %i, Show %s', async (wer, stake, show) => {
-    const [me, allein] = wer === 'allein' ? ['h', true] : [wer, false];
-    const text = await frage(me, 'over', stake, show, allein);
-    expect(text).toMatch(/^Tisch (wirklich )?(verlassen|auflösen)\?/);
-    expect(text).not.toMatch(/KI|Einsatz|Coins/);
-  });
+    (['g', 'h', 'allein'] as const).flatMap((wer) => LAGEN.map(([stake, eigen]) => [wer, stake, eigen] as const)),
+  )(
+    'nach der Partie ist weder die KI noch ein Einsatz im Spiel: %s, Einsatz %i, eigener %s',
+    async (wer, stake, eigen) => {
+      const text = await frage(wer, 'over', stake, eigen);
+      expect(text).toMatch(/^Tisch (wirklich )?(verlassen|auflösen)\?/);
+      expect(text).not.toMatch(/KI|Einsatz|Coins/);
+      // Dieselbe Lage mitten in der Partie: Der eigene Einsatz kommt wirklich an
+      if (eigen) expect(await frage(wer, 'play', stake, eigen)).toContain('100 Coins');
+    },
+  );
 
-  it.each(['g', 'h'])('mitten in der Partie und zwischen zwei Runden nennt sie die KI weiter: %s', async (me) => {
-    for (const phase of ['play', 'end'] as const)
-      expect(await frage(me, phase, 0, false)).toContain('KI spielt für dich weiter');
-  });
+  it.each(['g', 'h'] as const)(
+    'mitten in der Partie und zwischen zwei Runden nennt sie die KI weiter: %s',
+    async (wer) => {
+      for (const phase of ['play', 'end'] as const)
+        expect(await frage(wer, phase, 0, false)).toContain('KI spielt für dich weiter');
+    },
+  );
 
   it('als Gast in der Lobby fragt es kurz, ohne Tisch gar nicht', async () => {
     await table('g');
