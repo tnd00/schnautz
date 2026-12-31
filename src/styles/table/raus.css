@@ -207,7 +207,8 @@
     position: static;
     grid-area: 3 / 1;
     max-width: 100%;
-    padding: 1px 6px;
+    /* Zu acht bei 320 px ist „place“ sonst 2 px breiter als das Schild */
+    padding: 1px min(6px, 6%);
     font-size: 11px;
     line-height: 1.2;
     letter-spacing: 0;
