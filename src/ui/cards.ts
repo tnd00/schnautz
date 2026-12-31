@@ -2,7 +2,7 @@
 import { rankOf, suitOf } from '../game/cards';
 import { SUIT_SYM } from '../game/constants';
 import type { Card, HandValue, Player, Rules, Suit } from '../game/types';
-import { RANK_NAME, SUIT_NAME, TABLE } from '../content/texts/table';
+import { CORNER, RANK_NAME, SUIT_NAME, TABLE } from '../content/texts/table';
 import { esc, num } from './dom';
 import type { CardOpts } from './table/types';
 
@@ -103,14 +103,14 @@ export interface OwnFace {
 export const OWN: { face(c: Card): OwnFace | null } = { face: () => null };
 
 const isRed = (s: Suit | null) => s === 'H' || s === 'D';
-/** Wert in der Ecke: Bube und Dame zeigen J und Q (Entscheidung des Users zu 2.8), die Codes B und D bleiben intern */
+/** Wert in der Ecke: Bube und Dame heißen B und D, auf Englisch J und Q. Die Codes sind in beiden Sprachen B und D */
 const cornerOf = (c: Card): string => {
   const r = rankOf(c);
-  return r === 'B' ? 'J' : r === 'D' ? 'Q' : r;
+  return r === 'B' || r === 'D' ? CORNER[r] : r;
 };
 /**
  * Name einer Karte, mit dem Wert so, wie er in der Ecke steht (WCAG 2.5.3, Sprachsteuerung): „Karo 4“, bei Bildern
- * und Ass dazu das Wort, „Herz Q, Dame“. Die Farbe steht vorn, daran erkennt der Sticker-Look sie (cards-vinyl.css).
+ * und Ass dazu das Wort, „Herz D, Dame“. Die Farbe steht vorn, daran erkennt der Sticker-Look sie (cards-vinyl.css).
  */
 export const cardName = (c: Card): string => {
   const own = OWN.face(c);

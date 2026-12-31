@@ -22,6 +22,9 @@ export const RANK_NAME: Readonly<Record<Rank, string>> = {
   A: 'Ass',
 };
 
+/** Buchstaben für Bube und Dame in der Kartenecke, auf Deutsch B und D (User, 31.12.2026) */
+export const CORNER: Readonly<Record<'B' | 'D', string>> = { B: 'B', D: 'D' };
+
 const handWord = (n: number): string => (n === 1 ? 'Handkarte' : 'Handkarten');
 
 export const TABLE = {

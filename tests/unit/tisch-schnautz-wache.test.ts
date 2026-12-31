@@ -80,11 +80,10 @@ const plaetzeOf = (s: J): Platz[] => s.plaetze as Platz[];
 const middleOf = (s: J): Zone[] => (s.mitte as { zonen: Zone[] }).zonen;
 const knoepfeOf = (s: J): Knopf[] => ((s.leiste as J | undefined)?.knoepfe as Knopf[] | undefined) ?? [];
 
-/** Alle Karten, die ein Text beim Namen nennt („Herz 9“, „Karo J, Bube“, siehe cardName) oder als Code trägt, dazu jedes `bild` */
+/** Alle Karten, die ein Text beim Namen nennt („Herz 9“, „Karo B, Bube“, siehe cardName) oder als Code trägt, dazu jedes `bild` */
 function named(x: unknown, out = new Set<string>()): Set<string> {
   if (typeof x === 'string') {
-    for (const [, s, r] of x.matchAll(/(Kreuz|Pik|Herz|Karo) (10|[2-9JQKA])\b/g))
-      out.add(SUITS[s as 'Pik'] + (r === 'J' ? 'B' : r === 'Q' ? 'D' : r));
+    for (const [, s, r] of x.matchAll(/(Kreuz|Pik|Herz|Karo) (10|[2-9BDKA])\b/g)) out.add(SUITS[s as 'Pik'] + r);
     for (const [, c] of x.matchAll(/(?:^|[^A-Za-z0-9])([CSHD](?:10|[2-9BDKA]))(?![A-Za-z0-9])/g)) out.add(c);
   } else if (Array.isArray(x)) x.forEach((y) => named(y, out));
   else if (x && typeof x === 'object') Object.values(x).forEach((y) => named(y, out));

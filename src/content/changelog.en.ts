@@ -23,6 +23,7 @@ export const CHANGELOG: readonly Release[] = [
           'While somebody else rolls in Yacht, the line below now makes clear how far you are from your own bonus.',
           'The Yacht settings now give the time per roll as “about 30 s”. It is shorter in the first round and longer when you score.',
           'If the AI played for you while you were away, you now find out when you come back.',
+          'If you play in German, jacks and queens now show B and D on the cards. In English they stay J and Q.',
           'In a game show, Ludo is now played with two pieces each so it does not take as long. Outside the show, your own setting stays.',
           'When only AIs are left in a game show, the only button there is “Fast-forward”. That row can no longer end the game by accident.',
         ],

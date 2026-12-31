@@ -20,6 +20,8 @@ export const RANK_NAME: Readonly<Record<Rank, string>> = {
   A: 'Ace',
 };
 
+export const CORNER: Readonly<Record<'B' | 'D', string>> = { B: 'J', D: 'Q' };
+
 const handWord = (n: number): string => (n === 1 ? 'card in hand' : 'cards in hand');
 
 export const TABLE = {

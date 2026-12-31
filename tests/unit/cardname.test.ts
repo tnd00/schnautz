@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card, Rank, Suit } from '../../src/game/types';
 import { RANK_NAME, SUIT_NAME, TABLE } from '../../src/content/texts/table';
+import { CORNER as CORNER_EN } from '../../src/content/texts/table.en';
 import { cardHTML, cardName } from '../../src/ui/cards';
 import { parseHTML, qsa } from './helpers';
 
@@ -22,8 +23,7 @@ describe('Kartennamen', () => {
   it('kommen aus dem Katalog, in alter und neuer Form gleich', () => {
     for (const c of ALL) {
       const r = c.replace(':2', '').slice(1) as Rank;
-      const corner = ({ B: 'J', D: 'Q' } as Record<string, string>)[r] ?? r;
-      const want = `${SUIT_NAME[c[0] as Suit]} ${corner}${/\d/.test(r) ? '' : `, ${RANK_NAME[r]}`}`;
+      const want = `${SUIT_NAME[c[0] as Suit]} ${r}${/\d/.test(r) ? '' : `, ${RANK_NAME[r]}`}`;
       expect(cardName(c)).toBe(want);
       expect(card(cardHTML(c))['aria-label']).toBe(want);
       expect(card(cardHTML(c, { key: `hand:${c}` }))['aria-label']).toBe(want);
@@ -33,14 +33,15 @@ describe('Kartennamen', () => {
   it('nennen den Wert so, wie er in der Ecke steht, und tragen ihn dort nur einmal als Text (WCAG 2.5.3)', () => {
     expect(cardName('D4')).toBe('Karo 4');
     expect(cardName('H10:2')).toBe('Herz 10');
-    // Ecken zeigen J und Q, der Name behält das deutsche Wort (Entscheidung des Users zu 2.8)
-    expect(cardName('CB')).toBe('Kreuz J, Bube');
-    expect(cardName('HD')).toBe('Herz Q, Dame');
+    // Auf Deutsch B und D (User, 31.12.2026), auf Englisch J und Q
+    expect(CORNER_EN).toEqual({ B: 'J', D: 'Q' });
+    expect(cardName('CB')).toBe('Kreuz B, Bube');
+    expect(cardName('HD')).toBe('Herz D, Dame');
     expect(cardName('SA')).toBe('Pik A, Ass');
     for (const [c, t] of [
       ['D4', '4'],
-      ['CB', 'J'],
-      ['HD:2', 'Q'],
+      ['CB', 'B'],
+      ['HD:2', 'D'],
       ['SA', 'A'],
     ] as [Card, string][]) {
       // Sichtbarer Text ohne Farbzeichen: nur der Wert oben links, Kopie unten und Bild kommen aus data-t
@@ -49,8 +50,8 @@ describe('Kartennamen', () => {
         .replace(/[♠♥♦♣]/g, ' ')
         .trim();
       expect(text).toBe(t);
-      // Kopie unten und Bild tragen denselben Wert, nie den internen Code
-      expect(cardHTML(c, { key: 'k' })).not.toMatch(/data-t="[BD]"/);
+      // Kopie unten und Bild tragen denselben Wert
+      for (const [, x] of cardHTML(c, { key: 'k' }).matchAll(/data-t="([^"]*)"/g)) expect(x).toBe(t);
     }
   });
 
@@ -64,7 +65,7 @@ describe('Kartennamen', () => {
 
   it('hängt Trumpf und Punkte an offene Karten', () => {
     expect(card(cardHTML('H10', { key: 'k', trump: true }))['aria-label']).toBe(`Herz 10${TABLE.trump}`);
-    expect(card(cardHTML('SD', { key: 'k', value: 12 }))['aria-label']).toBe('Pik Q, Dame, 12 Punkte');
+    expect(card(cardHTML('SD', { key: 'k', value: 12 }))['aria-label']).toBe('Pik D, Dame, 12 Punkte');
     expect(card(cardHTML('CA', { key: 'k', value: 1 }))['aria-label']).toBe('Kreuz A, Ass, 1 Punkt');
   });
 
