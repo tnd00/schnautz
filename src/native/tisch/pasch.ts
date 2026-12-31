@@ -88,8 +88,10 @@ function status(v: View): ReturnType<typeof paStatus> {
   if (!S || !pid) {
     const st = paStatus(v);
     const weg = bonus(v);
-    // Zum Zug von anderen steht mein Weg allein, ihre Würfe zeigen die Punkte unter den Würfeln
-    if (weg && turnId(v) !== App.me && v.pa?.roll && !('off' in st)) return { ...st, sub: weg };
+    // Zum Zug von anderen steht mein Weg allein, ihre Würfe zeigen die Punkte unter den Würfeln. Die zeichnet die App nur
+    // bis sechs, mit gesparten Würfen sind es mehr und der Satz dazu bleibt allein stehen
+    if (weg && turnId(v) !== App.me && v.pa?.roll && !('off' in st))
+      return wuerfe(v).max > 6 ? st : { ...st, sub: weg };
     // „Runde 4 von 13“ steht ohne Punkt
     return weg ? { ...st, sub: `${st.sub}${/[.!?]$/.test(st.sub) ? '' : '.'} ${weg}` } : st;
   }

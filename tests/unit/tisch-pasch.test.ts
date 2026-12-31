@@ -180,6 +180,12 @@ describe('Szene Pasch je Lage', () => {
     wurf(st, st.players[1].id, [6, 6, 6, 2, 3]);
     sit(st, 'h');
     expect(pruefe('fremder-wurf', st).status).toMatchObject({ unter: 'Du hast oben 0 von 63 für 35 Bonus' });
+    // Mehr als sechs Würfe zeichnet die App nicht als Punkte
+    st.rules.pa!.save = true;
+    st.pa!.sv = { [st.players[1].id]: 4 };
+    sit(st, 'h');
+    expect((pruefe('fremder-wurf-gespart', st).status as J).unter).toMatch(/hat 1 von 7 Würfen\.$/);
+    st.rules.pa!.save = false;
     // Ist die Person weg, geht das vor
     st.players[1].online = false;
     sit(st, 'h');
