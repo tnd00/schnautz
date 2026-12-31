@@ -134,10 +134,11 @@ export function buHint(v: View): string {
 export function buMatch(v: View): string {
   const S = v.bu;
   if (!S || !myTurn(v)) return '';
-  if (S.wish) return BU_LINE.wish(buColor(S.wish));
+  const black = buPlayable(S, buRules(v), handOf(v)).some((c) => !buKind(c).f);
+  if (S.wish) return BU_LINE.wish(buColor(S.wish), black);
   const top = S.pile.at(-1);
   const f = top && buKind(top).f;
-  return f ? BU_LINE.match(buColor(f), buValue(top)) : '';
+  return f ? BU_LINE.match(buColor(f), buValue(top), black) : '';
 }
 
 /** Worauf ich achten muss, im gewöhnlichen Zug, was passt */

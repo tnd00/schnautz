@@ -19,7 +19,7 @@ export const BU_UI = {
   out: "You're not playing this game.",
   notIn: 'not playing',
   ai: 'AI',
-  tag: { call: BU_CALL, forgot: 'Forgot to call', sits: 'sits out', out: 'All gone!' },
+  tag: { call: BU_CALL, forgot: 'Forgot to call', sits: 'skipped', out: 'All gone!' },
   points: pts,
   cards,
   brief: (n: number, sum: number | null): string => (sum === null ? cards(n) : `${cards(n)}, ${pts(sum)}`),
@@ -36,9 +36,12 @@ export const BU_UI = {
 };
 
 export const BU_LINE = {
-  match: (color: string, value: string): string => `${color} or ${value}, otherwise draw a card.`,
+  /** `black`: I hold a black card that can be played right now */
+  match: (color: string, value: string, black: boolean): string =>
+    black ? `${color}, ${value} or a black card, otherwise draw.` : `${color} or ${value}, otherwise draw a card.`,
   color: (color: string): string => `${color}, otherwise draw a card.`,
-  wish: (color: string): string => `The color is ${color}. Play ${color} or draw.`,
+  wish: (color: string, black: boolean): string =>
+    `The color is ${color}. Play ${color} or ${black ? 'a black card, otherwise draw' : 'draw'}.`,
   pen: (n: number): string => `Play a draw card on top or draw ${cards(n)}.`,
   penOff: (n: number): string => `${cards(n)} for you, no way around it.`,
   fits: 'That one fits. Play it or keep it?',
@@ -88,7 +91,7 @@ export const BU_SAY = {
   }),
   gives: 'Everyone passes their hand on!',
   out: 'All gone!',
-  outs: { text: 'is out of cards', mine: 'are out of cards' },
+  outs: { text: 'is out of cards', mine: 'played your last card' },
   stuck: 'Nobody can play or draw, time to count.',
   brake: (n: number): string => `${n} turns each is plenty. Time to count.`,
 };
@@ -103,7 +106,9 @@ export const BU_SHEET = {
   next: (left: number): string => (left === 1 ? 'One more round.' : `${left} more rounds.`),
   loser: (name: string, me: boolean): string =>
     me ? `You are the ${LOSER_NAME.bunt}!` : `${name} is the ${LOSER_NAME.bunt}!`,
-  core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
+  /** “left in hand” says that many points are bad */
+  core: (round: number, sum: number, many: boolean): string =>
+    many ? `+${round} left in hand · ${pts(sum)}` : `${pts(sum)} left in hand`,
   short: (sum: number): string => `${sum} pts`,
   count: (n: number): string => `${LOSER_NAME.bunt} ${n === 1 ? 'once' : `${n} times`}`,
 };

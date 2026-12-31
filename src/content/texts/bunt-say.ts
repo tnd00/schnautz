@@ -48,10 +48,15 @@ export const BU_UI = {
 
 /** Zeilen am eigenen Platz und für den Vorleser */
 export const BU_LINE = {
-  match: (color: string, value: string): string => `${color} oder ${value}, sonst zieh eine Karte.`,
+  /** `black`: Ich halte eine schwarze Karte, die gerade geht */
+  match: (color: string, value: string, black: boolean): string =>
+    black
+      ? `${color}, ${value} oder eine schwarze Karte, sonst zieh.`
+      : `${color} oder ${value}, sonst zieh eine Karte.`,
   /** Eine Farbwahl liegt ohne Wunsch, das kommt nur kurz vor */
   color: (color: string): string => `${color}, sonst zieh eine Karte.`,
-  wish: (color: string): string => `${color} ist gewünscht. Leg ${color} oder zieh.`,
+  wish: (color: string, black: boolean): string =>
+    `${color} ist gewünscht. Leg ${color} oder ${black ? 'eine schwarze Karte, sonst zieh' : 'zieh'}.`,
   pen: (n: number): string => `Leg eine Ziehkarte drauf oder zieh ${cards(n)}.`,
   penOff: (n: number): string => `${cards(n)} für dich, da hilft nichts.`,
   fits: 'Die passt. Legen oder behalten?',
@@ -126,8 +131,9 @@ export const BU_SHEET = {
   next: (left: number): string => (left === 1 ? 'Noch eine Runde.' : `Noch ${left} Runden.`),
   loser: (name: string, me: boolean): string =>
     me ? `Du bist das ${LOSER_NAME.bunt}!` : `${name} ist das ${LOSER_NAME.bunt}!`,
-  /** Kernzahl: Punkte dieser Runde und zusammen */
-  core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
+  /** Kernzahl: Punkte dieser Runde und zusammen. „auf der Hand“ sagt, dass viele schlecht sind */
+  core: (round: number, sum: number, many: boolean): string =>
+    many ? `+${round} auf der Hand · ${pts(sum)}` : `${pts(sum)} auf der Hand`,
   short: (sum: number): string => `${sum} P`,
   count: (n: number): string => `${n === 1 ? 'einmal' : `${n}-mal`} ${LOSER_NAME.bunt}`,
 };

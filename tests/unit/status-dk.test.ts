@@ -365,6 +365,7 @@ describe('Ergebnisblatt Durak', () => {
     expect(s.title).toContain('Durak');
     expect(s.next).toBe('game');
     expect(s.rows.map((r) => r.id)).toEqual(['h', 'b', 'a']);
+    expect(s.rows.map((r) => r.place)).toEqual([1, 2, 3]);
     const key = s.rows.find((r) => r.id === 'a')!;
     expect(key.cards).toEqual(['C9', 'S7']);
     expect(key.core).toBe('2 Karten übrig');

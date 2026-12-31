@@ -18,7 +18,7 @@ import { isApp } from '../native';
 import { askOnFirstTap, motionAsks, motionAvail } from '../pasch/shake';
 import { prefs } from '../prefs';
 import { taunt } from '../taunts';
-import { rival } from './logic';
+import { cupName, rival } from './logic';
 
 type Lift = Extract<LogEntry, { k: 'sclift' }>;
 
@@ -31,7 +31,10 @@ export function liftSay(c: LevelCtx, e: Lift): void {
   const cue = cueOf(e, c);
   if (!cue) return;
   const nm = (id: string): string => nameOf(c.v, id);
-  if (!e.all) return emit(cue, { pid: e.lo, to: e.lo, ...SC_SAY.gets(e.c) });
+  if (!e.all) {
+    const top = e.w[e.hi];
+    return emit(cue, { pid: e.lo, to: e.lo, ...SC_SAY.gets(e.c, top ? cupName(c.v, top) : '', nm(e.hi)) });
+  }
   emit(cue, {
     pid: e.hi,
     to: e.lo,

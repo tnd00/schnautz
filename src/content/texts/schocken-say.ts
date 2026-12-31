@@ -73,7 +73,11 @@ export const SC_SAY = {
     text: `lässt stehen, jeder hat ${throws(n)}`,
     mine: `lässt stehen, jeder hat ${throws(n)}`,
   }),
-  gets: (n: number): Say => ({ text: `bekommt ${scCaps(n)}`, mine: `bekommst ${scCaps(n)}` }),
+  /** `top`: der höchste Wurf, er bestimmt die Zahl. `by`: wem er gehört */
+  gets: (n: number, top: string, by: string): Say => ({
+    text: `bekommt ${scCaps(n)}`,
+    mine: top ? `liegst am niedrigsten, ${scCaps(n)} für ${top} von ${by}` : `bekommst ${scCaps(n)}`,
+  }),
   /** Unter dem Titel „Schock aus!“ */
   all: (name: string, me: boolean): string => `${name} ${me ? 'bekommst' : 'bekommt'} alle Deckel.`,
   half: (n: number): string => (n === 3 ? 'Finale vorbei!' : `Hälfte ${n} vorbei!`),
@@ -95,6 +99,8 @@ export const SC_STATUS = {
       : 'Rauslegen und nochmal werfen oder stehen lassen.',
   must: 'Sechsen gedreht. Jetzt musst du nochmal werfen.',
   rollOf: (n: number, of: number): string => `Wurf ${n} von ${of}`,
+  /** Mein offener Wurf und was er die niedrigste Person kostet: „Straße, 2 Deckel“ */
+  worth: (name: string, caps: number): string => `${name}, ${scCaps(caps)}`,
   max: (n: number): string => `Alle haben höchstens ${throws(n)}`,
   safe: 'Du hast keine Deckel mehr und bist fein raus.',
   final: (names: string): string => `Finale zwischen ${names}.`,
@@ -124,7 +130,8 @@ export const SC_SHEET = {
     `👑 ${name} ${me ? 'gewinnst' : 'gewinnt'} ${n === 0 ? 'ohne einen Deckel' : n === 1 ? 'mit einem Deckel' : `mit ${n} Deckeln`}`,
   tie: `Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.`,
   got: (n: number): string => (n ? `${scCaps(n)} kassiert` : 'ohne Deckel'),
-  gotShort: (n: number): string => scCaps(n),
+  /** Kassiert, nicht vor sich: Am Ende liegen oft keine mehr da */
+  gotShort: (n: number): string => `${n} kassiert`,
   lostHalf: 'verlor eine Hälfte',
   lost: 'verlor die Partie',
   /** Zähler am Platz über alle Partien */

@@ -389,6 +389,18 @@ describe('Bunt am nativen Tisch', () => {
     expect(zone(s, 'pile').symbol ?? zone(s, 'pile').text).toBeUndefined();
   });
 
+  it('mit einer schwarzen Karte auf der Hand rät der Hinweis nicht nur zum Ziehen', () => {
+    const st = lage(['16 27 38', 'w 28', '36 37']);
+    const unter = (me: string): unknown => (blick(st, me).status as J).unter;
+    expect(unter('h')).toBe('Rot (Flamme) oder 5, sonst zieh eine Karte.');
+    st.bu!.P.h = ['u27:0', 'uw4:0'];
+    expect(unter('h')).toBe('Rot (Flamme), 5 oder eine schwarze Karte, sonst zieh.');
+    st.bu!.wish = 3;
+    expect(unter('h')).toBe('Grün (Blatt) ist gewünscht. Leg Grün (Blatt) oder eine schwarze Karte, sonst zieh.');
+    st.bu!.P.h = ['u27:0', 'u38:0'];
+    expect(unter('h')).toBe('Grün (Blatt) ist gewünscht. Leg Grün (Blatt) oder zieh.');
+  });
+
   it('Ziehpflicht mit Kette am Stapel, „setzt aus“ am Platz, meine Punkte ab Runde zwei', () => {
     const st = lage(['1p 21 38', '2p 22 2s', '4p w4 23'], { r: 2, sum: { h: 18, p1: 4, p2: 0 } }, { rounds: 3 });
     leg(st, '1p');
@@ -652,7 +664,7 @@ describe('Bunt am nativen Tisch', () => {
     const blatt = s.ergebnis as { zeilen: J[]; titel: string };
     expect(blatt.zeilen).toHaveLength(8);
     expect(blatt.zeilen[0]).toMatchObject({ platz: 'h', symbol: 'krone' });
-    expect(blatt.zeilen.at(-1)).toMatchObject({ platz: 'p4', symbol: 'schlusslicht', kern: '100 Punkte' });
+    expect(blatt.zeilen.at(-1)).toMatchObject({ platz: 'p4', symbol: 'schlusslicht', kern: '100 Punkte auf der Hand' });
     expect(hand(s, 'p4').teile.map((t) => t.bild)).toEqual(['uw', 'uw4']);
   });
 

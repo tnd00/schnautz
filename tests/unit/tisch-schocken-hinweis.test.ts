@@ -2,7 +2,11 @@
  * Schocken in der App: Am eigenen Platz (`hinweis`) steht immer, was gerade besonders ist. Die übliche Erklärung zum Zug
  * steht allein in `status.unter`, die zeigt die App nur in den ersten drei Partien (Wahl des Users 26.12.2026).
  */
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const emit = vi.hoisted(() => vi.fn());
+vi.mock('../../src/ui/feedback', async (o) => ({ ...(await o<object>()), emit }));
+
 import { act } from '../../src/game/actions';
 import { addPlayer, newState, sanitizeRules } from '../../src/game/state';
 import type { ScState, State } from '../../src/game/types';
@@ -13,6 +17,7 @@ import { RESULT } from '../../src/content/texts/ui-docs';
 import { App } from '../../src/ui/app';
 import '../../src/ui/schocken/index';
 import { SC, scReset } from '../../src/ui/schocken/logic';
+import { liftSay } from '../../src/ui/schocken/say';
 import { scSheet } from '../../src/ui/schocken/sheet';
 import { rngF } from './helpers';
 
@@ -50,12 +55,6 @@ const ueblich: Fall[] = [
     text: 'Du beginnst. Mit deinen Würfen gibst du vor, wie oft alle dürfen.',
   },
   { name: 'roll', st: () => lage({ max: 2 }), text: 'Du hast 2 Würfe, der letzte bleibt unter dem Becher.' },
-  { name: 'keep', st: () => lage({ ...wurf, roll: 1 }), text: 'Rauslegen und nochmal werfen oder stehen lassen.' },
-  {
-    name: 'keep, der nächste ist der letzte',
-    st: () => lage({ ...wurf, roll: 2 }),
-    text: 'Rauslegen und nochmal werfen oder stehen lassen. Der nächste Wurf bleibt unter dem Becher.',
-  },
   { name: 'jemand wirft', st: () => lage({ ...wurf, roll: 1, max: 3 }, 2), text: 'P2 hat 1 von 3 Würfen.' },
   { name: 'max', st: () => lage({ max: 2 }, 2), text: 'Alle haben höchstens 2 Würfe' },
 ];
@@ -64,6 +63,18 @@ const FINALE = 'Finale zwischen dir und P2.';
 const SAFE = 'Du hast keine Deckel mehr und bist fein raus.';
 const besonders: (Fall & { unter?: string })[] = [
   { name: 'must', st: () => lage({ ...wurf, roll: 1, must: true }), text: MUST },
+  {
+    name: 'mein Wurf',
+    st: () => lage({ ...wurf, roll: 1 }),
+    text: '6-6-2, 1 Deckel',
+    unter: 'Rauslegen und nochmal werfen oder stehen lassen.',
+  },
+  {
+    name: 'Straße, der nächste Wurf ist der letzte',
+    st: () => lage({ ...wurf, dice: [4, 6, 5], roll: 2 }),
+    text: 'Straße, 2 Deckel',
+    unter: 'Rauslegen und nochmal werfen oder stehen lassen. Der nächste Wurf bleibt unter dem Becher.',
+  },
   { name: 'only', st: () => lage({ max: 1 }), text: 'Du hast einen Wurf und er bleibt unter dem Becher.' },
   {
     name: 'Finale, ich spiele mit',
@@ -112,6 +123,31 @@ describe('Schocken: Zeile am eigenen Platz in der App', () => {
     const s = szene(st());
     expect(s.hinweis).toBe(text);
     expect(s.unter).toBe(unter ?? text);
+  });
+
+  it('4-5-6 mit rausgelegter Sechs ist keine Straße mehr, im Flug steht nichts da', () => {
+    const st = lage({ ...wurf, dice: [4, 6, 5], held: [false, true, false], fix: [1], roll: 2 });
+    expect(szene(st).hinweis).toBe('6-5-4, 1 Deckel');
+    SC.land = true;
+    expect(szene(st).hinweis).toBeUndefined();
+    SC.land = false;
+  });
+
+  it('Wer Deckel bekommt, erfährt, warum und für welchen Wurf, bei den anderen bleibt es kurz', () => {
+    const v = viewFor(lage(), 'h');
+    Object.assign(App, { me: 'h', role: 'host', view: v, zerHide: '' });
+    const w = { h: { d: [2, 2, 1], n: 1 }, p1: { d: [3, 1, 1], n: 1, one: true }, p2: { d: [2, 3, 5], n: 2 } };
+    const sagt = (hi: string, lo: string, n: number): unknown => {
+      emit.mockReset();
+      const e = { k: 'sclift', n, half: 1, r: 1, m: 2, w, hi, lo, c: 3 } as unknown as Parameters<typeof liftSay>[1];
+      liftSay({ prev: v, v, fresh: [e], me: 'h', seqd: false }, e);
+      return emit.mock.lastCall?.[1];
+    };
+    expect(sagt('p1', 'h', 9001)).toMatchObject({
+      pid: 'h',
+      mine: 'liegst am niedrigsten, 3 Deckel für Schock 3 von P1',
+    });
+    expect(sagt('p1', 'p2', 9002)).toMatchObject({ pid: 'p2', text: 'bekommt 3 Deckel' });
   });
 
   it('RH2: Machen es nur noch KIs unter sich aus, steht da, dass vorgespult werden kann', () => {

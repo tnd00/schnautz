@@ -73,7 +73,11 @@ export const SC_SAY = {
     text: `stands, everyone gets ${throws(n)}`,
     mine: `stand, everyone gets ${throws(n)}`,
   }),
-  gets: (n: number): Say => ({ text: `gets ${scCaps(n)}`, mine: `get ${scCaps(n)}` }),
+  /** `top`: the highest roll, it sets the number. `by`: whose it is */
+  gets: (n: number, top: string, by: string): Say => ({
+    text: `gets ${scCaps(n)}`,
+    mine: top ? `rolled lowest, ${scCaps(n)} for ${top} by ${by}` : `get ${scCaps(n)}`,
+  }),
   /** Below the title for three ones */
   all: (name: string, me: boolean): string => `${name} ${me ? 'get' : 'gets'} every single lid.`,
   half: (n: number): string => (n === 3 ? 'Final over!' : `Half ${n} over!`),
@@ -95,6 +99,8 @@ export const SC_STATUS = {
       : 'Set dice aside and roll again, or stand.',
   must: 'Sixes flipped. Now you have to roll again.',
   rollOf: (n: number, of: number): string => `Roll ${n} of ${of}`,
+  /** My open roll and what it costs the lowest player: “Straight, 2 lids” */
+  worth: (name: string, caps: number): string => `${name}, ${scCaps(caps)}`,
   max: (n: number): string => `Everyone gets up to ${throws(n)}`,
   safe: 'You have no lids left and are safe.',
   final: (names: string): string => `Final between ${names}.`,
@@ -121,7 +127,8 @@ export const SC_SHEET = {
     `👑 ${name} ${me ? 'win' : 'wins'} ${n === 0 ? 'without a single lid' : n === 1 ? 'with 1 lid' : `with ${n} lids`}`,
   tie: `The top spot is tied, the crown stays where it is.`,
   got: (n: number): string => (n ? `took ${scCaps(n)}` : 'no lids'),
-  gotShort: (n: number): string => scCaps(n),
+  /** Taken, not in front of you: at the end there are often none left */
+  gotShort: (n: number): string => `took ${n}`,
   lostHalf: 'lost a half',
   lost: 'lost the game',
   /** Counter at the seat across all games */

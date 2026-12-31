@@ -22,7 +22,7 @@ export const MM_UI = {
   out: "You're not playing this game.",
   notIn: 'not playing',
   ai: 'AI',
-  tag: { mau: 'Last card!', forgot: 'Forgot to call', sits: 'sits out', out: 'All gone!' },
+  tag: { mau: 'Last card!', forgot: 'Forgot to call', sits: 'skipped', out: 'All gone!' },
   points: pts,
   cards,
   brief: (n: number, sum: number | null): string => (sum === null ? cards(n) : `${cards(n)}, ${pts(sum)}`),
@@ -83,7 +83,7 @@ export const MM_SAY = {
     mine: `forgot to call${n ? ` and draw ${cards(n)}` : ', but there are no cards left'}`,
   }),
   out: 'All gone!',
-  outs: { text: 'is out of cards', mine: 'are out of cards' },
+  outs: { text: 'is out of cards', mine: 'played your last card' },
   stuck: 'Nobody can play or draw, time to count.',
   brake: (n: number): string => `${n} turns each is plenty. Time to count.`,
 };

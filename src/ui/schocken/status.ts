@@ -2,7 +2,7 @@
  * Schocken: Lage am Tisch als Daten (wie paStatus), ohne DOM. Die Hauptzeile geht an den Vorleser, `quick` in die
  * Knopfleiste. Texte in src/content/texts/schocken-say.ts.
  */
-import { scIn, scLimit } from '../../game/schocken';
+import { scIn, scLimit, scValue } from '../../game/schocken';
 import type { View } from '../../game/types';
 import { offlineWait, offline, playFor, STATUS } from '../../content/texts/status';
 import { SC_STATUS, SC_UI, scOther } from '../../content/texts/schocken-say';
@@ -11,7 +11,7 @@ import { ceremonyOn } from '../ceremony';
 import { esc, listJoin } from '../dom';
 import { nameOf, onlyBotsPlaying, turnId } from '../helpers';
 import { botsOnlyHTML } from '../render/result';
-import { SC } from './logic';
+import { cupName, openCup, SC, scR } from './logic';
 import { endMain, turnMain, waitSub, whoHTML, type Status } from '../status';
 
 const finale = (v: View): string =>
@@ -20,14 +20,20 @@ const finale = (v: View): string =>
     : '';
 
 /**
- * Nur was gerade besonders ist, als HTML: gedrehte Sechsen, ein einziger Wurf, das Finale, schon fein raus. Die App
+ * Nur was gerade besonders ist, als HTML: was mein Wurf wert ist, gedrehte Sechsen, ein einziger Wurf, das Finale, schon
+ * fein raus. Die App
  * zeigt es immer an meinem Platz, die übliche Erklärung zum Zug (`sub`) nur in den ersten Partien (Wahl des Users
  * 26.12.2026)
  */
 export function scSpecial(v: View): string {
   const S = v.sc;
   if (!S || SC.show || v.phase !== 'play' || !(App.me in S.P)) return '';
-  if (turnId(v) === App.me) return S.roll ? (S.must ? SC_STATUS.must : '') : S.max === 1 ? SC_STATUS.only : '';
+  if (turnId(v) === App.me) {
+    if (!S.roll) return S.max === 1 ? SC_STATUS.only : '';
+    if (S.must) return SC_STATUS.must;
+    const cup = openCup(v);
+    return cup ? SC_STATUS.worth(cupName(v, cup), scValue(cup, scR(v)).c) : '';
+  }
   // Spielen nur noch KIs, zeigt die App dort, dass der Gastgeber vorspulen kann (RH2)
   if (onlyBotsPlaying(v)) return '';
   return finale(v) || (scIn(v).includes(App.me) ? '' : SC_STATUS.safe);
