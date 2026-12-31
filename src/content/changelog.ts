@@ -25,6 +25,7 @@ export const CHANGELOG: readonly Release[] = [
           'Würfelt in Pasch jemand anderes, steht darunter jetzt klar, wie weit du selbst beim Bonus bist.',
           'In den Einstellungen von Pasch steht die Zeit pro Wurf jetzt als „etwa 30 s“. In der ersten Runde ist sie kürzer und beim Eintragen länger.',
           'Warst du weg und die KI hat für dich gespielt, erfährst du es, wenn du zurückkommst.',
+          'In der Spielshow spielt ihr Rausschmiss jetzt mit zwei Figuren, damit es nicht so lange dauert. Außerhalb der Show bleibt es bei eurer Einstellung.',
           'Spielen in der Spielshow nur noch KIs, steht dort nur noch „Vorspulen“. Die Knopfreihe kann das Spiel nicht mehr aus Versehen abbrechen.',
         ],
       },

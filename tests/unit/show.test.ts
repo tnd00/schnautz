@@ -9,6 +9,7 @@ import { asEvening, EVENING_ROWS } from '../../src/game/evening';
 import { lobbyFromView, quitPlayer } from '../../src/game/flow';
 import { GAMES } from '../../src/game/games';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
+import { raRules } from '../../src/game/raus';
 import { scHalves } from '../../src/game/schocken';
 import { canRespin, halt, showFew, wheelOf } from '../../src/game/show';
 import { addBot, addPlayer, countGame, maxSeats, newState, pIdx, seatLimit, tableMax } from '../../src/game/state';
@@ -247,6 +248,40 @@ describe('Spielshow, Regeln', () => {
     ende(st, { h: 1, a: 2 });
     act(st, 'h', { type: 'tolobby' });
     expect([show(st).at, st.rules.sc.halves]).toEqual(['wahl', von]);
+  });
+
+  it.each([
+    [2, 3],
+    [3, 5],
+    [4, 8],
+  ])('Rausschmiss geht mit zwei Figuren zu Ende, danach stehen wieder %i, zu %i', (von, n) => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const st = party(n);
+      st.rules.ra.figs = von;
+      const felder = wheelOf(st).map(([g]) => g);
+      act(st, 'h', { type: 'spin' }, () => (felder.indexOf('raus') + 0.5) / felder.length);
+      halt(st);
+      expect([show(st).next, st.rules.ra.figs, show(st).keep]).toEqual(['raus', 2, von]);
+      expect(asEvening(JSON.parse(JSON.stringify(st.evening)))!.show!.keep).toBe(von);
+      expect(asEvening({ ...st.evening!, show: { ...show(st), keep: 1 } })!.show!.keep).toBeUndefined();
+      alleBereit(st);
+      expect(act(st, 'h', { type: 'start' }, rngF(seed))).toBeNull();
+      expect(raRules(st).figs).toBe(2);
+      expect(Object.values(st.ra!.P).map((P) => P.length)).toEqual(Array(n).fill(2));
+      playOut(st, rngF(seed));
+      expect(st.phase).toBe('over');
+      // Eine Person hat beide im Ziel, wer weniger weit kam, steht weiter hinten
+      const S = st.ra!;
+      const heim = (id: string): number => S.P[id].filter((x) => x >= S.W).length;
+      const sieger = st.players.filter((p) => p.place === 1);
+      expect([sieger.length, heim(sieger[0].id), st.winner]).toEqual([1, 2, sieger[0].id]);
+      for (const p of st.players)
+        for (const q of st.players) if (heim(p.id) > heim(q.id)) expect(p.place!).toBeLessThan(q.place!);
+      act(st, 'h', { type: 'tolobby' });
+      expect([show(st).at, st.rules.ra.figs, show(st).keep]).toEqual(['wahl', von, undefined]);
+      expect(stars(st)[sieger[0].id]).toBe(3);
+      expect(show(st).res![0]).toEqual([sieger[0].id]);
+    }
   });
 
   it('Sterne: 3, 2, 1, zu zweit 2 und 0, ohne KI, gleicher Platz gleich viele', () => {
