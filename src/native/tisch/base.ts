@@ -536,10 +536,21 @@ export function countWords(
   return s && { ...s, rows: s.rows.map((r) => ({ ...r, short: short(r) })) };
 }
 
+/** `kurz` um Coins, wo jemand verliert: wie es ausging, beim Verlierer seine übrigen Karten */
+export const endWord =
+  (T: { first: string; firstShort: string; tie?: string; tieShort?: string }) =>
+  (r: SheetRow): string => {
+    const what = r.core.split(' · ')[0];
+    if (r.cards?.length) return TABLE.cards(r.cards.length);
+    return what === T.first ? T.firstShort : (what === T.tie && T.tieShort) || what;
+  };
+
 /** Zeichen im Ergebnis als Symbolnamen: im Kopf und vor dem Namen einer Zeile */
 export interface SheetSigns {
   kopf?: string;
   zeile(r: SheetRow): string | undefined;
+  /** `kurz` am Ende einer Partie um Coins: Daneben steht der Betrag, mehr als etwa acht Zeichen passen nicht */
+  kurz?(r: SheetRow): string | undefined;
 }
 
 /**
@@ -604,6 +615,8 @@ export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J
     } else btn('ready', 'ready', s.next === 'game' ? newGame(v) : RESULT.nextRound, 'los');
   }
   const wartet = sheetWaits(v).ids;
+  const kurz = (r: SheetRow): string | undefined =>
+    (v.phase === 'over' && v.rules.stake && (sign.kurz ? sign.kurz(r) : r.tiny)) || r.short;
   // Wer Revanche fordert und wie das Duell ausging, steht im Web an der Stelle des Spruchs (renderSheet)
   const duel = own(rematchLine(v));
   const spruch = duel ? { text: duel, gut: false } : s.taunt?.text && { text: s.taunt.text, gut: s.taunt.good };
@@ -623,7 +636,7 @@ export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J
         name: plain(r.name),
         ...(symbol ? { symbol } : {}),
         kern: plain(r.core),
-        ...(r.short ? { kurz: plain(r.short) } : {}),
+        ...(kurz(r) ? { kurz: plain(kurz(r)!) } : {}),
         ...(r.val ? { wert: plain(r.val) } : {}),
         ...(r.cards?.length ? { karten: r.cards.map(faceOf) } : {}),
         ...(r.tone ? { ton: r.tone === 'win' ? 'gut' : r.tone === 'lose' ? 'schlecht' : 'schwimmt' } : {}),

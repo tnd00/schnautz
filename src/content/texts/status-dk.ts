@@ -45,7 +45,7 @@ export const DK_SHEET = {
   firstShort: SH_SHEET.firstShort,
   /** Platz 1 geteilt, ohne Krone */
   tie: 'gleichzeitig fertig',
-  tieShort: 'gleichzeitig',
+  tieShort: 'zugleich',
   done: SH_SHEET.done,
   left: SH_SHEET.left,
   /** „2× Durak“ in früheren Partien */

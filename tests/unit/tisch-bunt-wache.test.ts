@@ -23,6 +23,7 @@ import '../../src/ui/bunt/index';
 import { buTap } from '../../src/ui/bunt/input';
 import { buNote, buReset } from '../../src/ui/bunt/logic';
 import { buSays } from '../../src/ui/bunt/say';
+import { buBtns } from '../../src/ui/bunt/table';
 import { rngF } from './helpers';
 import { act, bu, dran, lage, leg, oben, offen, ok, sicht, tisch } from './bunt-tisch';
 import { knoepfe, plaetze, texte } from './tisch-cabo-hilfe';
@@ -314,11 +315,18 @@ describe('Bunt am nativen Tisch', () => {
       });
       Object.assign(App.view!.bu!, { ruf: [], late: ['p2', 'p1'], eins: ['p2', 'p1'] });
       expect(gib({ t: 'knopf', id: 'bucatch' })).toEqual([{ type: 'bucatch', p: 'p2' }]);
-      // Wer selbst noch rufen muss, sieht nur „Letzte!“
+      // Wer selbst noch rufen muss, hat beide nebeneinander, „Letzte!“ rechts
       Object.assign(bu(st), { P: { ...bu(st).P, h: bu(st).P.h.slice(0, 1) }, late: ['h', 'p2'], eins: ['h', 'p2'] });
       const eigen = blick(st, 'h');
-      expect(knoepfe(eigen).map((k) => k.id)).toEqual(expect.arrayContaining(['buruf']));
-      expect(knoepfe(eigen).some((k) => k.id === 'bucatch')).toBe(false);
+      expect(
+        knoepfe(eigen)
+          .map((k) => k.id)
+          .slice(-2),
+      ).toEqual(['bucatch', 'buruf']);
+      expect(gib({ t: 'knopf', id: 'bucatch' })).toEqual([{ type: 'bucatch', p: 'p2' }]);
+      expect(gib({ t: 'knopf', id: 'buruf' })).toEqual([{ type: 'buruf' }]);
+      // Im Web nur einer, den anderen gibt es am Platz
+      expect(buBtns(App.view!).map((k) => k.act)).not.toContain('bucatch');
     }
   });
 

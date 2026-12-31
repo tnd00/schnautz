@@ -2,6 +2,8 @@
 import { ordinal } from './list.en';
 
 export const TISCH = {
+  /** Endpunkte im Ergebnis um Coins, neben dem Betrag */
+  points: (n: number | string): string => `${n} pts`,
   aimSelf: 'You cannot throw at yourself.',
   aimNoSeat: 'You are not seated at this table.',
   busy: 'Something is still happening at the table. Try again in a moment.',

@@ -389,7 +389,7 @@ describe('Ergebnisblatt Durak', () => {
         .trim(),
     ).toBe('2');
     expect(t.rows[1].core).toBe('gleichzeitig fertig');
-    expect(t.rows[1].short).toBe('gleichzeitig');
+    expect(t.rows[1].short).toBe('zugleich');
     // Krone und „zuerst fertig“ sagen es schon, die Einleitung bleibt frei
     expect(s.lead).toBe('');
   });

@@ -156,26 +156,23 @@ const idle = (v: View): boolean => {
   return myTurn(v) && !S.pick && !S.late.includes(App.me) && !buPlayable(S, buRules(v), handOf(v)).length;
 };
 
-export function buBtns(v: View): BarButton[] {
+/** `both`: „Erwischen!“ auch neben dem eigenen Ruf (App). Im Web wäre die Leiste dafür zu schmal, dort bleibt der Platz */
+export function buBtns(v: View, both = false): BarButton[] {
   const S = v.bu;
   if (!S) return [];
   const btn = (act: string, label: string, intent: BarButton['intent'], cls: string, m: Move): BarButton => ({
     ...{ act, label, intent, cls, ok: !m.no, why: m.no },
   });
   const ruf = callMove(v);
-  // Wer selbst noch rufen kann, sieht nur das und erwischt andere am Platz
-  const who = caught(v);
-  const call =
-    !ruf.no && !idle(v)
-      ? [btn('buruf', BU_UI.call, 'call', 'primary buruf', ruf)]
-      : who
-        ? [
-            {
-              ...btn('bucatch', BU_UI.catch, 'call', 'primary buruf', catchMove(v, who)),
-              aria: BU_UI.catchWho(nameOf(v, who)),
-            },
-          ]
-        : [];
+  const own = !ruf.no && !idle(v);
+  const who = own && !both ? null : caught(v);
+  const call: BarButton[] = [];
+  if (who)
+    call.push({
+      ...btn('bucatch', BU_UI.catch, 'call', 'primary buruf', catchMove(v, who)),
+      aria: BU_UI.catchWho(nameOf(v, who)),
+    });
+  if (own) call.push(btn('buruf', BU_UI.call, 'call', 'primary buruf', ruf));
   if (myTurn(v) && S.pick) {
     const hand = handOf(v);
     return [

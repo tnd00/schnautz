@@ -4,6 +4,8 @@
  * Reiner Text ohne HTML, nur das nachgeladene Stück importiert diese Datei.
  */
 export const TISCH = {
+  /** Endpunkte im Ergebnis um Coins, neben dem Betrag */
+  points: (n: number | string): string => `${n} P`,
   /** `wurfgrund` am eigenen Platz */
   aimSelf: 'Auf dich selbst kannst du nicht werfen.',
   /** `wurfgrund`, wenn ich nicht am Tisch sitze */
