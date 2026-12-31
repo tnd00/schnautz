@@ -165,7 +165,7 @@ describe('Um Coins', () => {
       expect(buLogic.begin(st, rngF(s), true)).toBeNull();
       expect(st.rules).toMatchObject({ stake: 100, bu: { wild: true } });
       expect(alleKarten(st).sort()).toEqual([...buCards()].sort());
-      expect(buRules(st)).toEqual({ rounds: 1, stack: true, swap: false, draw: false, wild: false });
+      expect(buRules(st)).toEqual({ rounds: 1, stack: true, swap: false, draw: false, catch: true, wild: false });
       // Beim Gast und nach einer Übergabe steht der Schalter wieder auf aus
       const gast = JSON.parse(JSON.stringify(st)) as typeof st;
       expect(sanitizeState(gast)).toBe(true);

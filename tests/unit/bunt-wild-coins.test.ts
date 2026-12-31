@@ -12,7 +12,7 @@ import { rngF } from './helpers';
 
 vi.mock('../../src/game/constants', async (orig) => ({ ...(await orig<object>()), BU_WILD_COINS: true }));
 
-const um = { rounds: 1, stack: true, swap: false, draw: false };
+const um = { rounds: 1, stack: true, swap: false, draw: false, catch: true };
 
 it('nur „Wild“ ist um Coins zu wählen, alles andere bleibt fest, auch wenn ein Gastgeber es in seinen Stand schreibt', () => {
   for (const wild of [true, false]) {

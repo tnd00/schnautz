@@ -22,6 +22,8 @@ import {
   buMatch,
   buNews,
   cardWhy,
+  catching,
+  catchMove,
   choosing,
   drawMove,
   handCount,
@@ -132,6 +134,13 @@ function seat(v: View, p: Player, b: Built): J {
       p.id,
       hit((v2) => swapMove(v2, p.id)),
     );
+  // Der Tipp geht immer, auch bei jemandem, der gerufen hat: Ein Grund in der Szene verriete, wer vergessen hat
+  const faengt = !swap && catching(v, p.id);
+  if (faengt)
+    b.hits.set(
+      p.id,
+      hit((v2) => catchMove(v2, p.id)),
+    );
   const zonen: J[] = !has
     ? []
     : mine
@@ -167,6 +176,7 @@ function seat(v: View, p: Player, b: Built): J {
     kurz: !mine && has && buBrief(v, p.id),
     hinweis: mine && !has && BU_UI.out,
     ...(swap ? { tap: tapOf(v, swapMove(v, p.id)) } : {}),
+    ...(faengt ? { tap: { ok: true, leuchten: true, text: BU_UI.catch } } : {}),
     late: late(v),
     sag: buSeatSay(v, p),
   });

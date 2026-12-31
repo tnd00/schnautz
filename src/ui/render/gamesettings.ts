@@ -473,7 +473,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         sub,
         ...(off ? { off } : {}),
         ...(r.stake && !(key === 'wild' && BU_WILD_COINS)
-          ? { lock: key === 'stack' ? 'Um Coins wird immer gestapelt.' : 'Um Coins gibt es das nicht.' }
+          ? {
+              lock:
+                key === 'stack'
+                  ? 'Um Coins wird immer gestapelt.'
+                  : key === 'catch'
+                    ? 'Um Coins gilt das immer.'
+                    : 'Um Coins gibt es das nicht.',
+            }
           : key === 'stack' && R.wild
             ? { lock: 'Mit „Wild“ wird immer gestapelt.' }
             : {}),
@@ -492,6 +499,12 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Nach einer 7 tauschst du die Hand mit jemandem, nach einer 0 geben alle ihre weiter',
         ),
         t('draw', 'Ziehen, bis es passt', 'Statt einer Karte ziehst du so lange, bis eine passt'),
+        t(
+          'catch',
+          'Erwischen',
+          'Wer vor der letzten Karte nicht ruft, bekommt nur Strafkarten, wenn es jemand merkt. Aus heißt, sie kommen von selbst',
+          'Wer vor der letzten Karte nicht ruft, bekommt die Strafkarten von selbst',
+        ),
       ];
     }
     case 'raus': {

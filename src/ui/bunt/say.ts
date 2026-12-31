@@ -13,6 +13,7 @@ import { nameOf } from '../helpers';
 import { cueOf, SAY, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
+import { buRules } from '../../game/bunt';
 import { BU_OUT_MS } from './ceremony';
 import { buLeft, buPerHead, handCount, plays } from './logic';
 
@@ -93,6 +94,8 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
         !e.last &&
         c.v.phase === 'play' &&
         handCount(c.v, e.p) === 1 &&
+        // Sonst sagte es, wer den Ruf vergessen hat
+        !buRules(c.v).catch &&
         !c.v.bu?.ruf.includes(e.p) &&
         !c.fresh.some((x) => (x.k === 'buplay' && x.p === e.p && x.n > e.n) || x.k === 'buswap' || x.k === 'bugive')
       )
@@ -131,11 +134,18 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
     case 'buruf':
       return say({ pid: e.p, ...BU_SAY.call, taunt: spruch('buRuf', e.p), sfx: 'mm_letzte' });
     case 'buforgot': {
-      const m = BU_SAY.forgets(e.cnt);
+      const by = e.by ? (e.by === App.me ? null : nameOf(c.v, e.by)) : undefined;
+      const m = by === undefined ? BU_SAY.forgets(e.cnt) : BU_SAY.caught(by, e.cnt);
       return say({
         pid: e.p,
         ...m,
-        ...{ title: BU_SAY.forgot, sub: whole(c.v, e.p, m), icon: '🙀', tone: 'red' as const, ms: 1700 },
+        ...{
+          title: e.by ? BU_SAY.gotcha : BU_SAY.forgot,
+          sub: whole(c.v, e.p, m),
+          icon: '🙀',
+          tone: 'red' as const,
+          ms: 1700,
+        },
         // Manche Sprüche sagen „zwei“, bei leerem Stapel können es weniger sein
         taunt: e.cnt === 2 ? spruch('buForgot', e.p) : undefined,
       });

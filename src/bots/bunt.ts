@@ -3,7 +3,8 @@
  *
  * Alles Zufällige kommt aus `luck`, einem festen Wert je Zug: Dieselbe Frage im selben Zug ergibt dieselbe Antwort, sonst
  * kippte der geplante Zug bei jeder Nachricht. Sie ruft nur im eigenen Zug, bevor sie die Karte legt, und vergisst es so
- * oft, wie ihre Stufe Fehler macht. Eine übernommene Frist beantwortet src/net/bunt.ts.
+ * oft, wie ihre Stufe Fehler macht. Mit „Erwischen“ holt sie es nicht nach, sonst gäbe es zu zweit nie etwas zu merken.
+ * Eine übernommene Frist beantwortet src/net/bunt.ts, dort erwischt sie auch andere.
  */
 import { buRest } from '../game/bunt-karten';
 import { buBestColor, buChoose, buFewest, buPlayable, buRules } from '../game/bunt';
@@ -22,12 +23,13 @@ export function botBunt(v: View, _rng: Rng | undefined, lvl: BotLevel): Action |
 
   if (S.pick) return say({ type: 'buwish', f: buBestColor(hand) });
   if (S.seat) return say({ type: 'buswap', p: buFewest(v, S, me) });
-  const can = buPlayable(S, buRules(v), hand);
+  const R = buRules(v);
+  const can = buPlayable(S, R, hand);
   if (!can.length) return say({ type: !S.pen && S.drew ? 'bukeep' : 'budraw' });
 
   const card = luck('card') < slip ? can[Math.floor(luck('which') * can.length)] : buChoose(v, S, me, can);
 
-  const due = !S.ruf.includes(me) && (buRest(hand, card).length === 1 || S.late.includes(me));
+  const due = !S.ruf.includes(me) && (buRest(hand, card).length === 1 || (!R.catch && S.late.includes(me)));
   if (due && luck('ruf') >= slip) return say({ type: 'buruf' });
   return say({ type: 'buplay', card });
 }

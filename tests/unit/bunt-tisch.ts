@@ -53,11 +53,11 @@ export function nein(st: State, a: BuAction, pid = dran(st)): string | undefined
 export const legNein = (st: State, card: string, pid = dran(st)): string | undefined =>
   nein(st, { type: 'buplay', card: karte(card) }, pid);
 
-/** h, p1, p2 sitzen in dieser Reihenfolge */
+/** h, p1, p2 sitzen in dieser Reihenfolge. „Erwischen“ ist hier aus, dazu gibt es bunt-erwischen.test.ts */
 export function tisch(n: number, regeln: Partial<BuRules> = {}, seed = 1): State {
   const st = newState('h', 'Mia');
   st.game = 'bunt';
-  Object.assign(st.rules, { seats: 8, turnSecs: 0, bu: { ...DEFAULT_RULES.bu, ...regeln } });
+  Object.assign(st.rules, { seats: 8, turnSecs: 0, bu: { ...DEFAULT_RULES.bu, catch: false, ...regeln } });
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
   expect(buLogic.begin(st, rngF(seed), true)).toBeNull();
   return st;

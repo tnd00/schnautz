@@ -6,14 +6,14 @@
 import { describe, expect, it } from 'vitest';
 import { botBunt } from '../../src/bots/bunt';
 import type { BotLevel } from '../../src/bots/config';
-import { buLogic, buMoves, buWhyNot } from '../../src/game/bunt';
+import { buLogic, buMoves, buOpen, buRules, buWhyNot } from '../../src/game/bunt';
 import { buCards } from '../../src/game/bunt-karten';
 import type { BuAction, BuColor, BuRules } from '../../src/game/bunt-typen';
 import type { Card, LogEntry, State } from '../../src/game/types';
 import { rngF } from './helpers';
 import { act, alleKarten, bu, direkt, dran, leicht, offen, tisch } from './bunt-tisch';
 
-const SCHALTER = ['stack', 'swap', 'draw', 'wild'] as const;
+const SCHALTER = ['stack', 'swap', 'draw', 'wild', 'catch'] as const;
 const FARBEN: BuColor[] = [1, 2, 3, 4];
 const ALLE = [false, true].map((w) => buCards(w).sort().join());
 const codes = (x: unknown): string[] => JSON.stringify(x).match(/\bu[1-4w][^"]*:\d/g) ?? [];
@@ -44,7 +44,8 @@ function pruef(st: State, ab: number): void {
   pruefKarten(st, ab);
   const S = bu(st);
   if (st.phase !== 'play') {
-    if (S.late.length || S.ruf.length || S.pen || S.pick || S.seat || S.drew) throw new Error('Reste nach der Runde');
+    if (S.late.length || S.neu?.length || S.eins?.length || S.ruf.length || S.pen || S.pick || S.seat || S.drew)
+      throw new Error('Reste nach der Runde');
     return;
   }
   if ([S.pick, S.seat, S.pen, S.drew].filter(Boolean).length > (S.pick && S.pen ? 2 : 1))
@@ -60,6 +61,11 @@ function pruef(st: State, ab: number): void {
   }
   if (!geht) throw new Error(`niemand kann: ${JSON.stringify(S)}`);
   if (S.late.some((x) => S.P[x].length !== 1 || S.ruf.includes(x))) throw new Error('Frist ohne Grund');
+  const offenBei = buOpen(S, buRules(st));
+  if (offenBei.some((x) => S.P[x].length !== 1) || new Set(offenBei).size !== offenBei.length)
+    throw new Error('Erwischen ohne Grund');
+  // Sonst bliebe eine Frist stehen, die niemand mehr beendet
+  if (S.late.some((x) => !offenBei.includes(x))) throw new Error('Frist ohne Uhr');
   // Für „Alles weg“ ruft man im eigenen Zug auch mit vielen Karten
   if (S.ruf.some((x) => S.P[x].length > 2 && x !== id)) throw new Error('Ruf mit zu vielen Karten');
 }
@@ -96,8 +102,16 @@ function partie(n: number, R: Partial<BuRules>, seed: number, wahl: Wahl, zug = 
       continue;
     }
     // Eine offene Frist läuft irgendwann ab, meist erst während jemand anderes überlegt
-    const spaet = bu(st).late[0];
-    if (spaet && rng() < 0.4) {
+    const spaet = buOpen(bu(st), buRules(st))[0];
+    // Mit „Erwischen“ tippt auch mal jemand, zu Recht oder nicht
+    const eins = bu(st).eins?.[0];
+    if (eins && rng() < 0.3) {
+      const wer = st.players.find((p) => p.id !== eins)!.id;
+      const why = zug(st, wer, { type: 'bucatch', p: eins }, rng);
+      const zuRecht = bu(st).eins?.includes(eins) !== true;
+      if (why ? why.e !== 'bu.called' || !bu(st).ruf.includes(eins) : !zuRecht) throw new Error('Erwischen falsch');
+      kam[why ? 'zu Unrecht' : 'erwischt'] = (kam[why ? 'zu Unrecht' : 'erwischt'] ?? 0) + 1;
+    } else if (spaet && rng() < 0.4) {
       const why = zug(st, st.host, { type: 'bulate', p: spaet }, rng);
       if (why) throw new Error(`Frist abgelehnt: ${why.e}`);
     } else {
@@ -234,7 +248,7 @@ describe('Simulation', () => {
     console.log(JSON.stringify(kam));
     for (const k of [
       ...['bumix', 'buforgot', 'buruf', 'busit', 'buwish', 'buwish auto', 'buswap', 'buswap auto', 'bugive'],
-      ...['bustop brake', 'kette ab 8', 'letzte zieht', 'buplay auto'],
+      ...['erwischt', 'zu Unrecht', 'bustop brake', 'kette ab 8', 'letzte zieht', 'buplay auto'],
     ])
       expect(kam[k] ?? 0, `${k} kam nie vor`).toBeGreaterThan(0);
   });

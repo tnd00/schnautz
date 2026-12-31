@@ -410,6 +410,9 @@ function logEntry(x: unknown): void {
     case 'roout':
       if (e.hand !== true) delete e.hand;
       break;
+    case 'buforgot':
+      if (e.by != null) e.by = id(e.by);
+      break;
     case 'giscore':
     case 'roscore':
     case 'mmscore':
@@ -779,6 +782,7 @@ function bu(x: unknown, whole: boolean): void {
   if (s.sat != null) s.sat = id(s.sat);
   s.ruf = ids(s.ruf);
   s.late = ids(s.late);
+  for (const k of ['neu', 'eins']) if (s[k] != null) s[k] = ids(s[k]);
   s.sum = rec(s.sum, num);
   if (s.res != null) {
     const r = obj(s.res);

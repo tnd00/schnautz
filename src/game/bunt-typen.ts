@@ -23,6 +23,10 @@
  * `swap` öffnen 7 und 0 nie eine. Ruf und Frist verfallen nach einer 7 bei den beiden, die tauschen, nach einer 0 bei
  * allen.
  *
+ * Erwischen (`catch`, User, 31.12.2026): Dann straft niemand von selbst. Wer auf eine Karte kommt, steht in `neu`, auch
+ * mit Ruf, sonst verriete die Liste, wer ihn vergessen hat. Das erste bulate schiebt den Platz nach `eins`, ab da geht
+ * bucatch, das zweite nimmt ihn heraus, danach kostet es nichts mehr. Rufen geht, solange `late` gilt.
+ *
  * Uhr: Ein Zug, eine Uhr (`t`). Bei `pick` und `seat` kommen 10 Sekunden dazu, sie beginnt nicht neu. Ist die Zeit um,
  * ruft der Gastgeber einmal `auto`, und danach muss der Zug vorbei sein, gelegt wird nie von selbst.
  *
@@ -48,6 +52,8 @@ export interface BuRules {
   swap: boolean;
   /** „Ziehen, bis es passt“. Nie um Coins */
   draw: boolean;
+  /** „Erwischen“: Strafe nur, wenn es jemand merkt. Um Coins immer an */
+  catch: boolean;
   /** „Wild“: zwei Kartensätze und „Alles weg“, gestapelt wird immer. Nie um Coins, nie in der Show */
   wild: boolean;
 }
@@ -86,6 +92,10 @@ export interface BuState {
   ruf: string[];
   /** Offene Fristen: vorletzte Karte gelegt und nicht gerufen */
   late: string[];
+  /** Eben auf eine Karte gekommen, noch nicht zu erwischen (nur mit `catch`) */
+  neu?: string[];
+  /** Hier geht bucatch, ob gerufen oder nicht (nur mit `catch`) */
+  eins?: string[];
   /** Punkte je Platz-ID über die fertigen Runden, wenig ist gut */
   sum: Record<string, number>;
   /** Ergebnis der letzten Runde, bis die nächste gegeben wird */
@@ -122,6 +132,8 @@ export type BuAction =
   | { type: 'buswap'; p: string }
   /** Rufen, auch außer der Reihe */
   | { type: 'buruf' }
+  /** `p` erwischen, auch außer der Reihe */
+  | { type: 'bucatch'; p: string }
   /** Frist von `p` abgelaufen. Schickt nur der Gastgeber (`auto`) */
   | { type: 'bulate'; p: string };
 
@@ -140,8 +152,8 @@ export type BuLog =
   /** Die Ablage ist jetzt der neue Stapel, `cnt` Karten */
   | { k: 'bumix'; cnt: number }
   | { k: 'buruf'; p: string }
-  /** Rufen vergessen, `cnt` Strafkarten */
-  | { k: 'buforgot'; p: string; cnt: number }
+  /** Rufen vergessen, `cnt` Strafkarten, `by`: wer es gemerkt hat */
+  | { k: 'buforgot'; p: string; cnt: number; by?: string }
   /** 7: `p` hat die Hand mit `to` getauscht. `auto`: Die Zeit war um */
   | { k: 'buswap'; p: string; to: string; auto?: true }
   /** 0: Alle haben ihre Hand in Spielrichtung weitergegeben */

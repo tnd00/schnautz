@@ -1137,8 +1137,14 @@ function rulesBunt(r: Rules): Secs {
     jsec(
       'Rufen',
       'Letzte Karte',
-      `Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast${R.wild ? ' oder mit „Alles weg“ auf eine kommst' : ''}. Danach bleiben dir noch ${num(BU_RUF_MS / 1000)} Sekunden.`,
-      'Wer es vergisst, bekommt zwei Strafkarten.',
+      `Legst du deine vorletzte Karte, ruf. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast${R.wild ? ' oder mit „Alles weg“ auf eine kommst' : ''}.${R.catch ? '' : ` Danach bleiben dir noch ${num(BU_RUF_MS / 1000)} Sekunden.`}`,
+      ...(R.catch
+        ? [
+            `Danach hast du noch einen Moment für dich, um Coins ${num(BU_RUF_MS / 1000)} Sekunden. Dann sehen die anderen bei dir „Erwischen!“, ob du gerufen hast oder nicht.`,
+            'Wer dich beim Vergessen erwischt, gibt dir zwei Strafkarten. Das geht mindestens drei Sekunden lang und bis die nächste Person fertig ist, solange kannst auch du noch rufen. Merkt es niemand, hast du Glück.',
+            'Legst du in der Zeit ohne Ruf deine letzte Karte, bekommst du die Strafkarten sofort. Wer dich zu Unrecht verdächtigt, dem passiert nichts.',
+          ]
+        : ['Wer es vergisst, bekommt zwei Strafkarten.']),
     ),
     jsec(
       'Ende',

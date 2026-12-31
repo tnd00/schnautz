@@ -68,7 +68,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   gi: { goal: 200, plain: false, reihum: false },
   gl: { hauls: 10 },
   ra: { figs: 3, zwang: false, haus: false, tor: false, sechs: false },
-  bu: { rounds: 1, stack: true, swap: false, draw: false, wild: false },
+  bu: { rounds: 1, stack: true, swap: false, draw: false, catch: true, wild: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -341,6 +341,12 @@ export const BU_HAND = 7;
 /** Bunt: so lange nach der vorletzten Karte darf man noch rufen, sonst kostet es so viele Karten */
 export const BU_RUF_MS = 4000;
 export const BU_FORGOT = 2;
+/**
+ * „Erwischen“: So lange hat man zum Rufen, bevor jemand tippen darf. Um Coins BU_RUF_MS, sonst wäre eine umgebaute App
+ * immer schneller (server). Danach mindestens BU_CATCH_MS und bis die nächste Person fertig ist (a0, 31.12.2026)
+ */
+export const BU_QUICK_MS = 1000;
+export const BU_CATCH_MS = 3000;
 /** Bunt, Notbremse: Züge je Platz nach Zahl der Leute, ab fünf gilt der letzte Wert. Gezählt werden alle zusammen */
 const BU_BRAKE: readonly number[] = [0, 0, 100, 55, 40, 35];
 /**

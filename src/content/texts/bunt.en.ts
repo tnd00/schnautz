@@ -41,6 +41,7 @@ export const BU_LOG: LogTexts<BuLog['k']> = {
     'big',
     t.who(e.p, e.name) +
       ' forgot to call' +
+      (e.by ? t.vb(e.p, ', get caught by ', ', gets caught by ') + t.vb(e.by, 'you', t.nm(e.by)) : '') +
       (num(e.cnt)
         ? ' and ' + t.vb(e.p, 'draw ', 'draws ') + (num(e.cnt) === 1 ? 'a penalty card.' : 'two penalty cards.')
         : ', but there are no cards left.'),
@@ -110,6 +111,8 @@ export const BU_REJECT: Readonly<Record<BuReject, Tpl>> = {
   'bu.early': "You're not there yet.",
   'bu.done': 'You already called it. Once is enough.',
   'bu.late': "It's too late for that.",
+  'bu.called': (f: Fill) => `${f.name('p')} did call, so there's nobody to catch here.`,
+  'bu.noCatch': "There's nobody to catch here right now.",
   'bu.empty': 'There are no cards left to draw.',
   'bu.mustPlay': 'When Coins are on the line, you have to play if you can.',
 };

@@ -16,6 +16,9 @@ export const BU_UI = {
   colorSay: (color: string, n: number): string => `${color}, ${n} in your hand`,
   wished: (color: string): string => `${color} picked`,
   swapWith: (name: string, n: number): string => `Swap hands with ${name}, ${cards(n)}`,
+  catch: 'Catch!',
+  catchWho: (name: string): string => `Catch! Did ${name} forget to call?`,
+  canCatch: 'can be caught right now if the call is missing',
   out: "You're not playing this game.",
   notIn: 'not playing',
   ai: 'AI',
@@ -83,6 +86,11 @@ export const BU_SAY = {
   call: { text: `calls “${BU_CALL}”`, mine: `call “${BU_CALL}”` },
   one: { text: 'has one card left!', mine: 'have one card left!' },
   forgot: 'Forgot to call!',
+  gotcha: 'Caught!',
+  caught: (name: string | null, n: number) => ({
+    text: `gets caught by ${name ?? 'you'}${n ? ` and draws ${cards(n)}` : ', but there are no cards left'}`,
+    mine: `get caught by ${name ?? 'you'}${n ? ` and draw ${cards(n)}` : ', but there are no cards left'}`,
+  }),
   forgets: (n: number) => ({
     text: `forgot to call${n ? ` and draws ${cards(n)}` : ', but there are no cards left'}`,
     mine: `forgot to call${n ? ` and draw ${cards(n)}` : ', but there are no cards left'}`,

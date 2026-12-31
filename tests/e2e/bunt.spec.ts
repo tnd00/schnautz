@@ -84,7 +84,11 @@ const stelle = (host: Page, lage: Lage): Promise<void> =>
     let i = 0;
     S.P = Object.fromEntries(ids.map((id) => [id, id === ich ? hand : alle.splice(0, je[i++ % je.length])]));
     for (const k of ['rev', 'pick', 'seat', 'wish', 'drew', 'sat', 'res'] as const) delete S[k];
-    Object.assign(S, { pile, deck: [...alle, ...oben], n: 0, stuck: 0, pen: 0, ruf: [], late: [], t: S.t + 1 }, l.S);
+    Object.assign(
+      S,
+      { pile, deck: [...alle, ...oben], n: 0, stuck: 0, pen: 0, ruf: [], late: [], neu: [], eins: [], t: S.t + 1 },
+      l.S,
+    );
     st.rules.bu = { ...st.rules.bu!, ...l.regeln };
     const at = ids.indexOf(ich);
     st.turn = l.dran === false ? (at + 1) % ids.length : at;
@@ -279,7 +283,8 @@ async function missLagen(page: Page, sizes: string[], label: string): Promise<vo
       const s = window.__schnautz!;
       const st = s.H.st!;
       const [a, b] = st.players.filter((p) => p.id !== s.App.me).map((p) => p.id);
-      Object.assign(st.bu!, { ruf: [a], sat: b });
+      // Beide lassen sich erwischen, mit und ohne Etikett
+      Object.assign(st.bu!, { ruf: [a], sat: b, eins: [a, b] });
       s.hostCommit();
     });
     // Zu zweit gibt es keine Richtung, der Pfeil fehlt dann zu Recht
@@ -512,12 +517,21 @@ test('Bunt per Tippen mit Gast: legen, Farbe wünschen, tauschen, Ruf in der Fri
   expect(await vergessen()).toBe(0);
   await expect(host.locator(`#opps .opp[data-pid="${ich}"] .tag`)).toContainText(RUF);
 
-  // Ohne Ruf kommen nach der Frist zwei Karten dazu
+  // Ohne Ruf steht beim Gastgeber nach der Frist „Erwischen!“ am Platz, ein Tipp kostet den Gast zwei Karten
   await frist(host, 0.1);
-  await stelle(host, { ich, hand: ['u27:0', 'u13:0'], pile: ['u28:0'] });
+  await stelle(host, { ich, hand: ['u27:0', 'u13:0'], pile: ['u28:0'], regeln: { catch: true } });
   await lege(gast, 'u27:0');
+  await host.locator(`#opps [data-act="bucatch"][data-to="${ich}"]`).click();
   await expect.poll(async () => (await S(host)).P[ich].length).toBe(3);
   expect(await vergessen()).toBe(1);
+  await expect(gast.locator('#me .buhand .card')).toHaveCount(3);
+  await expect(host.locator('#opps [data-act="bucatch"]')).toHaveCount(0);
+
+  // Ist „Erwischen“ aus, kommen sie nach der Frist von selbst
+  await stelle(host, { ich, hand: ['u27:0', 'u13:0'], pile: ['u28:0'], regeln: { catch: false } });
+  await lege(gast, 'u27:0');
+  await expect.poll(async () => (await S(host)).P[ich].length).toBe(3);
+  expect(await vergessen()).toBe(2);
   await expect(gast.locator('#me .buhand .card')).toHaveCount(3);
 
   // Die letzte Karte beendet die Partie, beide bekommen das Blatt

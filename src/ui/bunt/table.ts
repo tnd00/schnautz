@@ -24,6 +24,7 @@ import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatS
 import { signHTML } from './face';
 import {
   callMove,
+  catching,
   cardWhy,
   choosing,
   drawMove,
@@ -95,6 +96,7 @@ export function buSeatSay(v: View, p: Player): string {
     !late(v) && reignOf(v)?.win === p.id ? TABLE.crown : '',
     buBrief(v, p.id),
     buTag(v, p)?.text ?? '',
+    catching(v, p.id) ? BU_UI.canCatch : '',
   ]
     .filter(Boolean)
     .join(', ');
@@ -125,10 +127,12 @@ export function buSeat(v: View, p: Player): SeatModel | null {
     st,
     aim: v.players.some((q) => q.id === App.me),
     cls: ['sh', 'bu'],
-    // Deckt die ganze Kachel, solange ich aussuche, mit wem ich tausche
+    // Deckt die ganze Kachel, solange ich aussuche, mit wem ich tausche, oder jemanden erwischen kann
     badges: swap
       ? `<button type="button" class="bupick" data-act="buseat" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.swapWith(p.name, handCount(v, p.id)))}"></button>`
-      : undefined,
+      : catching(v, p.id)
+        ? `<button type="button" class="bupick bucatch" data-act="bucatch" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.catchWho(p.name))}"><span>${BU_UI.catch}</span></button>`
+        : undefined,
     say: buSeatSay(v, p),
   };
 }

@@ -375,7 +375,13 @@ function legendBunt(rules: Rules): LegendItem[] {
       ['7', 'Swap hands', 'You swap hands with a person of your choice.'],
       ['0', 'Pass them on', 'Everyone passes their hand on in playing direction.'],
     );
-  it.push(['!', 'Last card', 'Call out before your last card. Forgetting costs two cards.']);
+  it.push([
+    '!',
+    'Last card',
+    R.catch
+      ? 'Call out before your last card. If somebody catches you without a call, it costs two cards.'
+      : 'Call out before your last card. Forgetting costs two cards.',
+  ]);
   return it;
 }
 

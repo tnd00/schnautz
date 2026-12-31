@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { botBunt } from '../../src/bots/bunt';
-import { buLogic } from '../../src/game/bunt';
+import { buLogic, buOpen, buRules } from '../../src/game/bunt';
 import { buCards } from '../../src/game/bunt-karten';
 import type { BuAction, BuRules } from '../../src/game/bunt-typen';
 import type { Card, LogEntry, State, View } from '../../src/game/types';
@@ -193,6 +193,7 @@ describe('Bunt am nativen Tisch', () => {
       const bit = (k: number): boolean => ((g >> k) & 1) === 1;
       const R: Partial<BuRules> = {
         ...{ stack: !bit(0), swap: bit(1), draw: bit(2), rounds: g % 4 ? 1 : 3, wild: g % 5 < 2 },
+        catch: g % 3 > 0,
       };
       const st = tisch(n, R, 700 + g);
       const rng = rngF(g + 50);
@@ -208,7 +209,7 @@ describe('Bunt am nativen Tisch', () => {
           zaehle('runde');
           continue;
         }
-        const spaet = bu(st).late[0];
+        const spaet = buOpen(bu(st), buRules(st))[0];
         if (spaet && rng() < 0.4) {
           ok(st, { type: 'bulate', p: spaet }, 'h', rng);
           zaehle('bulate');
@@ -225,6 +226,8 @@ describe('Bunt am nativen Tisch', () => {
         allgemein(st, s, pid);
         if (i % 3 === 0) {
           for (const x of inputs(s)) {
+            // Wer gerufen hat, lässt sich antippen, geschickt wird dann nichts
+            if (x.t === 'antippen' && bu(st).ruf.some((r) => r === x.id && bu(st).eins?.includes(r))) continue;
             const out = gib(x);
             if (out.length !== 1) {
               note(`${x.t} ${String(x.id ?? x.nach)} schickt ${out.length}`, { x, post: post.at(-1) });
@@ -252,6 +255,19 @@ describe('Bunt am nativen Tisch', () => {
         if (v.phase === 'over') hideShithead(v, v.log.slice(-6));
         const z = bild();
         allgemein(st, z, ich);
+        // Beim Erwischen leuchtet der Platz, egal ob gerufen wurde, und die Szene sagt nicht, wer es vergessen hat
+        for (const p of plaetze(z) as unknown as (J & { id: string })[]) {
+          const darf = st.phase === 'play' && p.id !== ich && !!bu(st).eins?.includes(p.id);
+          const tap = p.tap as { ok: boolean; text?: string } | undefined;
+          if (tap?.text && !darf) note('Erwischen zur falschen Zeit', p);
+          if (!darf || (bu(st).seat && dran(st) === ich)) continue;
+          if (JSON.stringify(tap) !== '{"ok":true,"leuchten":true,"text":"Erwischen!"}') note('Erwischen fehlt', p);
+          const vergessen = bu(st).late.includes(p.id);
+          const out = gib({ t: 'antippen', id: p.id });
+          if (JSON.stringify(out) !== (vergessen ? JSON.stringify([{ type: 'bucatch', p: p.id }]) : '[]'))
+            note('Erwischen schickt das Falsche', out);
+          zaehle(vergessen ? 'erwischt' : 'zu Unrecht');
+        }
         if (bu(st).late.includes(ich)) {
           if (!knoepfe(z).some((k) => k.id === 'buruf' && k.ausserReihe)) note('Ruf in der Frist fehlt', z.leiste);
           if (JSON.stringify(gib({ t: 'knopf', id: 'buruf' })) !== '[{"type":"buruf"}]') note('Ruf geht nicht', sent);
@@ -270,10 +286,33 @@ describe('Bunt am nativen Tisch', () => {
     expect([...funde].map(([k, d]) => `${k} | ${d}`)).toEqual([]);
     for (const k of [
       ...['ablegen buplay', 'antippen budraw', 'antippen buplay', 'knopf budraw', 'knopf bukeep'],
-      ...['antippen buswap', 'knopf buwish', 'knopf buruf', 'ruf in der Frist', 'bulate', 'setztAus', 'runde'],
+      ...[
+        'erwischt',
+        'zu Unrecht',
+        'antippen buswap',
+        'knopf buwish',
+        'knopf buruf',
+        'ruf in der Frist',
+        'bulate',
+        'setztAus',
+        'runde',
+      ],
     ])
       expect(zahl[k] ?? 0, k).toBeGreaterThan(0);
   }, 240_000);
+
+  it('Erwischen: Szenen zu dritt und zu acht, eine Person hat gerufen, eine nicht', () => {
+    for (const n of [3, 8]) {
+      const rest = ['31 32', '33 34', '41 42', '43 44', '45 46'];
+      const st = lage(['16 21 22', '17', '18', ...rest.slice(0, n - 3)], {}, { catch: true });
+      Object.assign(bu(st), { ruf: ['p1'], late: ['p2'], eins: ['p1', 'p2'] });
+      const s = blick(st, 'h', `erwischen-${n}`);
+      const [a, b] = ['p1', 'p2'].map((id) => plaetze(s).find((p) => p.id === id) as unknown as J);
+      expect(a.tap).toEqual({ ok: true, leuchten: true, text: 'Erwischen!' });
+      expect(b.tap).toEqual(a.tap);
+      expect([(a.etikett as J | undefined)?.text, b.etikett]).toEqual(['Letzte!', undefined]);
+    }
+  });
 
   it('Bis zur Enthüllung sieht der Tisch gleich aus, egal wer der Schlusslicht ist und wer gewinnt', () => {
     let ende = 0;

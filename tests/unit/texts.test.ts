@@ -429,6 +429,8 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'buforgot', p: 'a', cnt: 2 },
     { k: 'buforgot', p: 'a', cnt: 1 },
     { k: 'buforgot', p: 'a', cnt: 0 },
+    { k: 'buforgot', p: 'a', cnt: 2, by: 'b' },
+    { k: 'buforgot', p: 'b', cnt: 0, by: 'a' },
   ],
   buswap: [
     { k: 'buswap', p: 'a', to: 'b' },

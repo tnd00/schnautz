@@ -23,6 +23,10 @@ export const BU_UI = {
   wished: (color: string): string => `${color} gewünscht`,
   /** Nach einer 7 auf dem Platz der anderen */
   swapWith: (name: string, n: number): string => `Hand mit ${name} tauschen, ${cards(n)}`,
+  /** Am Platz, solange man jemanden mit einer Karte erwischen kann, mit oder ohne Ruf */
+  catch: 'Erwischen!',
+  catchWho: (name: string): string => `Erwischen! Hat ${name} das Rufen vergessen?`,
+  canCatch: 'lässt sich gerade erwischen, falls der Ruf fehlt',
   out: 'Du spielst diese Partie nicht mit.',
   notIn: 'spielt nicht mit',
   ai: 'KI',
@@ -108,6 +112,12 @@ export const BU_SAY = {
   call: { text: `ruft „${BU_CALL}“`, mine: `rufst „${BU_CALL}“` },
   one: { text: 'hat noch eine Karte!', mine: 'hast noch eine Karte!' },
   forgot: 'Ruf verpennt!',
+  gotcha: 'Erwischt!',
+  /** `name` hat es gemerkt, null: ich */
+  caught: (name: string | null, n: number) => ({
+    text: `wird von ${name ?? 'dir'} erwischt${n ? ` und zieht ${cards(n)}` : ', aber es gibt keine Karten mehr'}`,
+    mine: `wirst von ${name ?? 'dir'} erwischt${n ? ` und ziehst ${cards(n)}` : ', aber es gibt keine Karten mehr'}`,
+  }),
   forgets: (n: number) => ({
     text: `hat das Rufen vergessen${n ? ` und zieht ${cards(n)}` : ', aber es gibt keine Karten mehr'}`,
     mine: `hast das Rufen vergessen${n ? ` und ziehst ${cards(n)}` : ', aber es gibt keine Karten mehr'}`,

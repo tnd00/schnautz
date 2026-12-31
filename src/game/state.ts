@@ -321,7 +321,7 @@ const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'dr
 const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
 const RO_BOOL_RULES = ['first40', 'klopfen', 'late', 'around', 'pure'] as const;
 const GI_BOOL_RULES = ['plain', 'reihum'] as const;
-const BU_BOOL_RULES = ['stack', 'swap', 'draw', 'wild'] as const;
+const BU_BOOL_RULES = ['stack', 'swap', 'draw', 'catch', 'wild'] as const;
 const RA_BOOL_RULES = ['zwang', 'haus', 'tor', 'sechs'] as const;
 const MM_BOOL_RULES = ['stack', 'jack', 'ace', 'nine', 'eight', 'noplay', 'noend'] as const;
 

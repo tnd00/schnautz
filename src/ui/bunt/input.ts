@@ -13,6 +13,7 @@ import { barGuard } from '../table/bar';
 import {
   BU,
   callMove,
+  catchMove,
   cardWhy,
   drawMove,
   handOf,
@@ -27,7 +28,7 @@ import {
 
 export function buSend(a: BuAction): void {
   unlockAudio();
-  if (a.type !== 'buruf') BU.sel = null;
+  if (a.type !== 'buruf' && a.type !== 'bucatch') BU.sel = null;
   App.busy = true;
   doAct(a);
 }
@@ -66,6 +67,11 @@ export function buTap(act: string, t: HTMLElement): boolean {
   // Der Ruf hat seinen eigenen Platz und vier Sekunden: Er wartet nicht auf den Zug, der noch unterwegs ist
   if (act === 'buruf') {
     buGo(callMove(v), ['#table [data-act="buruf"]']);
+    return true;
+  }
+  if (act === 'bucatch') {
+    const to = t.dataset.to ?? '';
+    buGo(catchMove(v, to), [`#opps [data-act="bucatch"][data-to="${CSS.escape(to)}"]`]);
     return true;
   }
   if (App.busy) return true;

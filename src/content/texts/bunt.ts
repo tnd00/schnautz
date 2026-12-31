@@ -50,6 +50,7 @@ export const BU_LOG: LogTexts<BuLog['k']> = {
     t.who(e.p, e.name) +
       t.vb(e.p, ' hast', ' hat') +
       ' das Rufen vergessen' +
+      (e.by ? t.vb(e.p, ', wirst von ', ', wird von ') + t.vb(e.by, 'dir', t.nm(e.by)) + ' erwischt' : '') +
       (num(e.cnt)
         ? ' und ' + t.vb(e.p, 'ziehst ', 'zieht ') + (num(e.cnt) === 1 ? 'eine Strafkarte.' : 'zwei Strafkarten.')
         : ', aber es ist keine Karte mehr da.'),
@@ -119,6 +120,8 @@ export const BU_REJECT: Readonly<Record<BuReject, Tpl>> = {
   'bu.early': 'So weit bist du noch nicht.',
   'bu.done': 'Du hast schon gerufen. Einmal reicht.',
   'bu.late': 'Dafür ist es zu spät.',
+  'bu.called': (f: Fill) => `${f.name('p')} hat gerufen, da gibt es nichts zu erwischen.`,
+  'bu.noCatch': 'Hier gibt es gerade nichts zu erwischen.',
   'bu.empty': 'Es gibt keine Karten mehr zum Ziehen.',
   'bu.mustPlay': 'Um Coins musst du legen, wenn du kannst.',
 };

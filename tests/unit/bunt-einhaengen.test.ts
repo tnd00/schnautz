@@ -9,6 +9,7 @@ import type { BuState } from '../../src/game/bunt-typen';
 import { clockTurn } from '../../src/game/clock';
 import { BU_CARD, BU_PICK_SECS, DEFAULT_RULES } from '../../src/game/constants';
 import { asEvening } from '../../src/game/evening';
+import { ruleTags } from '../../src/game/games';
 import { registerLogic, type GameLogic } from '../../src/game/lazy-games';
 import { newMomente } from '../../src/game/lazy-games';
 import { countMomente } from '../../src/game/momente';
@@ -67,16 +68,16 @@ describe('Karten', () => {
 });
 
 describe('Einstellungen', () => {
-  const alles = { rounds: 3, stack: true, swap: true, draw: true, wild: true };
+  const alles = { rounds: 3, stack: true, swap: true, draw: true, catch: false, wild: true };
 
   it('gehen durch, Unbekanntes und Krummes nicht, die Vorgabe bleibt heil', () => {
     expect(sanitizeRules({ bu: alles }, undefined, 'bunt').bu).toEqual(alles);
     expect(sanitizeRules({ bu: { rounds: 2, boese: 1 } }, undefined, 'bunt').bu).toEqual(DEFAULT_RULES.bu);
-    expect(DEFAULT_RULES.bu).toEqual({ rounds: 1, stack: true, swap: false, draw: false, wild: false });
+    expect(DEFAULT_RULES.bu).toEqual({ rounds: 1, stack: true, swap: false, draw: false, catch: true, wild: false });
   });
 
   it('um Coins gibt es eine Runde mit Stapeln und weder Tausch noch „Ziehen, bis es passt“, auch wenn der Einsatz später kommt', () => {
-    const um = { rounds: 1, stack: true, swap: false, draw: false, wild: false };
+    const um = { rounds: 1, stack: true, swap: false, draw: false, catch: true, wild: false };
     expect(sanitizeRules({ open: true, stake: 100, bu: alles }, undefined, 'bunt').bu).toEqual(um);
     const vorher = sanitizeRules({ open: true, bu: alles }, undefined, 'bunt');
     expect(vorher.bu).toEqual(alles);
@@ -90,9 +91,17 @@ describe('Einstellungen', () => {
       ['stack', true, true],
       ['swap', false, true],
       ['draw', false, true],
+      ['catch', true, true],
     ]);
     // Mit „Wild“ wird immer gestapelt
     expect(punkte(vorher).filter(([, , fest]) => fest)).toEqual([['stack', true, true]]);
+  });
+
+  it('„Erwischen“ ist zuerst an, das Ausschalten heißt fürs Verzeichnis genau `bu.catch=0`', () => {
+    const tags = (bu: object): string[] => ruleTags(sanitizeRules({ bu }, undefined, 'bunt'), 'bunt');
+    expect(tags({})).toEqual([]);
+    expect(tags({ catch: false })).toEqual(['bu.catch=0']);
+    expect(tags({ catch: false, stack: false })).toEqual(['bu.stack=0', 'bu.catch=0']);
   });
 
   it('fehlen in älteren Ständen und kommen dann aus der Vorgabe', () => {
@@ -219,7 +228,7 @@ describe('Vorderseite auf der Hand', () => {
 });
 
 describe('Spielshow', () => {
-  const eigene = { rounds: 3, stack: true, swap: true, draw: true, wild: true };
+  const eigene = { rounds: 3, stack: true, swap: true, draw: true, catch: false, wild: true };
 
   it('spielt Bunt mit der Vorgabe, danach gelten wieder die Regeln des Tisches', () => {
     registerLogic('bunt', {} as GameLogic);

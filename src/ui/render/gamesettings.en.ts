@@ -452,7 +452,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         sub,
         ...(off ? { off } : {}),
         ...(r.stake && !(key === 'wild' && BU_WILD_COINS)
-          ? { lock: key === 'stack' ? 'With coins at stake, stacking is always on.' : 'Not when playing for coins.' }
+          ? {
+              lock:
+                key === 'stack'
+                  ? 'With coins at stake, stacking is always on.'
+                  : key === 'catch'
+                    ? 'Always on when playing for coins.'
+                    : 'Not when playing for coins.',
+            }
           : key === 'stack' && R.wild
             ? { lock: 'With “Wild”, stacking is always on.' }
             : {}),
@@ -467,6 +474,12 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         ),
         t('swap', 'Swap hands', 'After a 7 you swap hands with someone, after a 0 everyone passes theirs on'),
         t('draw', 'Draw until it fits', 'Instead of one card you keep drawing until one fits'),
+        t(
+          'catch',
+          'Catching',
+          'Forget to call before your last card and you only get penalty cards if somebody notices. When off, they come by themselves',
+          'Forget to call before your last card and the penalty cards come by themselves',
+        ),
       ];
     }
     case 'raus': {

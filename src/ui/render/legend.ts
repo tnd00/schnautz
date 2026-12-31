@@ -405,7 +405,13 @@ function legendBunt(rules: Rules): LegendItem[] {
       ['7', 'Hand tauschen', 'Du tauschst deine Hand mit jemandem deiner Wahl.'],
       ['0', 'Alle geben weiter', 'Alle geben ihre Hand in Spielrichtung weiter.'],
     );
-  it.push(['!', 'Letzte Karte', 'Vor deiner letzten Karte rufst du. Vergessen kostet zwei Karten.']);
+  it.push([
+    '!',
+    'Letzte Karte',
+    R.catch
+      ? 'Vor deiner letzten Karte rufst du. Erwischt dich jemand ohne Ruf, kostet es zwei Karten.'
+      : 'Vor deiner letzten Karte rufst du. Vergessen kostet zwei Karten.',
+  ]);
   return it;
 }
 

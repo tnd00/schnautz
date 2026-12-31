@@ -112,6 +112,7 @@ const ANY: Record<string, string[]> = {
   buswap: ['p'],
   buruf: [],
   bulate: ['p'],
+  bucatch: ['p'],
   gidraw: ['t'],
   gistop: ['t'],
   gipick: ['to', 't'],
