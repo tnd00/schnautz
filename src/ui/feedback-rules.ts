@@ -126,26 +126,48 @@ export const SEAT_FRESH = 6;
  */
 const RESTART: ReadonlySet<string> = new Set(['game', 'lobby', 'abort', 'round', 'shdeal', 'dkdeal', 'cbdeal']);
 
+/** Was auch die KI am Platz tut, ohne zu spielen */
+const IDLE: ReadonlySet<string> = new Set([
+  ...['chat', 'emote', 'toss', 'sound', 'tobot', 'back', 'here', 'join', 'leave', 'host', 'takeover', 'rematch'],
+]);
+
+/**
+ * Hat die KI für mich gespielt, während ich weg war? `saw` ist die letzte Lognummer, die dieses Gerät gesehen hat, -1
+ * unbekannt. Eine abgelaufene Uhr sagt es selbst, sonst zählen Züge an meinem Platz zwischen Gehen und Rückkehr.
+ */
+export function playedFor(log: readonly LogEntry[], me: string, saw: number): number {
+  const mine = log.filter((e) => e.p === me);
+  const back = mine.filter((e) => e.k === 'back').at(-1)?.n ?? 0;
+  const gone = Math.max(saw, mine.filter((e) => e.k === 'tobot' && e.n < back).at(-1)?.n ?? -1);
+  if (gone < 0) return 0;
+  const out = mine.filter((e) => e.n > gone && (e.k === 'timeout' || e.k === 'away' || (e.n < back && !IDLE.has(e.k))));
+  return out.at(-1)?.n ?? 0;
+}
+
 /**
  * Eigene Übernahme oder Rückkehr nach der ersten Ansicht (dort laufen keine Effekte). Zählt nur der letzte
  * Sitz-Eintrag für mich und nur, solange er frisch ist: höchstens `SEAT_FRESH` Einträge danach und kein neuer
  * Anfang dazwischen. Sonst käme die Meldung in einem neuen Tab oder Browser noch einmal, solange der alte Eintrag
  * im Verlauf der Ansicht steht. `seen` ist die gemerkte Lognummer aus sessionStorage, damit Neuladen nichts
- * wiederholt.
+ * wiederholt. `saw` wie in playedFor: Damit meldet sich auch, wer nur kurz ohne Netz war und den Platz behielt.
  */
 export function ownSeatNote(
   log: readonly LogEntry[],
   me: string,
   seen: number,
   game: GameKind = 'schnautz',
+  saw = -1,
 ): { n: number; text: string } | null {
   let last: SeatEntry | null = null;
   for (const e of log) if (isSeat(e) && e.p === me && (!last || e.n > last.n)) last = e;
+  const played = playedFor(log, me, saw);
+  if (saw >= 0 && played > Math.max(saw, seen) && !(last?.k === 'takeover' && last.n > saw))
+    return { n: Math.max(played, last?.n ?? 0), text: SEAT.backPlayed };
   if (!last || last.n === seen) return null;
   const at = last.n;
   const after = log.filter((e) => e.n > at);
   if (after.length > SEAT_FRESH || after.some((e) => RESTART.has(e.k))) return null;
   if (last.k === 'takeover') return { n: last.n, text: SEAT.takeoverSelf(last.from, game) };
-  if (last.k === 'back') return { n: last.n, text: SEAT.backSelf };
+  if (last.k === 'back') return { n: last.n, text: played ? SEAT.backPlayed : SEAT.backSelf };
   return null;
 }

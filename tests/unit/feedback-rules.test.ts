@@ -151,6 +151,26 @@ describe('Kommen, Gehen, Zurück und Übernahme', () => {
     expect(ownSeatNote(log({ k: 'back', p: 'me' }), 'me', -1)?.text).toBe(SEAT.backSelf);
   });
 
+  it('sagt nach der Rückkehr, dass die KI inzwischen gespielt hat, und nur dann', () => {
+    const zug = (p: string) => ({ k: 'shpickup', p, cnt: 6 }) as const;
+    const weg = { k: 'tobot', p: 'me' } as const;
+    const da = { k: 'back', p: 'me' } as const;
+    // Gegangen, die KI hat aufgenommen. Auch ein neuer Tab, der nichts davon weiß, sagt es
+    const l = log(zug('me'), weg, zug('a'), zug('me'), zug('a'), da);
+    expect(ownSeatNote(l, 'me', -1, 'shithead', 1)).toEqual({ n: 6, text: SEAT.backPlayed });
+    expect(ownSeatNote(l, 'me', -1, 'shithead')?.text).toBe(SEAT.backPlayed);
+    expect(ownSeatNote(l, 'me', 6, 'shithead', 6)).toBeNull();
+    // Sie kam nicht dran oder hat nur geredet
+    const still = log(zug('me'), weg, { k: 'chat', p: 'me', text: 'na' } as Partial<LogEntry>, zug('a'), da);
+    expect(ownSeatNote(still, 'me', -1, 'shithead', 1)?.text).toBe(SEAT.backSelf);
+    // Funkloch: Der Platz blieb meiner, aber die Uhr lief ab. Auch lange danach, solange ich es noch nicht sah
+    const uhr = log(zug('me'), { k: 'timeout', p: 'me' }, zug('me'), ...Array.from({ length: 20 }, () => zug('a')));
+    expect(ownSeatNote(uhr, 'me', -1, 'shithead', 1)).toEqual({ n: 2, text: SEAT.backPlayed });
+    // Wer es am Tisch gesehen hat und nur neu lädt, hört nichts, ein neuer Tab auch nicht
+    expect(ownSeatNote(uhr, 'me', -1, 'shithead', 23)).toBeNull();
+    expect(ownSeatNote(uhr, 'me', -1, 'shithead')).toBeNull();
+  });
+
   it('eine Übernahme in der Lobby heißt am Tisch nie „samt Karten“', () => {
     // In der Lobby übernommen, dann beginnt die Partie: Ein neuer Tab am Tisch meldet nichts
     const take = { k: 'takeover', p: 'me', name: 'Tahna', from: 'Uschi' } as const;

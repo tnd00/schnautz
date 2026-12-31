@@ -5,7 +5,7 @@
 import { suitOf } from '../../game/cards';
 import { SUITS, SUIT_SYM } from '../../game/constants';
 import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
-import { mmRules } from '../../game/maumau';
+import { mmRules, mmPlayable } from '../../game/maumau';
 import type { Card, Player, Suit, View } from '../../game/types';
 import { MM_UI } from '../../content/texts/maumau-say';
 import { SUIT_NAME, TABLE } from '../../content/texts/table';
@@ -129,6 +129,12 @@ const suitHTML = (s: Suit): string => `<span class="suit${s === 'H' || s === 'D'
  * Knöpfe: links ziehen (behalten, aussetzen), daneben legen, dahinter „Mau!“, wenn es geht. Nach einem Buben stehen dort
  * die vier Farben
  */
+/** Ich bin dran, aber keine Karte passt: Rufen brächte jetzt nichts. Mit laufender Frist bleibt der Knopf stehen */
+const idle = (v: View): boolean => {
+  const S = v.mm!;
+  return myTurn(v) && !S.pick && !S.late.includes(App.me) && !mmPlayable(S, mmRules(v), handOf(v)).length;
+};
+
 export function mmBtns(v: View): BarButton[] {
   const S = v.mm;
   if (!S) return [];
@@ -136,7 +142,7 @@ export function mmBtns(v: View): BarButton[] {
     ...{ act, label, intent, cls, ok: !m.no, why: m.no },
   });
   const mau = mauMove(v);
-  const call = mau.no ? [] : [btn('mmmau', MM_UI.mau, 'call', 'primary mmmau', mau)];
+  const call = mau.no || idle(v) ? [] : [btn('mmmau', MM_UI.mau, 'call', 'primary mmmau', mau)];
   if (myTurn(v) && S.pick) {
     const hand = handOf(v);
     return [

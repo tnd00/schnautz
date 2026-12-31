@@ -27,6 +27,8 @@ export const SEAT = {
       : `${name} ist gegangen, die KI spielt weiter.`,
   back: (name: string) => `${name} ist zurück.`,
   backSelf: 'Du bist zurück an deinem Platz.',
+  /** Inzwischen kamen Züge der KI an diesem Platz dazu */
+  backPlayed: 'Du bist zurück. Die KI hat für dich gespielt.',
   join: (name: string) => SEAT.joined(name, 1),
   /** Mehrere auf einmal, `names` schon verbunden („Lena und Tom“) */
   joined: (names: string, n: number) => `${names} ${n === 1 ? 'sitzt' : 'sitzen'} jetzt mit am Tisch.`,

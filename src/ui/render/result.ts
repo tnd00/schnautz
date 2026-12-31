@@ -120,8 +120,11 @@ export function botsOnlyHTML(v: View, small = false): string {
   return (
     hint +
     (fast ? FFWD_ON_HTML : `<button class="btn primary${sz}" data-act="ffwd">${RESULT.ffwd}</button>`) +
-    `<button class="btn ghost${sz}" data-act="restart">${RESULT.newGame}</button>` +
-    `<button class="btn ghost${sz}" data-act="lobbynow">${RESULT.toLobby}</button>`
+    // In der Spielshow brächen beide das laufende Spiel ab, dabei will man nur weiter
+    (v.eve?.[3]
+      ? ''
+      : `<button class="btn ghost${sz}" data-act="restart">${RESULT.newGame}</button>` +
+        `<button class="btn ghost${sz}" data-act="lobbynow">${RESULT.toLobby}</button>`)
   );
 }
 

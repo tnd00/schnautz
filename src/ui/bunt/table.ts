@@ -3,7 +3,7 @@
  * Gerüst. Die Szene der App (src/native/tisch/bunt.ts) liest davon nur Klartext.
  */
 import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
-import { buRules } from '../../game/bunt';
+import { buRules, buPlayable } from '../../game/bunt';
 import { buKind } from '../../game/bunt-karten';
 import type { BuColor } from '../../game/bunt-typen';
 import type { Card, Player, View } from '../../game/types';
@@ -137,6 +137,12 @@ export function buSeat(v: View, p: Player): SeatModel | null {
  * Knöpfe: links ziehen (behalten), daneben legen, dahinter der Ruf, wenn er geht. Nach einer Farbwahl stehen dort die
  * vier Farben, und wer eine 7 gelegt hat, tippt auf einen Platz statt auf einen Knopf
  */
+/** Ich bin dran, aber keine Karte passt: Rufen brächte jetzt nichts. Mit laufender Frist bleibt der Knopf stehen */
+const idle = (v: View): boolean => {
+  const S = v.bu!;
+  return myTurn(v) && !S.pick && !S.late.includes(App.me) && !buPlayable(S, buRules(v), handOf(v)).length;
+};
+
 export function buBtns(v: View): BarButton[] {
   const S = v.bu;
   if (!S) return [];
@@ -144,7 +150,7 @@ export function buBtns(v: View): BarButton[] {
     ...{ act, label, intent, cls, ok: !m.no, why: m.no },
   });
   const ruf = callMove(v);
-  const call = ruf.no ? [] : [btn('buruf', BU_UI.call, 'call', 'primary buruf', ruf)];
+  const call = ruf.no || idle(v) ? [] : [btn('buruf', BU_UI.call, 'call', 'primary buruf', ruf)];
   if (myTurn(v) && S.pick) {
     const hand = handOf(v);
     return [

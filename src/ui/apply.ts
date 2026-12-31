@@ -31,6 +31,7 @@ import { sockeSync } from './socke';
 
 function bumpSeen(v: View): void {
   App.seenN = v.log.reduce((mx, e) => Math.max(mx, e.n), App.seenN);
+  if (App.code) SS.set(`saw:${App.code}`, App.seenN);
 }
 
 /** Sequenzen, die wegen Hintergrund-Tab o. ä. hängen, nach einer Weile beenden. */
@@ -157,6 +158,7 @@ export function applyView(v: View): void {
     if (p && (p.lives < q.lives || (p.out && !q.out))) lostNow[p.id] = true;
   });
   if (prev) effects(prev, v);
+  const saw = SS.get<number>(`saw:${App.code}`, -1);
   bumpSeen(v);
   // Durak und Spicker: Wo lagen die Karten vor dem Zeichnen? Danach fliegen sie von dort
   const csnaps = cuis.map((u) => prev && u?.snap?.(prev));
@@ -167,7 +169,7 @@ export function applyView(v: View): void {
   if (prev) lui?.flights?.(prev, v, lsnap, fresh);
   markLost(lostNow, v);
   placePick();
-  if (!prev) ownSeat(v);
+  if (!prev) ownSeat(v, saw);
 }
 
 /**
@@ -175,10 +177,10 @@ export function applyView(v: View): void {
  * Die Lognummer steht in sessionStorage, damit Neuladen nichts wiederholt. Ein neuer Tab kennt sie nicht, dort
  * hält ownSeatNote alte Einträge zurück. In der Lobby gibt es keine Meldung, gemerkt wird trotzdem.
  */
-function ownSeat(v: View): void {
+function ownSeat(v: View, saw: number): void {
   if (!App.code) return;
   const key = `seat:${App.code}`;
-  const note = ownSeatNote(v.log, App.me, SS.get<number>(key, -1), v.game);
+  const note = ownSeatNote(v.log, App.me, SS.get<number>(key, -1), v.game, saw);
   if (!note) return;
   // Auch in der Lobby merken, damit eine Übernahme dort später am Tisch nicht nachkommt
   SS.set(key, note.n);

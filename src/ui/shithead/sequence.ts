@@ -12,7 +12,7 @@ import { App } from '../app';
 import { $opt, esc, num, reduceMotion, type Timer } from '../dom';
 import { type Announcement, boomFx, emit, shakeEl } from '../feedback';
 import { burnCue, cueOf, type LevelCtx } from '../levels';
-import { nameOf } from '../helpers';
+import { nameOf, turnId } from '../helpers';
 import { renderSh } from '../render/shithead';
 import { dragLanded } from '../table/drag';
 import { renderTable } from '../table/index';
@@ -71,6 +71,9 @@ export function resetSeq(): void {
   SEQ.gen++;
 }
 
+/** Nach meiner 10 bin ich noch mal dran, außer sie war meine letzte Karte */
+const nochmal = (v: View): boolean => v.phase === 'play' && turnId(v) === App.me;
+
 export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
   const nm = nameOf(v, e.p, e.name);
   const mine = e.p === App.me;
@@ -103,7 +106,7 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
     icon: '🔥',
     tone: 'red',
     title: SH_FX.burnTitle,
-    sub: `${esc(nm)} ${esc(SH_TABLE.burn(n, mine))}.`,
+    sub: `${esc(nm)} ${esc(SH_TABLE.burn(n, mine))}.${mine && nochmal(v) ? ` ${SH_FX.again}` : ''}`,
     ms: 1300,
   };
 }
@@ -116,11 +119,11 @@ export const blindMsg = (src: ShSource | undefined, ok: boolean): { text: string
     : { text: ok ? SH_FX.blindOk : SH_FX.blindFail, mine: ok ? SH_FX.blindOkMine : SH_FX.blindFailMine };
 
 /** Satz zum Verbrennen für mittel und klein, mit Zahl wie die große Meldung */
-export const burnMsg = (e: Entry<'shburn'>): { text: string; mine: string } => {
+export const burnMsg = (v: View, e: Entry<'shburn'>): { text: string; mine: string } => {
   const n = typeof e.cnt === 'number' && e.cnt > 0 ? e.cnt : 0;
   return e.four
     ? { text: SH_FX.four, mine: SH_FX.fourMine }
-    : { text: SH_TABLE.burn(n, false), mine: SH_TABLE.burn(n, true) };
+    : { text: SH_TABLE.burn(n, false), mine: SH_TABLE.burn(n, true) + (nochmal(v) ? `. ${SH_FX.again}` : '') };
 };
 
 /**
@@ -364,7 +367,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
         { ...burnCue(s.e, s.burned - ov.burned, lc), kind: s.e.k },
         {
           pid: e.p,
-          ...burnMsg(s.e),
+          ...burnMsg(v, s.e),
           icon: a.icon,
           tone: a.tone,
           title: a.title,

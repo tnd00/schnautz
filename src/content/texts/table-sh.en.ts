@@ -1,4 +1,5 @@
 /* Englischer Zwilling von table-sh.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
+import { ordinal } from './list.en';
 import { TABLE } from './table';
 
 const cards = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -36,7 +37,7 @@ export const SH_TABLE = {
   }): string =>
     [
       o.turn ? 'Your turn' : (o.tag ?? ''),
-      o.place ? `Place ${o.place}` : '',
+      o.place ? `${ordinal(o.place)} place` : '',
       o.hide ? '' : TABLE.cards(o.hand),
       !o.hide && o.up ? `${o.up} face-up` : '',
       !o.hide && o.down ? `${o.down} face-down` : '',

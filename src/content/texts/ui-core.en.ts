@@ -1,10 +1,6 @@
 /* Englischer Zwilling von ui-core.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
 
-const ordinal = (n: number): string => {
-  const t = n % 100;
-  const s = t >= 11 && t <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
-  return `${n}${s}`;
-};
+import { ordinal } from './list.en';
 
 export const NET_TEXT = {
   noConn: 'No connection right now. One moment…',

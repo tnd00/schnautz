@@ -25,6 +25,7 @@ export const SEAT = {
     pay ? `The stake from ${name} didn't arrive, the AI plays on.` : `${name} left, the AI plays on.`,
   back: (name: string) => `${name} is back.`,
   backSelf: 'You are back in your seat.',
+  backPlayed: 'You are back. The AI played for you.',
   join: (name: string) => `${name} joined the table.`,
   joined: (names: string, _n: number) => `${names} joined the table.`,
   left: (names: string, _n: number) => `${names} left.`,

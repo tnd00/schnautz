@@ -31,7 +31,7 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
         const a = burnAnn(v, e);
         emit(cue, {
           pid: e.p,
-          ...burnMsg(e),
+          ...burnMsg(v, e),
           icon: a.icon,
           tone: a.tone,
           title: a.title,

@@ -1,6 +1,7 @@
 /*
  * Englischer Zwilling von table-dk.ts (Weg A): Etiketten und Sätze am Durak-Tisch. Reiner Text ohne HTML.
  */
+import { ordinal } from './list.en';
 import { TABLE } from './table';
 
 /** Was ich gerade tue, am Anfang des Satzes zum eigenen Platz */
@@ -66,5 +67,5 @@ export const DK_TABLE = {
     sub: (names: string, _me: boolean): string => `${names} went out at the same time. No Durak.`,
   },
   /** Geteilter Platz bei „fertig“ mit Namen */
-  sharedPlace: (place: number, names: string): string => `Place ${place}, together with ${names}.`,
+  sharedPlace: (place: number, names: string): string => `${ordinal(place)} place, together with ${names}.`,
 } as const;

@@ -1,4 +1,5 @@
 /* Englischer Zwilling von log.ts (Weg A): gleiche Logarten, Klassen und Logik, nur der Text ist englisch. */
+import { ordinal } from './list.en';
 import { chatHTML } from '../chat-text';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../game/constants';
 import { CB_POWER, PA_FIELD_NAME, SC_NAME, scCaps } from './common';
@@ -327,10 +328,7 @@ export const LOG: LogTexts<
       t.vb(e.p, ' reverse direction.', ' reverses direction.') +
       ' Now it goes the other way round.',
   ],
-  shdone: (t, e) => [
-    'big',
-    t.who(e.p, e.name) + t.vb(e.p, ' are done! Place ', ' is done! Place ') + num(e.place) + '.',
-  ],
+  shdone: (t, e) => ['big', t.who(e.p, e.name) + ' finished ' + ordinal(num(e.place)) + '.'],
   shend: (t, e) => [
     'big',
     e.p
@@ -432,10 +430,7 @@ export const LOG: LogTexts<
       '.' +
       (num(e.cnt) >= 8 ? ' Nice fan.' : ''),
   ],
-  dkout: (t, e) => [
-    'big',
-    t.who(e.p, e.name) + t.vb(e.p, ' are done! Place ', ' is done! Place ') + num(e.place) + '.',
-  ],
+  dkout: (t, e) => ['big', t.who(e.p, e.name) + ' finished ' + ordinal(num(e.place)) + '.'],
   dkend: (t, e) => [
     'big',
     e.p

@@ -10,3 +10,6 @@ export const listJoin = (a: string[]): string =>
 /** „Ass, 2, 3 oder 10“ */
 export const listOr = (a: string[]): string =>
   a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} oder ${a[a.length - 1]}`;
+
+/** „2.“, gebraucht nur vom englischen Zwilling („2nd“) */
+export const ordinal = (n: number): string => `${n}.`;

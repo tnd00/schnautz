@@ -1,4 +1,5 @@
 /* Englischer Zwilling von table.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
+import { ordinal } from './list.en';
 import type { Rank, Suit } from '../../game/types';
 
 export const SUIT_NAME: Readonly<Record<Suit, string>> = { C: 'Clubs', S: 'Spades', H: 'Hearts', D: 'Diamonds' };
@@ -53,7 +54,7 @@ export const TABLE = {
   tag: {
     turn: 'their turn',
     out: 'left',
-    place: (n: number) => `Place ${n}`,
+    place: (n: number) => `${ordinal(n)} place`,
     ready: 'ready ✓',
   },
   crown: 'wears the crown',

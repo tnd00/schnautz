@@ -204,6 +204,10 @@ describe('Gemeinsame Teile der Szenen', () => {
     const b = newBuilt();
     const l = barOf(v, b, [], () => () => {}, { quick: botsOnlyHTML(v, true) });
     expect((l?.knoepfe as J[]).map((k) => k.id)).toEqual(['betopen', 'ffwd', 'restart', 'lobbynow']);
+    // In der Spielshow brächen die letzten zwei das laufende Spiel ab
+    const show = { ...v, eve: [0, 1, 1, 1] } as View;
+    const s = barOf(show, newBuilt(), [], () => () => {}, { quick: botsOnlyHTML(show, true) });
+    expect((s?.knoepfe as J[]).map((k) => k.id)).toEqual(['betopen', 'ffwd']);
     // Die Zeile neben den Knöpfen steht am eigenen Platz
     const zeile = (durak.build(v).szene.hinweis as J).text;
     expect(zeile).toBeTruthy();

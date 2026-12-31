@@ -1,4 +1,6 @@
 /* Englischer Zwilling von tisch.ts, Logik dort gleich halten. */
+import { ordinal } from './list.en';
+
 export const TISCH = {
   aimSelf: 'You cannot throw at yourself.',
   aimNoSeat: 'You are not seated at this table.',
@@ -15,8 +17,8 @@ export const TISCH = {
   defend: 'You defend. Beat every card or pick up.',
   pile: 'All beaten. Pile on or tap Pass.',
   pileTake: (name: string): string => `${name} picks up. Pile on or tap Pass.`,
-  done: (place: number): string => `Done in place ${place}!`,
-  doneBet: (place: number, loser: string): string => `Done in place ${place}! Bet on who'll be the ${loser}.`,
+  done: (place: number): string => `You finished ${ordinal(place)}!`,
+  doneBet: (place: number, loser: string): string => `You finished ${ordinal(place)}! Bet on who'll be the ${loser}.`,
   goOn: 'Play on',
   tips: (n: number): string => `${n} ${n === 1 ? 'bet' : 'bets'}`,
 };

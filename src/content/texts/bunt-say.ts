@@ -102,6 +102,8 @@ export const BU_SAY = {
   chain: (n: number): string => `+${n}`,
   sits: { text: 'setzt aus', mine: 'setzt aus' },
   pass: { text: 'legt nichts und zieht nichts', mine: 'legst nichts und ziehst nichts' },
+  /** Nur um Coins: Die gezogene Karte passte */
+  laid: 'Passt, also gleich gelegt.',
   mix: 'Der Stapel ist leer, die Ablage wird gemischt.',
   call: { text: `ruft „${BU_CALL}“`, mine: `rufst „${BU_CALL}“` },
   one: { text: 'hat noch eine Karte!', mine: 'hast noch eine Karte!' },

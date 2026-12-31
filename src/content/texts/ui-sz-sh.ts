@@ -120,6 +120,7 @@ export const SH_FX = {
   place: (place: number): string => `Platz ${place}.`,
   bombTitle: 'Bombe!',
   burnTitle: 'Verbrannt!',
+  again: 'Noch mal du!',
   /** „Lena macht die vier voll.“, Name schon maskiert */
   fourFull: (name: string, mine: boolean): string => `${name}${mine ? ' machst' : ' macht'} die vier voll.`,
   four: 'macht die vier voll',

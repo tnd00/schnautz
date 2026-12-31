@@ -2,6 +2,8 @@
  * Englischer Zwilling von ui-dk-cb-pa.ts (Weg A): Durak am Tisch. Namen kommen schon maskiert.
  */
 
+import { ordinal } from './list.en';
+
 export const DK_UI = {
   /** Titel am offenen Trumpf */
   trump: 'Trump',
@@ -84,10 +86,10 @@ export const DK_UI = {
     mine: `accuse ${to}. All clean`,
   }),
   out: (place: number): { text: string; mine: string } => ({
-    text: `is out in place ${place}`,
-    mine: `are out in place ${place}`,
+    text: `finished ${ordinal(place)}`,
+    mine: `finished ${ordinal(place)}`,
   }),
   outTitle: (name: string, me: boolean): string => `${name} ${me ? 'are' : 'is'} out!`,
-  place: (n: number): string => `Place ${n}.`,
+  place: (n: number): string => `${ordinal(n)} place.`,
   noDurak: 'No Durak this time.',
 } as const;

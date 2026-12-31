@@ -1,4 +1,5 @@
 /* Englischer Zwilling von ui-sz-sh.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
+import { ordinal } from './list.en';
 import { listJoin, listOr } from './list';
 
 const cards = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`;
@@ -105,28 +106,29 @@ export const SH_FX = {
   turnMine: 'reverse direction',
   pickup: (n: number): string => `picks up ${cards(n)}`,
   pickupMine: (n: number): string => `pick up ${cards(n)}`,
-  done: (place: number): string => `is done, place ${place}`,
-  doneMine: (place: number): string => `are done, place ${place}`,
+  done: (place: number): string => `finished ${ordinal(place)}`,
+  doneMine: (place: number): string => `finished ${ordinal(place)}`,
   doneTitle: 'is done!',
   doneTitleMine: 'are done!',
-  place: (place: number): string => `Place ${place}.`,
+  place: (place: number): string => `${ordinal(place)} place.`,
   bombTitle: 'Bomb!',
   burnTitle: 'Burned!',
+  again: 'You go again!',
   fourFull: (name: string, mine: boolean): string => `${name} ${mine ? 'complete' : 'completes'} the four.`,
   four: 'completes the four',
   fourMine: 'complete the four',
 } as const;
 
 export const BET_UI = {
-  sub: (place: number, loser: string): string => `Place ${place}. Now bet on who'll be the ${loser}.`,
-  subSet: (place: number): string => `Place ${place}. Your bet is in, now sweat it out.`,
+  sub: (place: number, loser: string): string => `You finished ${ordinal(place)}. Now bet on who'll be the ${loser}.`,
+  subSet: (place: number): string => `You finished ${ordinal(place)}. Your bet is in, now sweat it out.`,
   onMe: (name: string): string => `🔮 <b>${name}</b> is betting on you.`,
   onMeN: (n: number): string => `🔮 ${n} are betting on you.`,
   btn: (loser: string): string => `🔮 Bet on the next ${loser}`,
   note: (name: string, q: number, one: boolean): string => `🔮 You bet on ${name} · ${q} ${one ? 'point' : 'points'}`,
   close: 'Close',
   head: (loser: string): string => `Who'll be the <span class="r">${loser}</span>?`,
-  quote: (q: number): string => `Bet now and a hit is worth ${q} ${points(q)}.`,
+  quote: (q: number): string => `Bet now and a correct guess is worth ${q} ${points(q)}.`,
   more: 'Bet later, win less. Your bet stands till the end.',
   moreLast: 'Your bet stands till the end.',
   bot: 'AI',

@@ -78,6 +78,7 @@ export const BU_SAY = {
   chain: (n: number): string => `+${n}`,
   sits: { text: 'sits out', mine: 'sit out' },
   pass: { text: "doesn't play or draw", mine: "don't play or draw" },
+  laid: 'It fits, so it went right down.',
   mix: 'The deck is empty, so the discard pile gets shuffled.',
   call: { text: `calls “${BU_CALL}”`, mine: `call “${BU_CALL}”` },
   one: { text: 'has one card left!', mine: 'have one card left!' },

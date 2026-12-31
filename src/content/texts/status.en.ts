@@ -1,5 +1,6 @@
 /* Englischer Zwilling von status.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
 
+import { ordinal } from './list.en';
 import { LOSER_MARK, LOSER_NAME } from '../../game/games';
 import { sign } from '../../ui/sign';
 
@@ -68,6 +69,6 @@ export const SH_STATUS = {
   winMine: 'New pile, everyone can throw in their 4s now, you too.',
   swap: 'Swap round',
   swapSub: 'Swap hand and table cards, then tap Ready.',
-  doneSub: (place: number): string => `Place ${place}. You can still throw stuff and honk.`,
+  doneSub: (place: number): string => `You came ${ordinal(place)}. You can still throw stuff and honk.`,
   overSub: 'Results coming up.',
 } as const;
