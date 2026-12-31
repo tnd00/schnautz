@@ -282,7 +282,7 @@ describe('Verlassen (leave)', () => {
     (await import('../../src/ui/app')).watch.own = () => eigen;
     posted = [];
     br.frame.send({ t: 'leave' });
-    return posted.at(-1)!.text as string;
+    return posted.at(-1)?.text as string;
   };
   const LAGEN = [
     [0, false],
@@ -290,9 +290,7 @@ describe('Verlassen (leave)', () => {
     [100, true],
   ] as const;
 
-  it.each(
-    (['g', 'h', 'allein'] as const).flatMap((wer) => LAGEN.map(([stake, eigen]) => [wer, stake, eigen] as const)),
-  )(
+  it.each((['g', 'h'] as const).flatMap((wer) => LAGEN.map(([stake, eigen]) => [wer, stake, eigen] as const)))(
     'nach der Partie ist weder die KI noch ein Einsatz im Spiel: %s, Einsatz %i, eigener %s',
     async (wer, stake, eigen) => {
       const text = await frage(wer, 'over', stake, eigen);
@@ -302,6 +300,29 @@ describe('Verlassen (leave)', () => {
       if (eigen) expect(await frage(wer, 'play', stake, eigen)).toContain('100 Coins');
     },
   );
+
+  it.each(LAGEN)(
+    'allein mit KI geht der Gastgeber nach der Partie ohne Frage: Einsatz %i, eigener %s',
+    async (stake, eigen) => {
+      expect(await frage('allein', 'over', stake, eigen)).toBeUndefined();
+      expect(leaveTable).toHaveBeenCalledTimes(1);
+      expect(posted).toEqual([]);
+      // Zwischen zwei Runden und mitten in der Partie fragt es weiter
+      for (const phase of ['end', 'play'] as const)
+        expect(await frage('allein', phase, stake, eigen)).toContain('auflösen?');
+      expect(leaveTable).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('allein mit KI in der Spielshow bleibt die Frage zwischen zwei Spielen', async () => {
+    await frage('allein', 'play', 0, false);
+    const { App } = await import('../../src/ui/app');
+    App.view = { ...App.view!, phase: 'over', eve: [0, 1, 1, 1] };
+    posted = [];
+    br.frame.send({ t: 'leave' });
+    expect(posted.at(-1)).toMatchObject({ op: 'leave' });
+    expect(leaveTable).not.toHaveBeenCalled();
+  });
 
   it.each(['g', 'h'] as const)(
     'mitten in der Partie und zwischen zwei Runden nennt sie die KI weiter: %s',

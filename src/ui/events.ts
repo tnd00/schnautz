@@ -251,9 +251,18 @@ function atStake(): number {
  * die Frage offen steht, fragt das Ja noch einmal, sonst wäre der Einsatz ohne Warnung weg
  */
 export function askLeave(ask: (text: string, ok: string, yes: () => void) => void, leave: () => void): void {
+  if (nothingLost()) return leave();
   const loses = (): number => (closesPot() ? 0 : atStake());
   const before = loses();
   ask(...leaveAsk(), () => (!before && loses() ? askLeave(ask, leave) : leave()));
+}
+
+/**
+ * Die Partie ist vorbei und außer mir sitzt nur KI am Tisch: Niemand verliert etwas, also fragt auch niemand. In der
+ * Spielshow geht es noch weiter, dort bleibt die Frage
+ */
+function nothingLost(v = App.view): boolean {
+  return App.role === 'host' && v?.phase === 'over' && !v.eve?.[3] && v.players.every((p) => p.bot || p.id === App.me);
 }
 
 /** Löst der Gastgeber auf, während noch alle setzen, bekommt jeder seinen Einsatz zurück (W124) */

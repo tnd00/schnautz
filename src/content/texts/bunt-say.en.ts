@@ -109,6 +109,6 @@ export const BU_SHEET = {
   /** “left in hand” says that many points are bad */
   core: (round: number, sum: number, many: boolean): string =>
     many ? `+${round} left in hand · ${pts(sum)}` : `${pts(sum)} left in hand`,
-  short: (sum: number): string => `${sum} pts`,
+  short: (sum: number): string => `${sum} left in hand`,
   count: (n: number): string => `${LOSER_NAME.bunt} ${n === 1 ? 'once' : `${n} times`}`,
 };

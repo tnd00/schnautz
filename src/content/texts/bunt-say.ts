@@ -134,6 +134,6 @@ export const BU_SHEET = {
   /** Kernzahl: Punkte dieser Runde und zusammen. „auf der Hand“ sagt, dass viele schlecht sind */
   core: (round: number, sum: number, many: boolean): string =>
     many ? `+${round} auf der Hand · ${pts(sum)}` : `${pts(sum)} auf der Hand`,
-  short: (sum: number): string => `${sum} P`,
+  short: (sum: number): string => `${sum} auf der Hand`,
   count: (n: number): string => `${n === 1 ? 'einmal' : `${n}-mal`} ${LOSER_NAME.bunt}`,
 };

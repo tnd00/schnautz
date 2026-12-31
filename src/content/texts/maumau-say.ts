@@ -6,6 +6,8 @@
 import { LOSER_NAME } from '../../game/games';
 
 const pts = (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+/** Im Ergebnis: sagt, dass viele schlecht sind */
+const bad = (n: number): string => `${n} ${n === 1 ? 'Strafpunkt' : 'Strafpunkte'}`;
 const cards = (n: number): string => `${n} ${n === 1 ? 'Karte' : 'Karten'}`;
 
 export const MM_UI = {
@@ -118,7 +120,7 @@ export const MM_SHEET = {
   loser: (name: string, me: boolean): string =>
     me ? `Du bist der ${LOSER_NAME.maumau}!` : `${name} ist der ${LOSER_NAME.maumau}!`,
   /** Kernzahl: Punkte dieser Runde und zusammen */
-  core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
-  short: (sum: number): string => `${sum} P`,
+  core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${bad(sum)}` : bad(sum)),
+  short: (sum: number): string => bad(sum),
   count: (n: number): string => `${n === 1 ? 'einmal' : `${n}-mal`} ${LOSER_NAME.maumau}`,
 };

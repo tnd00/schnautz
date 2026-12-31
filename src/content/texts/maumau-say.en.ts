@@ -5,6 +5,7 @@
 import { LOSER_NAME } from '../../game/games';
 
 const pts = (n: number): string => `${n} ${n === 1 ? 'point' : 'points'}`;
+const bad = (n: number): string => `${n} penalty ${n === 1 ? 'point' : 'points'}`;
 const cards = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`;
 
 export const MM_UI = {
@@ -101,7 +102,7 @@ export const MM_SHEET = {
   next: (left: number): string => (left === 1 ? 'One more round.' : `${left} more rounds.`),
   loser: (name: string, me: boolean): string =>
     me ? `You are the ${LOSER_NAME.maumau}!` : `${name} is the ${LOSER_NAME.maumau}!`,
-  core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
-  short: (sum: number): string => `${sum} pts`,
+  core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${bad(sum)}` : bad(sum)),
+  short: (sum: number): string => bad(sum),
   count: (n: number): string => `${LOSER_NAME.maumau} ${n === 1 ? 'once' : `${n} times`}`,
 };
