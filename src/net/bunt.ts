@@ -13,9 +13,9 @@ import { BU_CATCH_MS, BU_QUICK_MS, BU_RUF_MS } from '../game/constants';
 import type { State } from '../game/types';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
-import { BOTS } from './bots';
 import { testMs } from './directory';
 import { H, hostCommit } from './host';
+import { BOTS } from './pace';
 
 /** So viel länger wartet der Gastgeber: Bei Gästen steht der Knopf einen Weg später da, und ihr Ruf braucht noch einen */
 export const BU_GRACE_MS = 1000;
