@@ -38,11 +38,9 @@ vi.mock('../../src/ui/render/log', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/render/log')>()),
   renderLog: () => {},
 }));
-// Nach dem Wählen zeichnet selCard den Web-Tisch neu, hier gibt es keinen
-vi.mock('../../src/ui/table/index', async (orig) => ({
-  ...(await orig<typeof import('../../src/ui/table/index')>()),
-  renderTable: () => {},
-}));
+// Nach dem Wählen zeichnet selCard den Web-Tisch neu, hier gibt es keinen. Ohne das Original: Es importiert im Kreis,
+// und je nach Reihenfolge bekäme die Spec sonst doch das echte renderTable
+vi.mock('../../src/ui/table/index', () => ({ renderTable: () => {}, dragOn: () => false, tableBusy: () => false }));
 vi.mock('../../src/ui/feedback', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/feedback')>()),
   emit: () => {},
