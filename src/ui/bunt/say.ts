@@ -13,7 +13,6 @@ import { nameOf } from '../helpers';
 import { cueOf, SAY, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
-import { buRules } from '../../game/bunt';
 import { BU_OUT_MS } from './ceremony';
 import { buLeft, buPerHead, handCount, plays } from './logic';
 
@@ -94,8 +93,6 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
         !e.last &&
         c.v.phase === 'play' &&
         handCount(c.v, e.p) === 1 &&
-        // Sonst sagte es, wer den Ruf vergessen hat
-        !buRules(c.v).catch &&
         !c.v.bu?.ruf.includes(e.p) &&
         !c.fresh.some((x) => (x.k === 'buplay' && x.p === e.p && x.n > e.n) || x.k === 'buswap' || x.k === 'bugive')
       )

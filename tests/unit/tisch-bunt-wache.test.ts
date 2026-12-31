@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { botBunt } from '../../src/bots/bunt';
-import { buLogic, buOpen, buRules } from '../../src/game/bunt';
+import { buLogic } from '../../src/game/bunt';
 import { buCards } from '../../src/game/bunt-karten';
 import type { BuAction, BuRules } from '../../src/game/bunt-typen';
 import type { Card, LogEntry, State, View } from '../../src/game/types';
@@ -209,7 +209,7 @@ describe('Bunt am nativen Tisch', () => {
           zaehle('runde');
           continue;
         }
-        const spaet = buOpen(bu(st), buRules(st))[0];
+        const spaet = bu(st).late[0];
         if (spaet && rng() < 0.4) {
           ok(st, { type: 'bulate', p: spaet }, 'h', rng);
           zaehle('bulate');
@@ -226,8 +226,6 @@ describe('Bunt am nativen Tisch', () => {
         allgemein(st, s, pid);
         if (i % 3 === 0) {
           for (const x of inputs(s)) {
-            // Wer gerufen hat, lässt sich antippen, geschickt wird dann nichts
-            if (x.t === 'antippen' && bu(st).ruf.some((r) => r === x.id && bu(st).eins?.includes(r))) continue;
             const out = gib(x);
             if (out.length !== 1) {
               note(`${x.t} ${String(x.id ?? x.nach)} schickt ${out.length}`, { x, post: post.at(-1) });
@@ -255,18 +253,17 @@ describe('Bunt am nativen Tisch', () => {
         if (v.phase === 'over') hideShithead(v, v.log.slice(-6));
         const z = bild();
         allgemein(st, z, ich);
-        // Beim Erwischen leuchtet der Platz, egal ob gerufen wurde, und die Szene sagt nicht, wer es vergessen hat
+        // Beim Erwischen leuchtet genau der Platz, der den Ruf vergessen hat
         for (const p of plaetze(z) as unknown as (J & { id: string })[]) {
           const darf = st.phase === 'play' && p.id !== ich && !!bu(st).eins?.includes(p.id);
           const tap = p.tap as { ok: boolean; text?: string } | undefined;
           if (tap?.text && !darf) note('Erwischen zur falschen Zeit', p);
           if (!darf || (bu(st).seat && dran(st) === ich)) continue;
           if (JSON.stringify(tap) !== '{"ok":true,"leuchten":true,"text":"Erwischen!"}') note('Erwischen fehlt', p);
-          const vergessen = bu(st).late.includes(p.id);
           const out = gib({ t: 'antippen', id: p.id });
-          if (JSON.stringify(out) !== (vergessen ? JSON.stringify([{ type: 'bucatch', p: p.id }]) : '[]'))
+          if (JSON.stringify(out) !== JSON.stringify([{ type: 'bucatch', p: p.id }]))
             note('Erwischen schickt das Falsche', out);
-          zaehle(vergessen ? 'erwischt' : 'zu Unrecht');
+          zaehle('erwischt');
         }
         if (bu(st).late.includes(ich)) {
           if (!knoepfe(z).some((k) => k.id === 'buruf' && k.ausserReihe)) note('Ruf in der Frist fehlt', z.leiste);
@@ -288,7 +285,6 @@ describe('Bunt am nativen Tisch', () => {
       ...['ablegen buplay', 'antippen budraw', 'antippen buplay', 'knopf budraw', 'knopf bukeep'],
       ...[
         'erwischt',
-        'zu Unrecht',
         'antippen buswap',
         'knopf buwish',
         'knopf buruf',
@@ -305,11 +301,11 @@ describe('Bunt am nativen Tisch', () => {
     for (const n of [3, 8]) {
       const rest = ['31 32', '33 34', '41 42', '43 44', '45 46'];
       const st = lage(['16 21 22', '17', '18', ...rest.slice(0, n - 3)], {}, { catch: true });
-      Object.assign(bu(st), { ruf: ['p1'], late: ['p2'], eins: ['p1', 'p2'] });
+      Object.assign(bu(st), { ruf: ['p1'], late: ['p2'], eins: ['p2'] });
       const s = blick(st, 'h', `erwischen-${n}`);
       const [a, b] = ['p1', 'p2'].map((id) => plaetze(s).find((p) => p.id === id) as unknown as J);
-      expect(a.tap).toEqual({ ok: true, leuchten: true, text: 'Erwischen!' });
-      expect(b.tap).toEqual(a.tap);
+      expect(a.tap).toBeUndefined();
+      expect(b.tap).toEqual({ ok: true, leuchten: true, text: 'Erwischen!' });
       expect([(a.etikett as J | undefined)?.text, b.etikett]).toEqual(['Letzte!', undefined]);
     }
   });

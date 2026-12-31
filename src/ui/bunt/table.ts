@@ -116,7 +116,14 @@ export function buSeat(v: View, p: Player): SeatModel | null {
     name: p.name,
     marks: late(v) ? '' : reignHTML(v, p.id),
     bot: !!p.bot,
-    value: has ? valueHTML({ k: 'cards', html: String(handCount(v, p.id)), title: buBrief(v, p.id) }) : '',
+    // Beim Erwischen stünde dort immer 1
+    value: has
+      ? valueHTML({
+          k: 'cards',
+          html: catching(v, p.id) && !swap ? BU_UI.catch : String(handCount(v, p.id)),
+          title: buBrief(v, p.id),
+        })
+      : '',
     count: '',
     tag: buTag(v, p),
     body: !has
@@ -131,7 +138,7 @@ export function buSeat(v: View, p: Player): SeatModel | null {
     badges: swap
       ? `<button type="button" class="bupick" data-act="buseat" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.swapWith(p.name, handCount(v, p.id)))}"></button>`
       : catching(v, p.id)
-        ? `<button type="button" class="bupick bucatch" data-act="bucatch" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.catchWho(p.name))}"><span>${BU_UI.catch}</span></button>`
+        ? `<button type="button" class="bupick bucatch" data-act="bucatch" data-to="${esc(p.id)}" aria-label="${esc(BU_UI.catchWho(p.name))}"></button>`
         : undefined,
     say: buSeatSay(v, p),
   };

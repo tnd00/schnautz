@@ -1,13 +1,13 @@
 /*
  * Bunt beim Gastgeber: Wer die vorletzte Karte ohne Ruf legt, hat noch BU_RUF_MS dafür. Wessen Frist offen ist, steht im
- * Stand (`buOpen`), die Zeit misst nur dieses Gerät. Nach Neuladen und Gastgeberwechsel laufen offene Fristen deshalb
+ * Stand (`bu.late`), die Zeit misst nur dieses Gerät. Nach Neuladen und Gastgeberwechsel laufen offene Fristen deshalb
  * ganz neu. Lädt mit dem Stück src/ui/bunt und trägt sich in `H.buSync` ein.
  *
  * Mit „Erwischen“ hat jede Frist zwei Teile: erst nur rufen, dann dürfen die anderen tippen. Der zweite endet frühestens
  * nach BU_CATCH_MS und erst, wenn die nächste Person fertig ist (`bu.t` ist weiter).
  */
 import { act } from '../game/actions';
-import { buOpen, buRules } from '../game/bunt';
+import { buRules } from '../game/bunt';
 import type { BuAction } from '../game/bunt-typen';
 import { BU_CATCH_MS, BU_QUICK_MS, BU_RUF_MS } from '../game/constants';
 import type { State } from '../game/types';
@@ -69,7 +69,7 @@ function start(st: State, id: string, on: boolean, t: number): void {
     ),
   };
   const bots = st.players.filter((p) => p.bot && p.id !== id && st.bu!.P[p.id]);
-  if (on && bots.length && st.bu!.late.includes(id) && Math.random() < BOT_CATCH.chance) {
+  if (on && bots.length && Math.random() < BOT_CATCH.chance) {
     const who = bots[Math.floor(Math.random() * bots.length)].id;
     f.bot = setTimeout(
       () => send(st, who, { type: 'bucatch', p: id }),
@@ -87,7 +87,7 @@ export function buSync(st: State): void {
     if (st !== of) drop(id);
     else if (on && f.due && st.bu!.t !== f.t) act(st, st.host, { type: 'bulate', p: id }, undefined, true);
   }
-  const late = on ? buOpen(st.bu!, buRules(st)) : [];
+  const late = on ? st.bu!.late : [];
   for (const id of [...open.keys()]) if (!late.includes(id)) drop(id);
   of = st;
   for (const id of late) {

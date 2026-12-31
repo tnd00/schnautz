@@ -134,7 +134,6 @@ function seat(v: View, p: Player, b: Built): J {
       p.id,
       hit((v2) => swapMove(v2, p.id)),
     );
-  // Der Tipp geht immer, auch bei jemandem, der gerufen hat: Ein Grund in der Szene verriete, wer vergessen hat
   const faengt = !swap && catching(v, p.id);
   if (faengt)
     b.hits.set(

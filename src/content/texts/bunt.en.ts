@@ -111,7 +111,6 @@ export const BU_REJECT: Readonly<Record<BuReject, Tpl>> = {
   'bu.early': "You're not there yet.",
   'bu.done': 'You already called it. Once is enough.',
   'bu.late': "It's too late for that.",
-  'bu.called': (f: Fill) => `${f.name('p')} did call, so there's nobody to catch here.`,
   'bu.noCatch': "There's nobody to catch here right now.",
   'bu.empty': 'There are no cards left to draw.',
   'bu.mustPlay': 'When Coins are on the line, you have to play if you can.',

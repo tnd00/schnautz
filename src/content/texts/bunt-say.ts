@@ -23,10 +23,10 @@ export const BU_UI = {
   wished: (color: string): string => `${color} gewünscht`,
   /** Nach einer 7 auf dem Platz der anderen */
   swapWith: (name: string, n: number): string => `Hand mit ${name} tauschen, ${cards(n)}`,
-  /** Am Platz, solange man jemanden mit einer Karte erwischen kann, mit oder ohne Ruf */
+  /** Am Platz, solange man jemanden ohne Ruf erwischen kann */
   catch: 'Erwischen!',
-  catchWho: (name: string): string => `Erwischen! Hat ${name} das Rufen vergessen?`,
-  canCatch: 'lässt sich gerade erwischen, falls der Ruf fehlt',
+  catchWho: (name: string): string => `Erwischen! ${name} hat das Rufen vergessen.`,
+  canCatch: 'hat das Rufen vergessen und lässt sich erwischen',
   out: 'Du spielst diese Partie nicht mit.',
   notIn: 'spielt nicht mit',
   ai: 'KI',

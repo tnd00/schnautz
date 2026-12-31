@@ -24,11 +24,11 @@ describe('Regeln', () => {
   it('erst die Zeit zum Rufen, dann darf jeder außer der Person selbst tippen, auch außer der Reihe', () => {
     const st = lage(['16 21', '17 22', '36 37 38']);
     leg(st, '16');
-    expect(bu(st)).toMatchObject({ late: ['h'], neu: ['h'], eins: [] });
+    expect(bu(st)).toMatchObject({ late: ['h'], eins: [] });
     expect(nein(st, { type: 'bucatch', p: 'h' }, 'p2')).toBe('bu.noCatch');
     spaet(st, 'h');
     expect(zahl(st, 'h')).toBe(1);
-    expect(bu(st)).toMatchObject({ late: ['h'], neu: [], eins: ['h'] });
+    expect(bu(st)).toMatchObject({ late: ['h'], eins: ['h'] });
     expect(nein(st, { type: 'bucatch', p: 'h' }, 'h')).toBe('bu.noCatch');
     expect(nein(st, { type: 'bucatch', p: 'p1' }, 'p2')).toBe('bu.noCatch');
     const { t } = bu(st);
@@ -41,15 +41,13 @@ describe('Regeln', () => {
     expect(nein(st, { type: 'bucatch', p: 'h' }, 'p1')).toBe('bu.noCatch');
   });
 
-  it('auch wer gerufen hat, lässt sich antippen, das kostet niemanden etwas', () => {
+  it('wer gerufen hat, lässt sich nicht erwischen und steht auch nicht zur Auswahl', () => {
     const st = lage(['16 21', '17 22', '36 37 38']);
     ok(st, { type: 'buruf' });
     leg(st, '16');
-    expect(bu(st)).toMatchObject({ late: [], neu: ['h'] });
-    spaet(st, 'h');
-    expect(bu(st).eins).toEqual(['h']);
-    expect(nein(st, { type: 'bucatch', p: 'h' }, 'p1')).toBe('bu.called');
-    expect(zahl(st, 'h')).toBe(1);
+    expect(bu(st)).toMatchObject({ late: [], eins: [] });
+    expect(nein(st, { type: 'bulate', p: 'h' }, 'h')).toBe('any.hostOnly');
+    expect(nein(st, { type: 'bucatch', p: 'h' }, 'p1')).toBe('bu.noCatch');
   });
 
   it('rufen geht, bis jemand tippt, und nach dem Ende kostet es nichts mehr', () => {
@@ -57,7 +55,9 @@ describe('Regeln', () => {
     leg(st, '16');
     spaet(st, 'h');
     ok(st, { type: 'buruf' }, 'h');
-    expect(nein(st, { type: 'bucatch', p: 'h' }, 'p1')).toBe('bu.called');
+    expect(bu(st)).toMatchObject({ late: [], eins: [], ruf: ['h'] });
+    expect(nein(st, { type: 'bucatch', p: 'h' }, 'p1')).toBe('bu.noCatch');
+    expect(zahl(st, 'h')).toBe(1);
     const st2 = lage(['16 11', '18 22', '19 37 38']);
     leg(st2, '16');
     spaet(st2, 'h');
@@ -79,7 +79,7 @@ describe('Regeln', () => {
     expect(st.phase).toBe('play');
     expect(zahl(st, 'h')).toBe(2);
     expect(eintrag(st, 'buforgot')).not.toHaveProperty('by');
-    expect(bu(st)).toMatchObject({ late: [], neu: [], eins: [] });
+    expect(bu(st)).toMatchObject({ late: [], eins: [] });
   });
 
   it('wächst oder wechselt die Hand, gibt es nichts mehr zu erwischen', () => {
@@ -89,7 +89,7 @@ describe('Regeln', () => {
     leg(st, '17');
     expect(bu(st).seat).toBe(true);
     ok(st, { type: 'buswap', p: 'h' });
-    expect(bu(st)).toMatchObject({ late: [], neu: [], eins: [] });
+    expect(bu(st)).toMatchObject({ late: [], eins: [] });
     expect(arten(st)).not.toContain('buforgot');
   });
 
@@ -181,7 +181,7 @@ describe('Uhr beim Gastgeber', () => {
     expect(bu(st)).toMatchObject({ eins: [], late: [] });
   });
 
-  it('eine KI merkt es in sechs von zehn Fällen nach 1,5 bis 3,5 Sekunden, nie bei jemandem, der gerufen hat', () => {
+  it('eine KI merkt es in sechs von zehn Fällen nach 1,5 bis 3,5 Sekunden', () => {
     for (const [wert, ab] of [
       [0, 1500],
       [0.59, 1500 + 0.59 * 2000],
@@ -205,14 +205,6 @@ describe('Uhr beim Gastgeber', () => {
       warte(60_000);
       expect(arten(st).filter((x) => x === 'buforgot')).toHaveLength(1);
     }
-    const st = lage(['16 21', '17 22 23', '36 37 38']);
-    st.players[1].bot = true;
-    gastgeber(st);
-    zufall.mockReturnValue(0);
-    ok(st, { type: 'buruf' });
-    zug(st, '16');
-    warte(60_000);
-    expect(arten(st)).not.toContain('buforgot');
   });
 
   it('wer rechtzeitig ruft oder erwischt wird, hört von keiner KI mehr', () => {

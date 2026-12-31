@@ -86,7 +86,7 @@ const stelle = (host: Page, lage: Lage): Promise<void> =>
     for (const k of ['rev', 'pick', 'seat', 'wish', 'drew', 'sat', 'res'] as const) delete S[k];
     Object.assign(
       S,
-      { pile, deck: [...alle, ...oben], n: 0, stuck: 0, pen: 0, ruf: [], late: [], neu: [], eins: [], t: S.t + 1 },
+      { pile, deck: [...alle, ...oben], n: 0, stuck: 0, pen: 0, ruf: [], late: [], eins: [], t: S.t + 1 },
       l.S,
     );
     st.rules.bu = { ...st.rules.bu!, ...l.regeln };
@@ -283,8 +283,8 @@ async function missLagen(page: Page, sizes: string[], label: string): Promise<vo
       const s = window.__schnautz!;
       const st = s.H.st!;
       const [a, b] = st.players.filter((p) => p.id !== s.App.me).map((p) => p.id);
-      // Beide lassen sich erwischen, mit und ohne Etikett
-      Object.assign(st.bu!, { ruf: [a], sat: b, eins: [a, b] });
+      // Eine lässt sich erwischen
+      Object.assign(st.bu!, { ruf: [a], sat: b, late: [b], eins: [b] });
       s.hostCommit();
     });
     // Zu zweit gibt es keine Richtung, der Pfeil fehlt dann zu Recht

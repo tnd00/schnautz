@@ -143,11 +143,8 @@ export function buWhyNot(t: Table, pid: string, action: Action): Reject | null {
   const hand = S?.P[pid];
   if (!S || !Array.isArray(hand)) return rj('any.unknown');
   const a = action as BuAction;
-  if (a.type === 'bulate') return pid === t.host && buOpen(S, buRules(t)).includes(a.p) ? null : rj('any.hostOnly');
-  if (a.type === 'bucatch') {
-    if (a.p === pid || !S.eins?.includes(a.p)) return no('bu.noCatch');
-    return S.late.includes(a.p) ? null : no('bu.called', { p: a.p });
-  }
+  if (a.type === 'bulate') return pid === t.host && S.late.includes(a.p) ? null : rj('any.hostOnly');
+  if (a.type === 'bucatch') return a.p !== pid && S.eins?.includes(a.p) ? null : no('bu.noCatch');
   const now = t.players[t.turn]?.id;
   if (a.type === 'buruf') {
     if (S.ruf.includes(pid)) return no('bu.done');
@@ -182,9 +179,6 @@ export function buWhyNot(t: Table, pid: string, action: Action): Reject | null {
       return rj('any.unknown');
   }
 }
-
-/** Plätze, bei denen die Zeit beim Gastgeber läuft */
-export const buOpen = (S: Lage, R: BuRules): string[] => (R.catch ? [...(S.neu ?? []), ...(S.eins ?? [])] : S.late);
 
 /** Die Startkarte aus dem Stapel nehmen: die oberste Zahl, der Rest behält seine Reihenfolge (R2) */
 export function buStart(deck: Card[]): Card {
@@ -247,7 +241,7 @@ function deal(st: State, S: BuState, start: string, rng?: Rng): void {
   );
   S.pile = [buStart(deck)];
   clear(S);
-  Object.assign(S, { deck, n: 0, stuck: 0, pen: 0, ruf: [], late: [], neu: [], eins: [], start });
+  Object.assign(S, { deck, n: 0, stuck: 0, pen: 0, ruf: [], late: [], eins: [], start });
   delete S.rev;
   delete S.wish;
   delete S.sat;
@@ -270,9 +264,7 @@ function nextRound(st: State, rng?: Rng): void {
 /** Ruf und Frist dieser Leute sind weg: Die Hand ist gewachsen oder eine andere */
 function calm(S: BuState, who: readonly string[]): void {
   S.ruf = S.ruf.filter((id) => !who.includes(id));
-  S.late = S.late.filter((id) => !who.includes(id));
-  S.neu = S.neu?.filter((id) => !who.includes(id));
-  S.eins = S.eins?.filter((id) => !who.includes(id));
+  for (const id of who) free(S, id);
 }
 
 /** Bis zu `n` Karten auf die Hand. Ist der Stapel leer, wird zwischendurch gemischt. Ergibt, wie viele es waren */
@@ -298,16 +290,17 @@ function forgot(st: State, S: BuState, pid: string, rng?: Rng, by?: string): voi
   addLog(st, { k: 'buforgot', p: pid, cnt: take(st, S, pid, BU_FORGOT, rng), ...(by ? { by } : {}) });
 }
 
+/** Die Frist von `pid` ist ohne Strafe vorbei */
+function free(S: BuState, pid: string): void {
+  S.late = S.late.filter((id) => id !== pid);
+  S.eins = S.eins?.filter((id) => id !== pid);
+}
+
 /** Die Zeit von `pid` ist um: Strafe, oder mit „Erwischen“ erst der Knopf für die anderen und dann gar nichts mehr */
 function lapse(st: State, S: BuState, pid: string, rng?: Rng): void {
-  if (!buRules(st).catch) return forgot(st, S, pid, rng);
-  const first = S.neu?.includes(pid);
-  S.neu = S.neu?.filter((id) => id !== pid);
-  if (first) S.eins = [...(S.eins ?? []), pid];
-  else {
-    S.eins = S.eins?.filter((id) => id !== pid);
-    S.late = S.late.filter((id) => id !== pid);
-  }
+  if (!buRules(st).catch) forgot(st, S, pid, rng);
+  else if (S.eins?.includes(pid)) free(S, pid);
+  else S.eins = [...(S.eins ?? []), pid];
 }
 
 /** `pid` zieht die ganze Ziehpflicht */
@@ -329,10 +322,8 @@ function turn(st: State, S: BuState, to: string): void {
 }
 
 /** Die Frist beginnt mit der vorletzten Karte, bei Farbwahl und +4 nach dem Wunsch (R8) */
-function open(st: State, S: BuState, pid: string): void {
-  if (S.P[pid].length !== 1) return;
-  if (!S.ruf.includes(pid)) S.late.push(pid);
-  if (buRules(st).catch) S.neu = [...(S.neu ?? []), pid];
+function open(S: BuState, pid: string): void {
+  if (S.P[pid].length === 1 && !S.ruf.includes(pid)) S.late.push(pid);
 }
 
 function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): ActResult {
@@ -342,7 +333,7 @@ function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): A
   const a = action as BuAction;
   if (a.type === 'buruf') {
     S.ruf.push(pid);
-    S.late = S.late.filter((id) => id !== pid);
+    free(S, pid);
     addLog(st, { k: 'buruf', p: pid });
     return null;
   }
@@ -391,7 +382,7 @@ function draw(st: State, S: BuState, pid: string, rng?: Rng, timeUp = false): vo
 function wish(st: State, S: BuState, pid: string, f: BuColor, timeUp = false): void {
   S.wish = f;
   addLog(st, { k: 'buwish', p: pid, f, ...(timeUp ? { auto: true as const } : {}) });
-  open(st, S, pid);
+  open(S, pid);
   turn(st, S, buAfter(st, S, pid));
 }
 
@@ -460,7 +451,7 @@ function play(st: State, S: BuState, pid: string, c: Card, rng?: Rng, timeUp = f
     return;
   }
   if (R.swap && art === 'zahl' && pts === 0) give(st, S, pid);
-  else open(st, S, pid);
+  else open(S, pid);
   if (art === 'aus') {
     const p = buAfter(st, S, pid);
     addLog(st, { k: 'busit', p });
@@ -500,7 +491,7 @@ function endRound(st: State, S: BuState, by: string | null): void {
   clear(S);
   delete S.wish;
   delete S.sat;
-  Object.assign(S, { pen: 0, ruf: [], late: [], neu: [], eins: [] });
+  Object.assign(S, { pen: 0, ruf: [], late: [], eins: [] });
   st.turn = -1;
   st.players.forEach((p) => (p.ready = false));
   if (S.r < buRules(st).rounds) st.phase = 'end';

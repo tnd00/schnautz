@@ -330,7 +330,6 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'bu.early': undefined,
   'bu.done': undefined,
   'bu.late': undefined,
-  'bu.called': { p: 'g' },
   'bu.noCatch': undefined,
   'bu.empty': undefined,
   'bu.mustPlay': undefined,
