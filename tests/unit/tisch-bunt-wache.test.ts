@@ -317,7 +317,7 @@ describe('Bunt am nativen Tisch', () => {
       expect(gib({ t: 'knopf', id: 'bucatch' })).toEqual([{ type: 'bucatch', p: 'p2' }]);
       // Wer selbst noch rufen muss, hat beide nebeneinander, „Letzte!“ rechts
       Object.assign(bu(st), { P: { ...bu(st).P, h: bu(st).P.h.slice(0, 1) }, late: ['h', 'p2'], eins: ['h', 'p2'] });
-      const eigen = blick(st, 'h');
+      const eigen = blick(st, 'h', `erwischen-beide-${n}`);
       expect(
         knoepfe(eigen)
           .map((k) => k.id)
