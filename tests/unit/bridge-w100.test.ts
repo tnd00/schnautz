@@ -475,7 +475,7 @@ describe('match.own, die Zusage dieses Geräts', () => {
   });
 
   it('Q36: stakers zählt, wer gesetzt hat, und fehlt, solange es nicht sicher ist', async () => {
-    const { st, App, see } = await table();
+    const { st, see } = await table();
     const { toBot, unpaidSeat } = await import('../../src/game/flow');
     const zahl = async (): Promise<unknown> => (await see(), br.bridgeState().match?.stakers);
     // Der Server hat noch nicht alle Einsätze bestätigt
