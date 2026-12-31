@@ -122,5 +122,6 @@ export const MM_SHEET = {
   /** Kernzahl: Punkte dieser Runde und zusammen */
   core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${bad(sum)}` : bad(sum)),
   short: (sum: number): string => bad(sum),
+  tiny: (sum: number): string => `${sum} P`,
   count: (n: number): string => `${n === 1 ? 'einmal' : `${n}-mal`} ${LOSER_NAME.maumau}`,
 };

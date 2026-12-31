@@ -41,6 +41,7 @@ export function mmSheet(v: View): Sheet | null {
       hat: id === lose ? mark() : id === win ? sign('👑') : undefined,
       core: MM_SHEET.core(num(res.pts[id]), num(sum[id]), rounds > 1),
       short: MM_SHEET.short(num(sum[id])),
+      tiny: MM_SHEET.tiny(num(sum[id])),
       tone: id === lose ? 'lose' : id === win || (!over && id === by) ? 'win' : undefined,
     }));
   const seed = `mm${v.games}|${S.r}`;

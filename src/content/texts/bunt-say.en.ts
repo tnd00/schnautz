@@ -110,5 +110,6 @@ export const BU_SHEET = {
   core: (round: number, sum: number, many: boolean): string =>
     many ? `+${round} left in hand · ${pts(sum)}` : `${pts(sum)} left in hand`,
   short: (sum: number): string => `${sum} left in hand`,
+  tiny: (sum: number): string => `${sum} pts`,
   count: (n: number): string => `${LOSER_NAME.bunt} ${n === 1 ? 'once' : `${n} times`}`,
 };

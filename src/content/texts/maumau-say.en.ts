@@ -104,5 +104,6 @@ export const MM_SHEET = {
     me ? `You are the ${LOSER_NAME.maumau}!` : `${name} is the ${LOSER_NAME.maumau}!`,
   core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${bad(sum)}` : bad(sum)),
   short: (sum: number): string => bad(sum),
+  tiny: (sum: number): string => `${sum} pts`,
   count: (n: number): string => `${LOSER_NAME.maumau} ${n === 1 ? 'once' : `${n} times`}`,
 };

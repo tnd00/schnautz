@@ -178,6 +178,8 @@ export interface SheetRow {
    * Kernzahl steht ohnehin unter dem Namen.
    */
   short?: string;
+  /** Noch kürzer, nur fürs Web-Blatt auf den schmalsten Handys. Die App bekommt `short` */
+  tiny?: string;
   /** Rechte Spalte, Handwert oder Gesamtpunkte */
   val?: string;
   /** Minikarten, gekappt auf 8 plus „+n“ */
@@ -249,10 +251,10 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
   const mark = wait
     ? `<span class="hat rwait" title="${WAIT_MARK}" aria-label="${WAIT_MARK}"${wait === 1 ? ' hidden' : ''}>⏳</span>`
     : '';
-  // Lang und kurz, fitRows zeigt eine davon. Die Schlüsselzeile bricht um und braucht keine Kurzform
+  // Lang, kurz und bei manchen ganz kurz, fitRows zeigt eine davon. Die Schlüsselzeile bricht um und braucht keine Kurzform
   const core =
-    !key && r.short != null && r.short !== r.core
-      ? `<span class="cf">${r.core}</span><span class="cf" hidden>${r.short}</span>`
+    !key && r.short != null && (r.short !== r.core || r.tiny)
+      ? `<span class="cf">${r.core}</span><span class="cf" hidden>${r.short}</span>${r.tiny ? `<span class="cf" hidden>${r.tiny}</span>` : ''}`
       : r.core;
   return (
     `<div class="${cls}" data-pid="${esc(r.id)}"${aimAttrs(p, true)}>` +
@@ -395,8 +397,17 @@ function fitRows(): void {
   }
   if (one.some(tight)) rows.forEach((r) => form(r, 1));
   // Eine Namensgröße für alle Einzeiler: Wird einer kleiner, werden es alle
-  const all = one.some(tight);
-  for (const row of rows) if ((all && !key(row)) || tight(row)) row.classList.add('snug');
+  const snug = (): void => {
+    rows.forEach((r) => r.classList.remove('snug'));
+    const all = one.some(tight);
+    for (const row of rows) if ((all && !key(row)) || tight(row)) row.classList.add('snug');
+  };
+  snug();
+  // Auf den schmalsten Handys die kürzeste Fassung, sonst rutscht der Wert unter den Namen und die letzte Zeile aus dem Blatt
+  if (one.some(tight) && one.some((r) => r.querySelector(':scope > .rcore > .cf:nth-child(3)'))) {
+    one.forEach((r) => form(r, 2));
+    snug();
+  }
   for (const row of rows) if (!key(row) && tight(row)) row.classList.add('under');
   held.forEach((w) => (w.hidden = true));
 }
