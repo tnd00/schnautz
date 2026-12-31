@@ -21,7 +21,7 @@ import { LS } from '../../src/ui/storage';
 import { hideShithead } from '../../src/ui/ceremony';
 import '../../src/ui/bunt/index';
 import { buTap } from '../../src/ui/bunt/input';
-import { buReset } from '../../src/ui/bunt/logic';
+import { buNote, buReset } from '../../src/ui/bunt/logic';
 import { buSays } from '../../src/ui/bunt/say';
 import { rngF } from './helpers';
 import { act, bu, dran, lage, leg, oben, offen, ok, sicht, tisch } from './bunt-tisch';
@@ -390,15 +390,18 @@ describe('Bunt am nativen Tisch', () => {
   });
 
   it('mit einer schwarzen Karte auf der Hand rät der Hinweis nicht nur zum Ziehen', () => {
-    const st = lage(['16 27 38', 'w 28', '36 37']);
-    const unter = (me: string): unknown => (blick(st, me).status as J).unter;
-    expect(unter('h')).toBe('Rot (Flamme) oder 5, sonst zieh eine Karte.');
-    st.bu!.P.h = ['u27:0', 'uw4:0'];
-    expect(unter('h')).toBe('Rot (Flamme), 5 oder eine schwarze Karte, sonst zieh.');
+    const st = lage(['16 27 38', '18 28', '36 37']);
+    const unter = (): unknown => (blick(st, 'h').status as J).unter;
+    expect(unter()).toBe('Rot (Flamme) oder 5, sonst zieh eine Karte.');
+    st.bu!.P.h = ['u27:0', 'u38:0', 'uw4:0'];
+    expect(unter()).toBe('Rot (Flamme), 5 oder eine schwarze Karte, sonst zieh.');
+    // Nach einem Wunsch sagt die App nur, wer ihn hatte. Den ganzen Satz liest der Web-Tisch vor
     st.bu!.wish = 3;
-    expect(unter('h')).toBe('Grün (Blatt) ist gewünscht. Leg Grün (Blatt) oder eine schwarze Karte, sonst zieh.');
-    st.bu!.P.h = ['u27:0', 'u38:0'];
-    expect(unter('h')).toBe('Grün (Blatt) ist gewünscht. Leg Grün (Blatt) oder zieh.');
+    expect(buNote(sicht(st, 'h'))).toBe(
+      'Grün (Blatt) ist gewünscht. Leg Grün (Blatt) oder eine schwarze Karte, sonst zieh.',
+    );
+    st.bu!.P.h = ['u27:0', 'u38:0', 'u28:0'];
+    expect(buNote(sicht(st, 'h'))).toBe('Grün (Blatt) ist gewünscht. Leg Grün (Blatt) oder zieh.');
   });
 
   it('Ziehpflicht mit Kette am Stapel, „setzt aus“ am Platz, meine Punkte ab Runde zwei', () => {
