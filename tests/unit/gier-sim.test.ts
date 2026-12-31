@@ -155,7 +155,7 @@ it.runIf(ZAHLEN > 0)('Zahlen für server und a0', { timeout: 230_000 }, () => {
   const reihum = process.env.GIER_REIHUM === '1';
   const pz = (x: number): string => `${(x * 100).toFixed(1)} %`;
   for (const goal of [100, 200, 300])
-    for (const n of [2, 4, 6, 8]) {
+    for (const n of [3, 5, 8]) {
       const L = Array.from({ length: ZAHLEN }, (_, i) => partie(n, { goal, reihum }, i + 1, () => 'normal'));
       const m = (f: (b: Bilanz) => number): number => L.reduce((s, b) => s + f(b), 0) / L.length;
       const ids = ['h', ...Array.from({ length: n - 1 }, (_, i) => `p${i + 1}`)];
