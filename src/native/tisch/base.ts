@@ -17,9 +17,8 @@ import { TISCH } from '../../content/texts/tisch';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { BET_UI } from '../../content/texts/ui-sz-sh';
 import { RESULT } from '../../content/texts/ui-docs';
-import { fastForward } from '../../net/bots';
 import { doAct } from '../../net/dispatch';
-import { ffwdInLog } from '../../net/pace';
+import { botNet, ffwdInLog } from '../../net/pace';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { esc, num } from '../../ui/dom';
@@ -384,7 +383,7 @@ const askHit =
 function quickOf(v: View, b: Built, quick: string): J[] {
   const known: Readonly<Record<string, { hit: Hit; more?: J }>> = {
     skip: { hit: actHit('skip'), more: { kurz: v.rules.turnSecs ? RESULT.forceShort : TISCH.goOn } },
-    ffwd: { hit: () => fastForward() },
+    ffwd: { hit: () => botNet.on?.fastForward() },
     restart: { hit: askHit('restart'), more: ask(abortQuestion(v), UI_TEXT.ask.restartOk) },
     lobbynow: { hit: askHit('tolobby'), more: ask(abortQuestion(v), UI_TEXT.ask.toLobbyOk) },
   };

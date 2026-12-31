@@ -137,7 +137,7 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
       if (st.rules.open && !me.bot && !quick) return rj('open.chat');
       // Freier Text geht durch den Filter, in der Lobby (W28) und in der Partie (W88)
       if (!me.bot && !canon && !chatOk(text)) return rj('chat.word');
-      // Zeit beim Gastgeber (W28). CB_CLOCK ist seine Uhr (src/net/bots.ts), ohne sie (Tests, Sim) fehlt `at`
+      // Zeit beim Gastgeber (W28). CB_CLOCK ist seine Uhr (src/net/host.ts), ohne sie (Tests, Sim) fehlt `at`
       const at = CB_CLOCK.now?.();
       addLog(st, {
         k: 'chat',

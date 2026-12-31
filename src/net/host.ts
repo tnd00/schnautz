@@ -6,11 +6,11 @@
 import type { DataConnection, Peer } from 'peerjs';
 import { loadPeer, peerLib } from './peerlib';
 import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
-import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { abortable } from '../game/abort';
 import { act, soundOk, unready } from '../game/actions';
 import { DK_LOOK_MS, EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, shWinMs, TOSS_HOST_WINDOW_MS } from '../game/constants';
+import { CB_CLOCK } from '../game/cabo';
 import { checkReady, lateReturn, quitPlayer } from '../game/flow';
 import {
   awaitReturn,
@@ -55,7 +55,7 @@ import { ctxOfState, rejectLog } from '../content/texts';
 import { NET_TEXT } from '../content/texts/ui-core';
 import { type Reject, rj } from '../game/reject';
 import { allowAct, allowBurst, newRateBook, rateSound } from './rate';
-import { animFloor, FAST } from './pace';
+import { animFloor, botNet, FAST, fastOn } from './pace';
 import { SEAL_RE } from './sanitize-view';
 import { keepSignal, safeClose, safeDestroy } from './signal';
 import { dlog } from '../ui/devlog';
@@ -76,6 +76,9 @@ import { noLive } from './nolive';
 import { openGuard } from '../game/open-guard';
 import { loadGuard } from '../ui/open';
 import { gameMissing, loadGame } from '../ui/game-ui';
+
+// Karenz beim Cabo-Schnappen: Nur der Gastgeber rechnet Züge, er bringt die Uhr mit (src/game/cabo.ts)
+CB_CLOCK.now = () => Date.now();
 
 const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
@@ -284,7 +287,7 @@ export function hostResume(saved: SavedHost, keep = false): void {
   const now = Date.now();
   awaitReturn(st, App.me, now, now + REJOIN_MS);
   // Nach einer Übergabe steht der Wasserstand der KI noch beim letzten Mal als Gastgeber, sonst redet sie über alles seither
-  if (keep) resetBots();
+  if (keep) botNet.on?.resetBots();
   else resetTableUI();
   migrate(st);
   // Tische bis 2.40 können noch Namen mit Emojis haben
@@ -1044,7 +1047,7 @@ export function hostCommit(): void {
   H.raSync?.(st);
   const fly = st.game === 'pasch' ? 0 : animFloor(st.game, fresh, seqMsOf(fresh));
   hostClock(st, Math.max(fly, win?.lock ? num(win.until) - Date.now() : 0, memo) + rematchAnn);
-  botChatter();
+  botNet.on?.botChatter();
   hostSave();
   H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
   drawOwn(st);
@@ -1056,7 +1059,7 @@ export function hostCommit(): void {
   // W100: Uhren zwischen zwei Partien um Coins, dort beginnt auch die nächste. 2.30: In der Partie, wer gesetzt hat
   if (H.call || st.rules.stake) void import('./call').then((m) => m.callSync(fresh)).catch(() => 0);
   // Nur Chat, Reaktionen, Würfe oder Klänge: Geplante KI-Züge behalten ihre Denkpause
-  if (!cosmeticOnly(fresh)) botTick();
+  if (!cosmeticOnly(fresh)) botNet.on?.botTick();
 }
 
 /**

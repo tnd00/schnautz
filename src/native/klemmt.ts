@@ -9,7 +9,7 @@ import { cbWaiting } from '../game/cabo';
 import { dkWaiting } from '../game/durak';
 import { unreachable } from '../game/games';
 import type { Action, State } from '../game/types';
-import { BOTS } from '../net/bots';
+import { BOTS } from '../net/pace';
 import { G } from '../net/guest';
 import { H } from '../net/host';
 import { App, watch } from '../ui/app';
