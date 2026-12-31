@@ -57,7 +57,12 @@ export function buSays(c: LevelCtx, e: LogEntry): void {
       return say({ pid: e.start, ...BU_SAY.begins, delay: 700 });
     case 'buplay':
       // Um Coins liegt eine gezogene Karte, die passt, von selbst (buMust). Direkt davor steht dann das Ziehen
-      if (e.p === App.me && !e.auto && c.fresh.some((x) => x.n === e.n - 1 && x.k === 'budraw' && !x.must))
+      if (
+        c.v.rules.stake &&
+        e.p === App.me &&
+        !e.auto &&
+        c.fresh.some((x) => x.n === e.n - 1 && x.k === 'budraw' && !x.must)
+      )
         emit({ level: 'mid' }, { text: BU_SAY.laid });
       if (e.rev) say({ text: BU_SAY.turn });
       if (e.off && !e.last) {

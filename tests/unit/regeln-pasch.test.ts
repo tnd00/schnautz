@@ -746,7 +746,7 @@ describe('Pasch, Zusatzregeln am Tisch', () => {
     }
     expect(rest).toEqual([2, 2, 2, 1, 0]);
     // Ohne die Regel steht dort weiter nur der Bonus
-    expect(meNote(sicht(tisch(2), 'h'))).toBe('Oben 0 von 63 für den Bonus');
+    expect(meNote(sicht(tisch(2), 'h'))).toBe('Du hast oben 0 von 63 für 35 Bonus');
   });
 
   it('Würfe aufsparen: „nach drei Würfen nichts“ sagt der Tisch nur, wenn es wirklich nur drei waren', () => {

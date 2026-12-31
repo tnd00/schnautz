@@ -54,13 +54,14 @@ describe('Shithead: noch mal du nach der 10', () => {
 });
 
 describe('Zieh Vier um Coins: Die gezogene Karte liegt gleich', () => {
-  const zieh = (oben: string, stake: number, wer = 'h', auto = false): string[] => {
+  const zieh = (oben: string, stake: number, wer = 'h', auto = false, selbst = false): string[] => {
     const st = B.lage(['28 29 37', '13 14 24', '18 19 35']);
     if (stake) Object.assign(st.rules, { open: true, stake });
     B.oben(st, oben);
     const prev = B.sicht(st, wer);
     const n = st.log.at(-1)?.n ?? 0;
     B.ok(st, { type: 'budraw' }, 'h');
+    if (selbst) B.ok(st, { type: 'buplay', card: st.bu!.P.h.at(-1)! }, 'h');
     if (auto) for (const e of st.log) if (e.k === 'buplay') Object.assign(e, { auto: true });
     App.me = wer;
     const v = B.sicht(st, wer);
@@ -78,6 +79,9 @@ describe('Zieh Vier um Coins: Die gezogene Karte liegt gleich', () => {
     expect(zieh('46', 100), 'passt nicht').not.toContain('Passt, also gleich gelegt.');
     emit.mockClear();
     expect(zieh('12', 0), 'ohne Coins darf man wählen').not.toContain('Passt, also gleich gelegt.');
+    // Nach kurzer Pause kommen Ziehen und eigenes Legen in einem Schub
+    emit.mockClear();
+    expect(zieh('12', 0, 'h', false, true), 'ohne Coins selbst gelegt').not.toContain('Passt, also gleich gelegt.');
     emit.mockClear();
     expect(zieh('12', 100, 'h', true), 'nach der Uhr war ich es nicht').not.toContain('Passt, also gleich gelegt.');
   });

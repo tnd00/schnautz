@@ -162,7 +162,7 @@ describe('Szene Pasch je Lage', () => {
     sit(st, 'h');
     const s = pruefe('vor-dem-wurf', st);
     expect(s.hinweis).toBeUndefined();
-    expect(s.status).toMatchObject({ unter: 'Wirf die Würfel. Oben 3 von 63 für den Bonus' });
+    expect(s.status).toMatchObject({ unter: 'Wirf die Würfel. Du hast oben 3 von 63 für 35 Bonus' });
     expect(knoepfe(s)).toMatchObject([
       { id: 'pablock', text: 'Block', unter: '11 frei', an: false },
       { id: 'paroll', text: 'Würfeln', unter: 'Wurf 1 von 3', symbol: 'becher', zaehler: { zahl: 0, max: 3 } },
@@ -171,6 +171,19 @@ describe('Szene Pasch je Lage', () => {
     expect(feld(s, 'k3')).toMatchObject({ zustand: 'gestrichen', zahl: 0 });
     expect(feld(s, 'n2')).toMatchObject({ zustand: 'frei', tap: { ok: false } });
     expect(feld(s, 'n2').tap!.grund).toBeTruthy();
+  });
+
+  it('Beim Zug von anderen steht nur mein Weg zum Bonus da, nicht ihre Würfe', () => {
+    const st = spiel(3);
+    st.turn = 1;
+    st.players[1].online = true;
+    wurf(st, st.players[1].id, [6, 6, 6, 2, 3]);
+    sit(st, 'h');
+    expect(pruefe('fremder-wurf', st).status).toMatchObject({ unter: 'Du hast oben 0 von 63 für 35 Bonus' });
+    // Ist die Person weg, geht das vor
+    st.players[1].online = false;
+    sit(st, 'h');
+    expect((pruefe('fremder-wurf-weg', st).status as J).unter).toMatch(/hat 1 von 3 Würfen\. Du hast oben/);
   });
 
   it('Nach dem Wurf: halten per Tipp und Ziehen, Vorschläge und Punkte, Wurf per Knopf und Wischen', () => {
@@ -313,7 +326,7 @@ describe('Szene Pasch je Lage', () => {
     const st = spiel(2, { low: true });
     sit(st, 'h');
     expect(pruefe('wenig-vorher', st).status).toMatchObject({
-      unter: 'Wirf die Würfel. Oben 0, ab 63 droht der Bonus',
+      unter: 'Wirf die Würfel. Du hast oben 0, ab 63 droht der Bonus',
     });
     wurf(st, 'h', [6, 6, 6, 5, 5]);
     sit(st, 'h');

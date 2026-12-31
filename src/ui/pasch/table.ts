@@ -576,7 +576,7 @@ export function meNote(v: View): string {
   const saved = paSaved(v, App.me);
   if (saved) return `${PA_UI.saved(saved)} · ${got ? `Bonus +${PA_BONUS}` : `Bonus ${num(up)}/${PA_BONUS_AT}`}`;
   if (paRules(v).low) return got ? PA_UI.bonusHit(PA_BONUS) : PA_UI.bonusNear(num(up), PA_BONUS_AT);
-  return got ? PA_UI.bonusDone(PA_BONUS) : PA_UI.bonusWay(num(up), PA_BONUS_AT);
+  return got ? PA_UI.bonusDone(PA_BONUS) : PA_UI.bonusWay(num(up), PA_BONUS_AT, PA_BONUS);
 }
 
 /**

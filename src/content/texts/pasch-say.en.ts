@@ -218,11 +218,12 @@ export const PA_UI = {
   lower: 'Lower',
   entered: 'Scored',
   best: 'Best open boxes',
-  bonusDone: (n: number): string => `Bonus made, ${n} on top`,
-  bonusWay: (up: number, at: number): string => `Upper ${up} of ${at} for the bonus`,
+  /** Also shown while others roll, so always with “you” */
+  bonusDone: (n: number): string => `You made the bonus, ${n} on top`,
+  bonusWay: (up: number, at: number, n: number): string => `You have ${up} of ${at} up top for a ${n} bonus`,
   /** Wenigste Punkte gewinnen: Dort schadet der Bonus */
-  bonusHit: (n: number): string => `Caught the bonus, ${n} on top`,
-  bonusNear: (up: number, at: number): string => `Upper ${up}, the bonus hits at ${at}`,
+  bonusHit: (n: number): string => `You caught the bonus, ${n} on top`,
+  bonusNear: (up: number, at: number): string => `You have ${up} up top, the bonus hits at ${at}`,
   /** Würfe aufsparen, am eigenen Platz und für den Vorleser */
   saved: (n: number): string => `${n} ${n === 1 ? 'roll' : 'rolls'} saved`,
   /** Serviert, Zusatz am Feld für den Vorleser */

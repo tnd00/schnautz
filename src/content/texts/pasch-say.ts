@@ -232,11 +232,12 @@ export const PA_UI = {
   lower: 'Unten',
   entered: 'Eingetragen',
   best: 'Beste freie Felder',
-  bonusDone: (n: number): string => `Bonus geschafft, ${n} obendrauf`,
-  bonusWay: (up: number, at: number): string => `Oben ${up} von ${at} für den Bonus`,
+  /** Steht auch unter dem Zug von anderen, deshalb immer mit „Du“ */
+  bonusDone: (n: number): string => `Du hast den Bonus, ${n} obendrauf`,
+  bonusWay: (up: number, at: number, n: number): string => `Du hast oben ${up} von ${at} für ${n} Bonus`,
   /** Wenigste Punkte gewinnen: Dort schadet der Bonus */
-  bonusHit: (n: number): string => `Bonus erwischt, ${n} obendrauf`,
-  bonusNear: (up: number, at: number): string => `Oben ${up}, ab ${at} droht der Bonus`,
+  bonusHit: (n: number): string => `Du hast den Bonus erwischt, ${n} obendrauf`,
+  bonusNear: (up: number, at: number): string => `Du hast oben ${up}, ab ${at} droht der Bonus`,
   /** Würfe aufsparen, am eigenen Platz und für den Vorleser */
   saved: (n: number): string => `${n} ${n === 1 ? 'Wurf' : 'Würfe'} gespart`,
   /** Serviert, Zusatz am Feld für den Vorleser */

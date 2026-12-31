@@ -20,6 +20,7 @@ export const CHANGELOG: readonly Release[] = [
           'When you burn the pile with a 10 in Shithead, it now says that you go again.',
           'For coins, a card you draw in Draw Four goes right down if it fits. The table now tells you so.',
           'In Draw Four and Last Card, the button for your call only shows up when you can actually play a card.',
+          'While somebody else rolls in Yacht, the line below now makes clear how far you are from your own bonus.',
           'If the AI played for you while you were away, you now find out when you come back.',
           'When only AIs are left in a game show, the only button there is “Fast-forward”. That row can no longer end the game by accident.',
         ],
