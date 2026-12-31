@@ -3,6 +3,7 @@
  * Meldungen, Tipps, Revanche). Wortlaut unverändert, damit der deutsche Bau gleich bleibt. Englischer Zwilling:
  * ui-sz-sh.en.ts.
  */
+import { listJoin, listOr } from './list';
 
 const karten = (n: number): string => `${n} ${n === 1 ? 'Karte' : 'Karten'}`;
 const punkte = (n: number): string => (n === 1 ? 'Punkt' : 'Punkte');
@@ -48,6 +49,8 @@ export const SH_UI = {
     two: 'Nach der 2 geht alles',
     max: '7 oder niedriger',
     min: (rank: string): string => `${rank} oder höher`,
+    /** Über dem Ass kommt nichts, nur was nach den Regeln am Tisch immer geht (`free`, etwa „2, 3“ und „10“) */
+    ace: (free: readonly string[]): string => (free.length ? listOr(['Ass', ...free]) : 'Nur ein Ass'),
     through: '(durch die 3)',
   },
   noTable: 'keine Tischkarten',
@@ -64,7 +67,9 @@ export const SH_UI = {
   bombThrow: (label: string): string => `💣 Bombe! ${label}`,
   bombIn: (what: string): string => `💣 Bombe! ${what} einwerfen`,
   swapTitle: 'Tauschrunde',
-  swapTip: 'Tippe zum Tauschen eine Handkarte und eine Tischkarte an. Starke gehören auf den Tisch.',
+  /** `free`: was nach den Regeln am Tisch immer geht */
+  swapTip: (free: readonly string[]): string =>
+    `Tippe eine Hand- und eine Tischkarte an. Auf den Tisch gehören ${listJoin([...free, 'hohe Karten'])}.`,
   ready: 'Bereit',
   readyBang: 'Bereit!',
   waitFor: (who: string): string => `Warte auf ${who}`,

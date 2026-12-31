@@ -425,7 +425,8 @@ const NOTE: Readonly<Record<string, string>> = {
 
 /** Anleitung in der Tauschrunde, der Kopf aus dem Modell des eigenen Platzes, in der Partie das Besondere am Zug */
 function hint(v: View): J | undefined {
-  const note = v.phase === 'play' && NOTE[shSpec.status(shown(v)).sub];
+  // Läuft mein Zug noch und habe ich danach nichts mehr von diesen Karten, ist der Hinweis schon überholt
+  const note = v.phase === 'play' && shSrc(v) === shSrc(shown(v)) && NOTE[shSpec.status(shown(v)).sub];
   if (note) return { text: note };
   const m = v.phase === 'swap' ? shSpec.me(v) : null;
   const [, titel, text] = /<b>(.*?)<\/b><span>(.*)<\/span>/s.exec((m && !('out' in m) && m.lead) || '') ?? [];

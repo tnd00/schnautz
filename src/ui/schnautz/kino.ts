@@ -309,7 +309,8 @@ function result(c: LevelCtx, e: Result): void {
   });
   App.holdUntil = Math.max(App.holdUntil, Date.now() + plan.ms + 250);
   if (!ZER.logN) ZER.logN = S.logN = e.n;
-  emit({ level: 'small' }, { text: SZ_KINO.show });
+  // Bei 31 und Feuer läge der Hinweis auf dem Stempel, der sie feiert
+  if (r.reason === 'knock') emit({ level: 'small' }, { text: SZ_KINO.show });
   const at = (t: number, fn: () => void) => S.timers.push(setTimeout(fn, t));
   // Gleich nach dem Zeichnen: nimmt das Wackeln und den Lebensflug aus markLost zurück, beides kommt später
   at(0, paint);

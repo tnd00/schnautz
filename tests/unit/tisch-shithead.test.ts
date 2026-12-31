@@ -150,7 +150,13 @@ describe('Szene Shithead', () => {
       dragLabel({ k: 'sh.swap', a: { on: 'DB' } }, { card: (c) => cardName(c as Card), name: () => undefined }),
     );
     expect((teil(s, 'up:DB').ziehen as { ziele: J[] }).ziele).toHaveLength(4);
-    expect(s.hinweis).toEqual({ titel: SH_UI.swapTitle, text: SH_UI.swapTip });
+    expect(s.hinweis).toEqual({ titel: SH_UI.swapTitle, text: SH_UI.swapTip(['2', '3', '10']) });
+    // Stark ist nur, was an diesem Tisch gilt
+    Object.assign(st.rules.sh!, { two: false, ten: false });
+    expect((sceneFor(st, 'h').hinweis as J).text).toBe(
+      'Tippe eine Hand- und eine Tischkarte an. Auf den Tisch gehören 3 und hohe Karten.',
+    );
+    Object.assign(st.rules.sh!, { two: true, ten: true });
     expect(knoepfe(s).map((k) => k.id)).toEqual(['shready']);
     // Alle sind gefragt, bis sie bereit sind. Am eigenen Platz sagt es der Rahmen ohne Etikett
     for (const id of ['h', 'a', 'b']) expect(platz(s, id).zustaende).toContain('dran');
@@ -237,6 +243,20 @@ describe('Szene Shithead', () => {
       text: 'Nicht warten',
       kurz: 'Los',
     });
+  });
+
+  it('die letzte verdeckte Karte fliegt noch: Der Aufruf zum Antippen ist schon weg, sonst bleibt er', () => {
+    const { st, S } = table();
+    Object.assign(S.P.h, { hand: [], up: [], down: ['C9', 'C8'] });
+    S.pile = ['C5'];
+    const alt = { ...SEQ };
+    Object.assign(SEQ, { busy: true, prev: viewFor(st, 'h'), ov: { pile: ['C5'], burned: 0, myHand: null } });
+    st.turn = 1;
+    S.P.h.down = ['C8'];
+    expect(sceneFor(st, 'h').hinweis).toEqual({ text: TISCH_SH.blind });
+    S.P.h.down = [];
+    expect(sceneFor(st, 'h').hinweis).toBeUndefined();
+    Object.assign(SEQ, alt);
   });
 
   it('nicht dran: jede eigene Karte nennt ihren Grund, ohne grau zu werden', () => {

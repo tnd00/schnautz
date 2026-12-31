@@ -64,7 +64,7 @@ export const SH_STATUS = {
   noFit: 'No card fits. You have to pick up the pile.',
   noFitTry: 'No card fits. Try your luck with the deck or pick up the pile.',
   upNow: 'Your hand is empty. Now play your face-up cards.',
-  pick: 'Tap matching cards and play them.',
+  pick: 'Play one card or several of the same rank.',
   winMine: 'New pile, everyone can throw in their 4s now, you too.',
   swap: 'Swap round',
   swapSub: 'Swap hand and table cards, then tap Ready.',

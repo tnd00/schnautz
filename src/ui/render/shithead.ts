@@ -7,7 +7,17 @@ import { shBetsOn } from '../../game/bets';
 import { rankOf } from '../../game/cards';
 import { shWinMs } from '../../game/constants';
 import { rj, type Reject } from '../../game/reject';
-import { shCanBomb, shCanPlay, shCanThrow, shNeed, shNextIdx, shR, shTopRun, shTryWhy } from '../../game/shithead';
+import {
+  shAlways,
+  shCanBomb,
+  shCanPlay,
+  shCanThrow,
+  shNeed,
+  shNextIdx,
+  shR,
+  shTopRun,
+  shTryWhy,
+} from '../../game/shithead';
 import type { Card, Player, Rank, ShitheadResult, ShPlayerView, View } from '../../game/types';
 import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
 import { App } from '../app';
@@ -78,6 +88,9 @@ export function shSrc(v: View): Source | null {
 const RANK_LABEL: Record<string, string> = SH_UI.rank;
 export const shRankLabel = (r: Rank): string => RANK_LABEL[r] ?? r;
 
+/** Was nach den Regeln am Tisch immer geht, in der Reihenfolge der Zahlen */
+const shFree = (v: View): Rank[] => (['2', '3', '10'] as const).filter((r) => shAlways(v, r));
+
 /** Was als Nächstes auf den Stapel darf. Die Regel dahinter steht in shNeed, dieselbe prüft shWhyNot. */
 export function shPileInfo(v: View, pile: Card[]): string {
   const n = shNeed({ rules: v.rules, sh: { pile } });
@@ -89,7 +102,14 @@ export function shPileInfo(v: View, pile: Card[]): string {
     case 'two':
     case 'max':
     case 'min': {
-      const txt = n.k === 'two' ? SH_UI.pile.two : n.k === 'max' ? SH_UI.pile.max : SH_UI.pile.min(shRankLabel(n.r));
+      const txt =
+        n.k === 'two'
+          ? SH_UI.pile.two
+          : n.k === 'max'
+            ? SH_UI.pile.max
+            : n.r === 'A'
+              ? SH_UI.pile.ace(shFree(v))
+              : SH_UI.pile.min(shRankLabel(n.r));
       return txt + (n.through ? ` ${SH_UI.pile.through}` : '');
     }
   }
@@ -466,7 +486,7 @@ function swapModel(v: View, me: Player, mine: OwnCards): MeModel {
   let head: string;
   let btns: BarButton[];
   if (!ready) {
-    head = `<b>${SH_UI.swapTitle}</b><span>${SH_UI.swapTip}</span>`;
+    head = `<b>${SH_UI.swapTitle}</b><span>${SH_UI.swapTip(shFree(v))}</span>`;
     btns = [{ act: 'shready', label: SH_UI.ready, intent: 'go', cls: 'primary', ok: true }];
   } else {
     const wn = v.players.filter((p) => !p.ready && !p.out).map((p) => p.name);

@@ -1,4 +1,5 @@
 /* Englischer Zwilling von ui-sz-sh.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
+import { listJoin, listOr } from './list';
 
 const cards = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`;
 const points = (n: number): string => (n === 1 ? 'point' : 'points');
@@ -41,6 +42,8 @@ export const SH_UI = {
     two: 'After a 2, anything goes',
     max: '7 or lower',
     min: (rank: string): string => `${rank} or higher`,
+    /** Nothing beats an Ace, only what the table rules always allow (`free`) */
+    ace: (free: readonly string[]): string => (free.length ? listOr(['Ace', ...free]) : 'Only an Ace'),
     through: '(through the 3)',
   },
   noTable: 'no table cards',
@@ -58,7 +61,9 @@ export const SH_UI = {
   bombThrow: (label: string): string => `💣 Bomb! ${label}`,
   bombIn: (what: string): string => `💣 Bomb! Throw in ${what}`,
   swapTitle: 'Swap round',
-  swapTip: 'Tap a hand card and a table card to swap them. Strong cards belong on the table.',
+  /** `free`: what the table rules always allow */
+  swapTip: (free: readonly string[]): string =>
+    `Tap a hand card and a table card to swap. Put ${listJoin([...free, 'high cards'])} on the table.`,
   ready: 'Ready',
   readyBang: 'Ready!',
   waitFor: (who: string): string => `Waiting for ${who}`,

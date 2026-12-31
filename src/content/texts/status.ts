@@ -101,7 +101,7 @@ export const SH_STATUS = {
   /** Mit „Vom Stapel probieren“, solange der Nachziehstapel liegt */
   noFitTry: 'Keine Karte passt. Probier dein Glück am Nachziehstapel oder nimm den Stapel auf.',
   upNow: 'Deine Hand ist leer. Jetzt sind die offenen Tischkarten dran.',
-  pick: 'Tippe gleiche Karten an und leg sie ab.',
+  pick: 'Leg eine Karte oder mehrere gleiche.',
   winMine: 'Neuer Stapel, alle dürfen jetzt ihre 4er reinwerfen, du auch.',
   swap: 'Tauschrunde',
   swapSub: 'Tausche Hand- und Tischkarten, dann tippe Bereit.',

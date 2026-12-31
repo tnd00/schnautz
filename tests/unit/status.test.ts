@@ -189,7 +189,7 @@ describe('Statuszeile Shithead', () => {
     const me = turnOf(st);
     const { s, text } = statusFor(st, me);
     expect(s.tone).toBe('turn');
-    expect(text).toMatch(/^Du bist dran\. \| (Tippe gleiche Karten an und leg sie ab\.|Keine Karte passt\.)/);
+    expect(text).toMatch(/^Du bist dran\. \| (Leg eine Karte oder mehrere gleiche\.|Keine Karte passt\.)/);
   });
 
   it('eigener Zug ohne passende Karte: Mit „Vom Stapel probieren“ steht die Wahl da, bis der Nachziehstapel leer ist', () => {
@@ -438,6 +438,23 @@ describe('shWhyNot: Grund zur einzelnen Karte', () => {
     expect(shPileInfo(v, ['HB', 'S3'])).toBe('Bube oder höher (durch die 3)');
     expect(shPileInfo(v, ['H7'])).toBe('7 oder niedriger');
     expect(shPileInfo(v, ['H2'])).toBe('Nach der 2 geht alles');
+  });
+
+  it('auf dem Ass steht genau, was noch geht, je nach Regel am Tisch', () => {
+    const v = viewFor(play(table()), 'h');
+    const regeln = v.rules.sh!;
+    for (const [two, three, ten, text] of [
+      [true, true, true, 'Ass, 2, 3 oder 10'],
+      [true, false, false, 'Ass oder 2'],
+      [false, false, false, 'Nur ein Ass'],
+    ] as const) {
+      Object.assign(regeln, { two, three, ten });
+      expect(shPileInfo(v, ['HA'])).toBe(text);
+      const alle = Object.keys(SH_ORD) as (keyof typeof SH_ORD)[];
+      const geht = alle.filter((r) => shCanPlay({ rules: v.rules, sh: { pile: ['HA'] } }, r));
+      const steht = alle.filter((r) => text.split(/[ ,]+/).includes(r === 'A' ? 'Ass' : r));
+      expect(geht).toEqual(steht);
+    }
   });
 
   it('ausgegraute Karte: Grund nur am eigenen Zug, nicht in der 4er-Sperre', () => {

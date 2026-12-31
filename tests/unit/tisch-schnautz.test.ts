@@ -4,6 +4,7 @@
  * jeder Tipp gilt, prüft tisch-schnautz-wache.test.ts über viele Partien. Mit TISCH_OUT=<ordner> schreibt der Test die
  * Szenen für `python3 werkzeuge/pruefe.py <ordner>`.
  */
+import { SZ_KINO } from '../../src/content/texts/table-sz-kino';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +30,7 @@ import { SZK } from '../../src/ui/render/schnautz';
 import { rngF } from './helpers';
 
 const doAct = vi.hoisted(() => vi.fn());
+const emit = vi.hoisted(() => vi.fn());
 vi.mock('../../src/net/dispatch', () => ({ doAct }));
 vi.mock('../../src/ui/render/index', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/render/index')>()),
@@ -46,7 +48,7 @@ vi.mock('../../src/ui/table/index', async (orig) => ({
 }));
 vi.mock('../../src/ui/feedback', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/feedback')>()),
-  emit: () => {},
+  emit,
 }));
 
 const IDS = ['h', 'a', 'b', 'c'];
@@ -507,6 +509,22 @@ describe('Szene Schnautz', () => {
     expect(await run(0)).toEqual([offen('a'), 'markieren a:hand 29', offen('b'), 'markieren b:hand 9', ...ende]);
     // Was beim Zuschalten schon offen liegt, dreht sich nicht noch einmal um
     expect(await run(plan.seats[1].at + 50)).toEqual(ende);
+  });
+
+  it.each([
+    ['knock', true],
+    ['schnautz', false],
+    ['feuer', false],
+  ] as const)('„Aufdecken …“ liegt nie auf dem Stempel für 31 und Feuer: %s', (reason, steht) => {
+    vi.useFakeTimers({ now: 3_000_000 });
+    const { st, before } = finished(reason);
+    emit.mockClear();
+    reveal(st, before, 'h');
+    vi.advanceTimersByTime(szShowPlan(st.result as SchnautzResult, false).ms + 400);
+    const gesagt = JSON.stringify(emit.mock.calls);
+    // Das Banner kommt in jedem Fall
+    expect(gesagt).toContain(SZ_KINO.title[reason]);
+    expect(gesagt.includes(SZ_KINO.show)).toBe(steht);
   });
 
   it('Vorspulen: kein Blatt zwischen den Runden, wie am Web-Tisch', () => {
