@@ -2,10 +2,12 @@
  * KI am Tisch: läuft nur im Browser des Gastgebers. Die KI entscheidet auf Basis ihrer eigenen
  * Ansicht (kein Schummeln) und spielt mit menschlich wirkenden Pausen. Außerdem gelegentliche
  * Chat-Sprüche und Emoji-Reaktionen.
+ *
+ * Lädt mit PeerJS nach (./peerlib.ts), also vor jedem Tisch. Der Einstieg ruft es nur über `botNet` in ./pace.ts, dort
+ * steht auch der Zustand `BOTS`.
  */
 import { act, fallbackMove, soundOk } from '../game/actions';
 import { hasBets, shBetsOn, shCanBet } from '../game/bets';
-import { CB_CLOCK } from '../game/cabo';
 import { dkCheats } from '../game/durak';
 import { giShowMs, scShowMs } from '../game/clock';
 import { PA_BONUS_AT, PA_UPPER } from '../game/constants';
@@ -22,7 +24,7 @@ import { szShowMs } from '../game/schnautz-show';
 import { gateAct, H, hostCommit } from './host';
 import { tableQuiet } from './rate';
 import { App, seesFall } from '../ui/app';
-import { hashStr, num, type Timer } from '../ui/dom';
+import { hashStr, num } from '../ui/dom';
 import { ANN } from '../ui/feedback';
 import { paCalledOf, paDropOf, paPechOf, SAY } from '../ui/levels';
 import { seqLeft, seqMsOf } from '../ui/shithead/sequence';
@@ -34,10 +36,21 @@ import { botTossReply } from '../bots/toss';
 import { botBet } from '../bots/bets';
 import { revealDelayOf } from '../ui/ceremony-plan';
 import { GAME_INFO, onlyBotsPlaying, szResult } from '../game/games';
-import { animFloor, fastDelay, fastOk, ffwdInLog, isLoop, type PaceIn } from './pace';
+import {
+  animFloor,
+  botNet,
+  BOTS,
+  fastDelay,
+  fastOk,
+  fastOn,
+  ffwdInLog,
+  isLoop,
+  type PaceIn,
+  type Reaction,
+} from './pace';
 
-// Karenz beim Cabo-Schnappen: Nur der Gastgeber rechnet Züge, er bringt die Uhr mit (src/game/cabo.ts)
-CB_CLOCK.now = () => Date.now();
+export { BOTS };
+
 // Kommt die KI eines Spiels erst mitten in der Partie dazu, war beim letzten Takt vielleicht sie dran (src/bots/lazy.ts)
 botHook.fn = () => H.live && botTick();
 
@@ -52,44 +65,6 @@ const BOT_TOSS_ALL_MS = 3000;
 /** Für den ganzen Tisch höchstens ein KI-Klang in dieser Zeit */
 const BOT_SOUND_GAP_MS = 20000;
 
-interface Reaction {
-  key: string;
-  t: Timer | null;
-}
-
-export const BOTS = {
-  timer: null as Timer | null,
-  key: null as string | null,
-  chatAt: 0,
-  scanN: -1,
-  recent: [] as string[],
-  react: {} as Record<string, Reaction>,
-  /** Tauschrunde: eine Denkpause pro KI, alle tauschen gleichzeitig */
-  swap: {} as Record<string, Timer>,
-  tossAt: {} as Record<string, number>,
-  tossAll: 0,
-  sndAt: 0,
-  /** Geplante Tipps fertiger KIs */
-  bet: {} as Record<string, Timer>,
-  /** Geplante Revanche-Forderung einer KI */
-  rematch: null as Timer | null,
-  rematchKey: '',
-  /** Dev-Menü: Bis der gemerkte letzte Zug gespielt ist, planen die KIs nichts */
-  hold: false,
-  /** Vorspulen: Partienummer (`st.games`), für die die KIs zügig ausspielen. Bleibt beim Host, reist nicht in der View */
-  fast: null as number | null,
-  /** Vorspulen: bis hierhin gelesene Einträge und bis wann der letzte Zug noch zu sehen ist */
-  paceN: -1,
-  floorAt: 0,
-  /**
-   * Nur für Tests (über window.__schnautz): Die KIs ziehen in der Vorspul-Taktung, auch wenn Menschen mitspielen.
-   * Lange E2E-Partien laufen so in einem Bruchteil der Zeit. Die 4er-Sperre bleibt normal (hostWin fragt fastOn).
-   */
-  quick: false,
-};
-
-/** Spulen die KIs gerade vor? Dieselbe Prüfung wie in botTick, nicht das rohe Feld (siehe hostWin). */
-export const fastOn = (st: State): boolean => fastOk(st, BOTS.fast);
 /** Taktung der KI-Züge: Vorspulen oder Testmodus */
 const paced = (st: State): boolean => BOTS.quick || fastOn(st);
 
@@ -1331,3 +1306,5 @@ export function botChatter(): void {
     }
   });
 }
+
+botNet.on = { awayMs, botChatter, botTick, fastForward, resetBots };
