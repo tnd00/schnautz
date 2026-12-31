@@ -11,6 +11,7 @@ import { rankOf } from '../../src/game/cards';
 import { clockTurn } from '../../src/game/clock';
 import { DK_DECKS, PA_FIELDS } from '../../src/game/constants';
 import { dkWaiting } from '../../src/game/durak';
+import { mmPlayable, mmRules } from '../../src/game/maumau';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, Player, Rng, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -349,6 +350,11 @@ function gewollt(st: State, me: Player, a: Action): boolean {
     case 'shpickup': {
       const P = st.sh!.P[me.id];
       return !P.hand.length && !P.up.length;
+    }
+    // „Mau!“ ohne passende Karte bringt nichts, der Knopf kommt erst mit einer oder wenn die Frist läuft
+    case 'mmmau': {
+      const S = st.mm!;
+      return !S.pick && !S.late.includes(me.id) && !mmPlayable(S, mmRules(st), S.P[me.id]).length;
     }
     default:
       return false;
