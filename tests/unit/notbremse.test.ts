@@ -35,6 +35,7 @@ const SPIELE = [
     leg: (st: State): void => B.leg(st, '11'),
     stand: (st: State): { n: number; stuck: number } => st.bu!,
     zwei: (st: State): void => void (st.bu!.P.h = ['u11:0', 'u22:0']),
+    eine: (st: State): void => void Object.assign(st.bu!, { P: { ...st.bu!.P, h: ['u11:0'] }, ruf: ['h'] }),
     sicht: B.sicht,
     says: buSays,
     szene: (v: View): J => bunt.build(v).szene as unknown as J,
@@ -49,6 +50,7 @@ const SPIELE = [
     leg: (st: State): void => M.leg(st, 'H10'),
     stand: (st: State): { n: number; stuck: number } => st.mm!,
     zwei: (st: State): void => void (st.mm!.P.h = ['H10', 'S10']),
+    eine: (st: State): void => void Object.assign(st.mm!, { P: { ...st.mm!.P, h: ['H10'] }, mau: ['h'] }),
     sicht: M.sicht,
     says: mmSays,
     szene: (v: View): J => maumau.build(v).szene as unknown as J,
@@ -132,6 +134,18 @@ describe.each(SPIELE)('$name', (S) => {
     const e = st.log.find((x) => x.k === S.halt)!;
     Object.assign(e, { how: 'stuck' });
     expect(S.blatt(S.sicht(st, 'h'))!.lead).toMatch(/^Niemand konnte mehr legen oder ziehen\./);
+  });
+
+  it('zweite Partie am selben Tisch: Die Notbremse der ersten steht nicht mehr am Ergebnis', () => {
+    const st = S.lage(1);
+    addLog(st, { k: S.halt, how: 'brake' });
+    addLog(st, { k: 'game', g: 2, game: st.game });
+    S.stand(st).n = 3;
+    S.eine(st);
+    S.leg(st);
+    expect(st.phase).toBe('over');
+    App.view = S.sicht(st, 'h');
+    expect(S.blatt(App.view)!.lead).not.toMatch(/Schluss nach|Niemand konnte/);
   });
 
   it('beim Vorspulen und ohne Notbremse bleibt es still', () => {

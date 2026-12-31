@@ -6,7 +6,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
+import { buMoves, buRules } from '../../src/game/bunt';
 import { scShowMs } from '../../src/game/clock';
+import { mmBrake } from '../../src/game/maumau';
 import { addLog, addPlayer, newState, sanitizeRules } from '../../src/game/state';
 import { finishRound } from '../../src/game/schnautz';
 import type { Card, State } from '../../src/game/types';
@@ -180,12 +182,12 @@ const FAELLE: Record<string, { lage(): State; zug(st: State): void }> = {
 let st: State;
 let ich = '';
 let fall = '';
-async function auf(name: string, wer: string): Promise<void> {
+async function auf(name: string, wer: string, lage = FAELLE[name]?.lage): Promise<void> {
   ich = wer;
   fall = name;
   // Die Uhr des vorigen Falls lief weit vor, und sein letzter Zeitgeber läuft nie ab
   Object.assign(TISCH_STATE, { at: 0, queued: false });
-  st = FAELLE[name].lage();
+  st = lage();
   st.players.forEach((p) => (p.online = true));
   Object.assign(App, { me: ich, role: 'guest', code: `RB${++codes}` });
   start({ post: (m) => void sent.push({ t: Date.now(), m }), mine: vi.fn(), v: 1, chat: () => [], emote: vi.fn() });
@@ -439,5 +441,43 @@ it.each(['h', 'p1'])(
     expect(says().map((m) => m.stufe)).toContain('gross');
     expect(blatt()!.t - gezeigtBis(), 'die letzte Meldung steht noch').toBeGreaterThanOrEqual(0);
     expect(blatt()!.t - gezeigtBis(), 'und niemand wartet auf nichts').toBeLessThan(700);
+  },
+);
+
+/** Notbremse im letzten Zug der Partie: Person 8 sah in der App nicht, warum Schluss war (31.12.2026) */
+const BREMSE: Record<string, { lage(): State; zug(st: State): void }> = {
+  'Zieh Vier': {
+    lage: () => {
+      const st = bunt.lage(['11 12 22 33', '13 14 24', '18 19 35'], {}, { rounds: 1 });
+      st.bu!.n = buMoves(3, buRules(st)) - 1;
+      return st;
+    },
+    zug: (st) => bunt.leg(st, '11'),
+  },
+  'Mau-Mau': {
+    lage: () => {
+      const st = maumau.lage(['H10 HK C9 S10', 'HD D9 C8', 'HA D10 SK'], { pile: 'H9' }, { rounds: 1 });
+      st.mm!.n = 3 * mmBrake(3) - 1;
+      return st;
+    },
+    zug: (st) => maumau.leg(st, 'H10'),
+  },
+};
+describe.each(Object.keys(BREMSE).flatMap((g) => ['h', 'p1'].map((p) => [g, p] as const)))(
+  'Notbremse am Partieende, %s aus Sicht von %s',
+  (g, wer) => {
+    it('die große Meldung geht sofort an die App, das Ergebnis mit dem Grund erst danach', async () => {
+      await auf(g, wer, BREMSE[g].lage);
+      const ab = Date.now();
+      BREMSE[g].zug(st);
+      expect(st.phase).toBe('over');
+      applyView(viewFor(st, ich));
+      await wait(9000);
+      const gross = says().filter((m) => m.stufe === 'gross');
+      expect(gross).toMatchObject([{ t: ab, titel: 'Schluss, jetzt wird gezählt!', dauerMs: 2000 }]);
+      expect(blatt()!.t - ab).toBeGreaterThanOrEqual(2000);
+      expect(blatt()!.t - ab).toBeLessThan(2800);
+      expect((blatt()!.ergebnis as J).text).toMatch(/^Schluss nach \d+ Zügen pro Kopf\. /);
+    });
   },
 );
