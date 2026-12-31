@@ -90,6 +90,11 @@ export interface Stage {
   leadMs: number;
 }
 
+/** So lange steht „Schluss, jetzt wird gezählt!“ nach der Notbremse von Klingelstreich und Rausschmiss */
+export const STOP_MS = 2000;
+export const stopped = (entries: readonly LogEntry[]): boolean =>
+  entries.some((e) => e.k === 'glstop' || e.k === 'rastop');
+
 export type CeremonyPlan = { kind: 'none' } | Stage;
 
 /** Zahl aus unsicherer Quelle, sonst 0 (wie `num` in src/ui/dom.ts) */
@@ -257,12 +262,15 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
       return seqMs + late + (o.shown ? 0 : scShowMs(entries, ffwd)) + plan.leadMs;
     case 'roend':
     case 'mmend':
-    case 'glend':
     case 'buend':
       return seqMs + late + plan.leadMs;
-    case 'raend':
-      // Nach der Notbremse kann im letzten Zug noch jemand rausfliegen, das dauert länger als der Anlauf
-      return seqMs + late + Math.max(plan.leadMs, ffwd ? 0 : raShowMs(entries) + ANN_IN_MS);
+    case 'glend':
+      return seqMs + late + (stopped(entries) ? STOP_MS + ANN_IN_MS : plan.leadMs);
+    case 'raend': {
+      // Nach der Notbremse läuft erst die letzte Figur, dann steht der Grund da
+      const show = ffwd ? 0 : raShowMs(entries);
+      return seqMs + late + (stopped(entries) ? show + STOP_MS + ANN_IN_MS : Math.max(plan.leadMs, show + ANN_IN_MS));
+    }
     case 'giend':
       return seqMs + late + (o.shown ? 0 : giShowMs(entries)) + plan.leadMs;
     case 'paend':

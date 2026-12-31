@@ -1,5 +1,5 @@
 /* Klingelstreich: Ergebnisblatt für renderSheet (src/ui/render/result.ts), nur am Ende der Partie, Runden gibt es keine */
-import { glPlaces } from '../../game/glocke';
+import { GL_BRAKE, glPlaces } from '../../game/glocke';
 import type { View } from '../../game/types';
 import { GL_SHEET, GL_UI } from '../../content/texts/glocke-say';
 import { App } from '../app';
@@ -36,9 +36,12 @@ export function glSheet(v: View): Sheet | null {
   const times = num(pById(v, lose ?? '')?.stats?.glocke?.lost);
   const name = lose ? nameOf(v, lose) : '';
   const pot = lose === App.me ? 'glLoserSelf' : times >= 2 ? 'glLoserAgain' : 'glLoserOther';
+  const head = winHead(v, win, lose ? GL_SHEET.loser(esc(name), lose === App.me) : '');
+  const why = S.cnt >= GL_BRAKE ? GL_SHEET.why(S.cnt) : '';
   return {
     ...{ bets: '', rows, cls: 'glsheet' },
-    ...winHead(v, win, lose ? GL_SHEET.loser(esc(name), lose === App.me) : ''),
+    ...head,
+    lead: [why, head.lead].filter(Boolean).join(' '),
     taunt:
       win === App.me
         ? { text: taunt('glWinSelf', null, seed), good: true }

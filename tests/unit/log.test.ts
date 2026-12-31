@@ -520,6 +520,7 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   glout: [{ k: 'glout', p: 'a' }],
   glre: [{ k: 'glre' }],
   gllast: [{ k: 'gllast' }],
+  glstop: [{ k: 'glstop', cnt: 900 }],
   raopen: [
     { k: 'raopen', w: { a: 6, b: 2 }, first: 'a' },
     { k: 'raopen', w: { a: 6, b: 6 } },

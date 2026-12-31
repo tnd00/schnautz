@@ -1,16 +1,18 @@
 /* Klingelstreich: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts) */
 import type { LogEntry, View } from '../../game/types';
 import { glSecs } from '../../content/texts/glocke';
-import { GL_SAY, GL_UI } from '../../content/texts/glocke-say';
+import { GL_LINE, GL_SAY, GL_UI } from '../../content/texts/glocke-say';
+import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc, listJoin } from '../dom';
 import { emit, labelText, type Msg } from '../feedback';
+import { STOP_MS } from '../ceremony-plan';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { verdictIn } from './input';
-import { GL, nearFive } from './logic';
+import { GL, glLeft, nearFive } from './logic';
 
 /** „Du und Lena“ */
 const names = (v: View, ps: readonly string[]): string =>
@@ -19,7 +21,25 @@ const names = (v: View, ps: readonly string[]): string =>
 /** Was mich in dieser Partie zuletzt rausgeworfen hat, steht dann in „Du bist raus!“ */
 let zuletzt = '';
 
+/** Partie, in der die Notbremse schon angekündigt ist */
+let warned = '';
+
+/** Notbremse: einmal ansagen, bevor Schluss ist. Danach zählt der Hinweis in der App mit */
+function warn({ prev, v }: LevelCtx): void {
+  const left = glLeft(v);
+  const key = `${App.code}|${v.games}`;
+  if (!left || warned === key || ffwdInLog(v.log)) return;
+  warned = key;
+  // Nach dem Neuladen mittendrin steht es schon im Hinweis
+  if (glLeft(prev)) return;
+  emit(
+    { level: 'big', beat: true },
+    { text: GL_LINE.last(left), title: GL_SAY.soon, sub: esc(GL_SAY.soonSub(left)), ms: 1700 },
+  );
+}
+
 export function glSays(c: LevelCtx, e: LogEntry): void {
+  warn(c);
   // Mein Schlag, falls dieses Urteil auch ihn beantwortet
   const { hit } = GL;
   if (hit && (e.k === 'glwin' || e.k === 'gltie' || (e.k === 'glfalse' && e.p === App.me))) GL.hit = null;
@@ -81,5 +101,9 @@ export function glSays(c: LevelCtx, e: LogEntry): void {
       return say({ text: GL_SAY.again, sfx: 'deal' });
     case 'gllast':
       return say({ text: GL_SAY.last });
+    case 'glstop':
+      return say({
+        ...{ text: GL_SAY.brake(e.cnt), title: GL_SAY.stop, sub: esc(GL_SAY.stopSub(e.cnt)), ms: STOP_MS },
+      });
   }
 }

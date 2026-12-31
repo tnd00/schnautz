@@ -30,6 +30,8 @@ export const GL_LINE = {
   hint: 'Fünf Gleiche? Klingeln darfst du immer!',
   bare: 'Stapel leer. Klingle bei fünf Gleichen, sonst bist du raus.',
   over: 'Gleich steht fest, wer gewinnt.',
+  /** Notbremse in Sicht */
+  last: (n: number): string => `Noch ${karten(n)}, dann wird gezählt.`,
 };
 
 /** Meldungen am Tisch, `name` null: ich */
@@ -49,9 +51,16 @@ export const GL_SAY = {
   outTitle: 'Du bist raus!',
   again: 'Alle drehen ihren Stapel um.',
   last: 'Jetzt kommt der letzte Haufen!',
+  soon: 'Gleich wird gezählt!',
+  soonSub: (n: number): string => `Noch ${karten(n)} für alle zusammen.`,
+  stop: 'Schluss, jetzt wird gezählt!',
+  stopSub: (n: number): string => `${n} umgedrehte Karten, das reicht.`,
+  brake: (n: number): string => `${n} umgedrehte Karten, das reicht. Jetzt wird gezählt.`,
 };
 
 export const GL_SHEET = {
+  /** Notbremse */
+  why: (n: number): string => `Schluss nach ${n} umgedrehten Karten.`,
   loser: (name: string, me: boolean): string => (me ? 'Du bist der Fußabtreter!' : `${name} ist der Fußabtreter!`),
   core: (n: number): string => (n === 1 ? '1 Karte' : `${n} Karten`),
   out: 'raus',

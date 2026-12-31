@@ -24,6 +24,7 @@ import {
   gedreht,
   lageOf,
   ortOf,
+  raLeft,
   ringOf,
   waehlt,
   wegOf,
@@ -167,7 +168,8 @@ function build(v: View): Built {
   const S = raOf(v);
   if (!S) throw new Error('Rausschmiss ohne Stand');
   const s = raSheet(v);
-  const text = lead(v);
+  const left = raLeft(v);
+  const text = lead(v) || (left ? RA_LINE.last(left) : '');
   b.szene = sceneOf(
     v,
     spec,

@@ -69,6 +69,7 @@ export const GL_LOG: LogTexts<GlLog['k']> = {
   ],
   glre: () => ['', 'Niemand hat mehr verdeckte Karten. Alle drehen ihren Stapel um.'],
   gllast: () => ['', 'Jetzt kommt der letzte Haufen.'],
+  glstop: (_t, e) => ['', `${num(e.cnt)} umgedrehte Karten sind genug. Jetzt wird gezählt.`],
   glend: (t, e) => [
     'big',
     (e.p

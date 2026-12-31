@@ -58,6 +58,7 @@ export const GL_LOG: LogTexts<GlLog['k']> = {
   ],
   glre: () => ['', 'Nobody has face-down cards left. Everyone turns their pile over.'],
   gllast: () => ['', 'This is the last pile.'],
+  glstop: (_t, e) => ['', `${num(e.cnt)} flipped cards are enough. Time to count.`],
   glend: (t, e) => [
     'big',
     (e.p

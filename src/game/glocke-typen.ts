@@ -72,6 +72,8 @@ export type GlLog =
   | { k: 'glre' }
   /** Nur noch dieser Haufen, dann ist Schluss */
   | { k: 'gllast' }
+  /** Notbremse: so viele Karten sind umgedreht, jetzt wird gezählt */
+  | { k: 'glstop'; cnt: number }
   /** `p` hat die wenigsten, `w` die meisten Karten, beide nur allein */
   | { k: 'glend'; p?: string; w?: string; again?: true };
 

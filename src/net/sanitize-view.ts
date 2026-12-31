@@ -134,6 +134,7 @@ export const GL_KINDS: readonly GlLog['k'][] = [
   'glout',
   'glre',
   'gllast',
+  'glstop',
   'glend',
 ];
 /** Rausschmiss: ebenso (texts/raus.ts) */
@@ -444,6 +445,9 @@ function logEntry(x: unknown): void {
     case 'gltie':
       e.ps = ids(e.ps);
       numsIn(e, ['cnt', 'ms']);
+      break;
+    case 'glstop':
+      numsIn(e, ['cnt']);
       break;
     case 'glfalse':
       e.who = ids(e.who);

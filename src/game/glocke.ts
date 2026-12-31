@@ -144,7 +144,10 @@ export function glFlip(S: GlState, id: string, rng?: Rng): GlLog[] {
     log.push({ k: 'glcard', p: id, c, t: S.t });
   }
   pass(S, id);
-  if (S.cnt >= GL_BRAKE) S.over = true;
+  if (S.cnt >= GL_BRAKE) {
+    S.over = true;
+    log.push({ k: 'glstop', cnt: S.cnt });
+  }
   return log;
 }
 

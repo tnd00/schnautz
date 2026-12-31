@@ -2,7 +2,7 @@
  * Klingelstreich am Gerät: was gerade zu sehen ist. Eine umgedrehte Karte liegt bis `at` mit dem Rücken nach oben auf
  * dem Stapel, bei allen gleich lang. Bis dahin darf nichts sie nennen, auch kein Vorlesesatz. Ohne DOM.
  */
-import { GL_FIVE, glCards, glCheck, glIn, glLast, glNew, glRules, glSum } from '../../game/glocke';
+import { GL_BRAKE, GL_FIVE, glCards, glCheck, glIn, glLast, glNew, glRules, glSum } from '../../game/glocke';
 import type { GlClaim, GlLog, GlState } from '../../game/glocke-typen';
 import { GL_FLIP_MS, GL_GRACE_MS } from '../../game/glocke-zeit';
 import type { Reject } from '../../game/reject';
@@ -107,6 +107,13 @@ export const bare = (v: View, id: string): boolean => {
   const S = glOf(v);
   return !!S && v.phase === 'play' && glIn(S).includes(id) && !S.P[id].n;
 };
+
+/** So viele Karten kommen noch, bis gezählt wird. 0, solange jede Person noch mehr als zweimal umdreht */
+export function glLeft(v: View): number {
+  const S = glOf(v);
+  const left = S && v.phase === 'play' ? GL_BRAKE - S.cnt : 0;
+  return left > 0 && left <= 2 * glIn(S!).length ? left : 0;
+}
 
 /** Bis wann das Gerät „bis hier nichts“ melden soll: solange eine Fünf liegt oder ein Schlag darauf noch gälte */
 export function quietTil(v: View): number {

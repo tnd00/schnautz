@@ -9,7 +9,7 @@
  */
 import type { Player, View } from '../../game/types';
 import { glCardName } from '../../content/texts/glocke';
-import { GL_SHEET, GL_UI } from '../../content/texts/glocke-say';
+import { GL_LINE, GL_SHEET, GL_UI } from '../../content/texts/glocke-say';
 import { glClock, glQuiet, glRead, glSeen } from '../../net/glocke';
 import { App } from '../../ui/app';
 import { glFlipNow, ringAt } from '../../ui/glocke/input';
@@ -18,6 +18,7 @@ import {
   canRing,
   GL,
   glBtnWhy,
+  glLeft,
   glOf,
   isOut,
   lastPile,
@@ -135,6 +136,8 @@ function build(v: View): Built {
   if (!S) return b;
   const titel = v.phase === 'play' ? pileText(v) : '';
   const sheet = glSheet(v);
+  const left = glLeft(v);
+  const hinweis = bare(v, App.me) ? glNote(v) : left ? GL_LINE.last(left) : '';
   b.szene = sceneOf(
     v,
     spec,
@@ -146,7 +149,7 @@ function build(v: View): Built {
         zonen: [],
       },
       leiste: barOf(v, b, glBtns(v), () => flip, { quick: glStatus(v).quick }),
-      hinweis: bare(v, App.me) ? { text: glNote(v) } : undefined,
+      hinweis: hinweis ? { text: hinweis } : undefined,
       ergebnis: sheetOf(v, b, sheet, {
         kopf: sheet?.key ? 'krone' : 'handschlag',
         zeile: (r) => (r.tone === 'lose' ? 'fussmatte' : r.tone === 'win' ? 'krone' : undefined),

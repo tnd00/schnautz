@@ -7,7 +7,7 @@ import { raMoves, raOf, raRules, raTries } from '../../game/raus';
 import type { RaMove, RaState } from '../../game/raus-typen';
 import type { LogEntry, View } from '../../game/types';
 import { raShowMs } from '../../game/clock';
-import { RA_SHOW } from '../../game/constants';
+import { RA_BRAKE, RA_SHOW } from '../../game/constants';
 import { App } from '../app';
 import { turnId } from '../helpers';
 
@@ -32,6 +32,13 @@ export const figId = (id: string, i: number): string => `${id}:f${i}`;
 export function stubenhocker(v: View): string | undefined {
   const e = v.log.filter((x) => x.k === 'raend').at(-1);
   return e?.k === 'raend' ? e.last : undefined;
+}
+
+/** So viele Züge kommen noch, bis gezählt wird. 0, solange jede Person noch mehr als zweimal drankommt */
+export function raLeft(v: View): number {
+  const S = raOf(v);
+  const left = S && v.phase === 'play' ? RA_BRAKE * S.ids.length - S.z : 0;
+  return left > 0 && left <= 2 * S!.ids.length ? left : 0;
 }
 
 /** Ich habe gewürfelt und muss jetzt ziehen */

@@ -1892,6 +1892,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "Niemand hat mehr verdeckte Karten. Alle drehen ihren Stapel um.",
   ],
+  "glstop {"k":"glstop","cnt":900} aus Sicht von a (shithead)": [
+    "",
+    "900 umgedrehte Karten sind genug. Jetzt wird gezählt.",
+  ],
+  "glstop {"k":"glstop","cnt":900} aus Sicht von b (shithead)": [
+    "",
+    "900 umgedrehte Karten sind genug. Jetzt wird gezählt.",
+  ],
+  "glstop {"k":"glstop","cnt":900} aus Sicht von o (shithead)": [
+    "",
+    "900 umgedrehte Karten sind genug. Jetzt wird gezählt.",
+  ],
   "gltie {"k":"gltie","ps":["a","b"],"cnt":9,"ms":812} aus Sicht von a (shithead)": [
     "big",
     "<b>Du</b> und <b>Tom &amp; Jo</b> klingeln gleichzeitig. In der Mitte liegen 9 Karten.",

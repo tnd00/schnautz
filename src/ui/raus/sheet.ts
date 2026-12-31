@@ -1,4 +1,5 @@
 /* Rausschmiss: Ergebnisblatt für renderSheet (src/ui/render/result.ts), nur am Ende der Partie, Runden gibt es keine */
+import { RA_BRAKE } from '../../game/constants';
 import { raDaheim, raOf, raStand } from '../../game/raus';
 import type { View } from '../../game/types';
 import { RA_SHEET, RA_UI } from '../../content/texts/raus-say';
@@ -35,9 +36,12 @@ export function raSheet(v: View): Sheet | null {
   const times = num(pById(v, lose ?? '')?.stats?.raus?.lost);
   const name = lose ? nameOf(v, lose) : '';
   const pot = lose === App.me ? 'raLoserSelf' : times >= 2 ? 'raLoserAgain' : 'raLoserOther';
+  const head = winHead(v, win, lose ? RA_SHEET.loser(esc(name), lose === App.me) : '');
+  const why = S.z >= RA_BRAKE * S.ids.length ? RA_SHEET.why(RA_BRAKE) : '';
   return {
     ...{ bets: '', rows, cls: 'rasheet' },
-    ...winHead(v, win, lose ? RA_SHEET.loser(esc(name), lose === App.me) : ''),
+    ...head,
+    lead: [why, head.lead].filter(Boolean).join(' '),
     taunt:
       win === App.me
         ? { text: taunt('raWinSelf', null, seed), good: true }

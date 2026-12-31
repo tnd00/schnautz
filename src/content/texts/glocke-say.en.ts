@@ -25,6 +25,7 @@ export const GL_LINE = {
   hint: 'Five of a kind? Ring any time!',
   bare: "No cards left. Ring at five of a kind, or you're out.",
   over: "We're about to find out who wins.",
+  last: (n: number): string => `${n} more ${n === 1 ? 'card' : 'cards'}, then we count.`,
 };
 
 export const GL_SAY = {
@@ -41,9 +42,15 @@ export const GL_SAY = {
   outTitle: "You're out!",
   again: 'Everyone turns their pile over.',
   last: 'Here comes the last pile!',
+  soon: 'Counting soon!',
+  soonSub: (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'} left for everyone together.`,
+  stop: "That's it, time to count!",
+  stopSub: (n: number): string => `${n} flipped cards is plenty.`,
+  brake: (n: number): string => `${n} flipped cards is plenty. Time to count.`,
 };
 
 export const GL_SHEET = {
+  why: (n: number): string => `Stopped after ${n} flipped cards.`,
   loser: (name: string, me: boolean): string => (me ? "You're the Doormat!" : `${name} is the Doormat!`),
   core: (n: number): string => (n === 1 ? '1 card' : `${n} cards`),
   out: 'out',

@@ -34,6 +34,8 @@ export const RA_LINE = {
   pick: 'Such dir eine Figur aus.',
   only: 'Nur diese Figur kann ziehen, gleich läuft sie von selbst.',
   over: 'Gleich steht fest, wer gewinnt.',
+  /** Notbremse in Sicht */
+  last: (n: number): string => `Noch ${n} ${n === 1 ? 'Zug' : 'Züge'}, dann wird gezählt.`,
 };
 
 /** Meldungen am Tisch. Namen als null heißen: ich */
@@ -48,9 +50,15 @@ export const RA_SAY = {
   /** Beim ersten Mal, je eigenem Zug einer. `across` nur, wenn das Ziel nicht am eigenen Tor liegt */
   tips: ['Wirf alle raus, die dir im Weg stehen.', 'Mit einer Sechs kommt die nächste Figur dazu.'],
   across: 'Dein Ziel liegt gegenüber von deinem Tor.',
+  soon: 'Gleich wird gezählt!',
+  soonSub: (n: number): string => `Noch ${n} ${n === 1 ? 'Zug' : 'Züge'} für alle zusammen.`,
+  stop: 'Schluss, jetzt wird gezählt!',
+  stopSub: 'Zuerst die Figuren im Ziel, dann die Felder.',
   brake: 'Das dauert zu lange. Jetzt zählen zuerst die Figuren im Ziel, dann die Felder.',
 };
 
 export const RA_SHEET = {
+  /** Notbremse */
+  why: (n: number): string => `Schluss nach ${n} Runden.`,
   loser: (name: string, me: boolean): string => (me ? 'Du bist der Stubenhocker!' : `${name} ist der Stubenhocker!`),
 };

@@ -34,7 +34,7 @@ import { renderLog } from './render/log';
 import { resetSeq, SEQ } from './shithead/sequence';
 import { resetToss } from './toss';
 import { resetGameUIs } from './game-ui';
-import { heroOf, planOf, revealDelayOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
+import { heroOf, planOf, revealDelayOf, type Stage, stopped, ZER_REVEAL_MS } from './ceremony-plan';
 import { lookNow, paletteOf, sparkOf } from './look';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
@@ -484,7 +484,8 @@ export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
   // Rausschmiss: erst rollt der Würfel aus und die letzte Figur kommt heim. Klingelstreich: erst fliegt der letzte
   // Haufen, nach „Du bist raus!“ liegt er schon
   const out = fresh.some((x) => x.k === 'glout' && x.p === App.me);
-  if ((e.k === 'raend' || (e.k === 'glend' && !out)) && !ff) KINO?.outWait(lead);
+  // Nach der Notbremse hält die Meldung dazu die Krone selbst zurück
+  if ((e.k === 'raend' || (e.k === 'glend' && !out)) && !ff && !stopped(fresh)) KINO?.outWait(lead);
   const m = message(v, e, look);
   announce({
     icon: look.mark,
@@ -503,6 +504,9 @@ export function shitheadCeremony(v: View, e: EndEntry, shown = false): void {
   holdForAnnouncements();
   holdOverlay();
 }
+
+/** Vor der nächsten großen Meldung so lange warten, sobald das Kino da ist */
+export const outWait = (ms: number): void => KINO?.outWait(ms);
 
 /** Dev-Menü: Die Enthüllung der letzten Partie noch einmal zeigen, nur in diesem Browser (lädt mit dem Kino) */
 export function replayCeremony(): void {

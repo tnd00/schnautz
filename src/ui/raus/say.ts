@@ -7,19 +7,21 @@ import { raShowMs } from '../../game/clock';
 import { RA_SHOW } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
 import { raOf } from '../../game/raus';
-import { RA_SAY } from '../../content/texts/raus-say';
+import { RA_LINE, RA_SAY } from '../../content/texts/raus-say';
 import { ffwdInLog } from '../../net/pace';
-import { App } from '../app';
+import { App, watch } from '../app';
 import { esc } from '../dom';
 import { annLeft, emit, type Msg } from '../feedback';
 import { frameOpen } from '../frame-pause';
+import { outWait } from '../ceremony';
+import { STOP_MS } from '../ceremony-plan';
 import { nameOf, turnId } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { raWackeln } from './fx';
 import { KLANG, raAnkunft, raHeim } from './klang';
-import { RA_MAX_MS } from './logic';
+import { RA_MAX_MS, raLeft } from './logic';
 
 const ich = (id: string): boolean => id === App.me;
 
@@ -57,7 +59,37 @@ function wurfspruch(v: View, e: Extract<LogEntry, { k: 'ramove' }>): string {
   return taunt(`${topf}${ich(e.p) ? 'Self' : 'Other'}`, { name: nameOf(v, to) }, e.n);
 }
 
+/** Partie, in der die Notbremse schon angekündigt ist */
+let warned = '';
+
+/** Notbremse: einmal ansagen, bevor Schluss ist. Danach zählt der Hinweis in der App mit */
+function warn(c: LevelCtx): void {
+  const { prev, v } = c;
+  const left = raLeft(v);
+  const key = `${App.code}|${v.games}`;
+  if (!left || warned === key || ffwdInLog(v.log)) return;
+  warned = key;
+  // Nach dem Neuladen mittendrin steht es schon im Hinweis
+  if (raLeft(prev)) return;
+  spaeter(c, sofort(c) ? 0 : raShowMs(c.fresh), () =>
+    emit(
+      { level: 'big', beat: true },
+      { text: RA_LINE.last(left), title: RA_SAY.soon, sub: esc(RA_SAY.soonSub(left)), ms: 2000 },
+    ),
+  );
+}
+
+/** Der Schluss kommt, wenn die letzte Figur steht, und vor der Krone. Die steht am Web-Tisch gleich danach in der Reihe */
+function schluss(c: LevelCtx, e: LogEntry, ms: number): void {
+  const los = (): void =>
+    emit(cueOf(e, c), { text: RA_SAY.brake, title: RA_SAY.stop, sub: esc(RA_SAY.stopSub), ms: STOP_MS });
+  if (watch.scene?.('raus')) return spaeter(c, ms, los);
+  if (ms) outWait(ms);
+  los();
+}
+
 export function raSays(c: LevelCtx, e: LogEntry): void {
+  warn(c);
   const { v } = c;
   const ab = start(c, e);
   switch (e.k) {
@@ -80,7 +112,7 @@ export function raSays(c: LevelCtx, e: LogEntry): void {
       });
     }
     case 'rastop':
-      return melde(c, e, ab, { text: RA_SAY.brake });
+      return schluss(c, e, ab);
   }
 }
 const heim = (v: View, id: string, n: number): string =>

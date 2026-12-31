@@ -641,6 +641,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'glre':
       return SMALL;
     case 'gllast':
+    case 'glstop':
       return BEAT;
     // Rausschmiss: Würfel und Figuren sieht man. Gemeldet wird, wer rausfliegt, wer heimkommt und wer beginnt
     case 'raroll':
@@ -650,10 +651,11 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'raopen':
       return withTaunt(e.first ? MID : SMALL, !!e.first);
     case 'ramove':
-      if (e.to) return withTaunt(e.to === c.me || (mine && e.rest! <= 6) ? BIG : MID, true);
+      // Fliegt mit der Notbremse noch jemand raus, gehört die Bühne dem Schluss
+      if (e.to) return withTaunt(!ending('raend') && (e.to === c.me || (mine && e.rest! <= 6)) ? BIG : MID, true);
       return e.home && !ending('raend') ? withTaunt(SMALL, mine) : BEAT;
     case 'rastop':
-      return MID;
+      return BEAT;
     default: {
       // Der Compiler meldet jede fehlende Art. Eine unbekannte Art von einem neueren Gastgeber bleibt still
       const unknown: never = e;
