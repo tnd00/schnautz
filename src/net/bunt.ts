@@ -13,6 +13,7 @@ import { BU_CATCH_MS, BU_QUICK_MS, BU_RUF_MS } from '../game/constants';
 import type { State } from '../game/types';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
+import { BOTS } from './bots';
 import { testMs } from './directory';
 import { H, hostCommit } from './host';
 
@@ -72,7 +73,7 @@ function start(st: State, id: string, on: boolean, t: number): void {
   if (on && bots.length && Math.random() < BOT_CATCH.chance) {
     const who = bots[Math.floor(Math.random() * bots.length)].id;
     f.bot = setTimeout(
-      () => send(st, who, { type: 'bucatch', p: id }),
+      () => !BOTS.hold && send(st, who, { type: 'bucatch', p: id }),
       testMs(BOT_CATCH.from + Math.random() * BOT_CATCH.spread),
     );
   }

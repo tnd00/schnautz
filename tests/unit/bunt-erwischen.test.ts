@@ -4,6 +4,7 @@ import { botBunt } from '../../src/bots/bunt';
 import { BU_CATCH_MS, BU_QUICK_MS, BU_RUF_MS } from '../../src/game/constants';
 import type { BuRules } from '../../src/game/bunt-typen';
 import type { State } from '../../src/game/types';
+import { BOTS } from '../../src/net/bots';
 import { BU_GRACE_MS, buSync } from '../../src/net/bunt';
 import { H } from '../../src/net/host';
 import { App } from '../../src/ui/app';
@@ -205,6 +206,18 @@ describe('Uhr beim Gastgeber', () => {
       warte(60_000);
       expect(arten(st).filter((x) => x === 'buforgot')).toHaveLength(1);
     }
+  });
+
+  it('eine angehaltene KI (Zeitraffer) erwischt niemanden', () => {
+    const st = lage(['16 21', '17 22 23', '36 37 38']);
+    st.players[1].bot = true;
+    gastgeber(st);
+    zufall.mockReturnValue(0);
+    BOTS.hold = true;
+    zug(st, '16');
+    warte(60_000);
+    BOTS.hold = false;
+    expect(bu(st).eins).toEqual(['h']);
   });
 
   it('wer rechtzeitig ruft oder erwischt wird, hört von keiner KI mehr', () => {
