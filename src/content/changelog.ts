@@ -34,13 +34,13 @@ export const CHANGELOG: readonly Release[] = [
           'In Pasch und Schocken wirfst du erst wieder, wenn deine Würfel liegen. Ein zweiter Tipp würfelt den ersten Wurf nicht mehr ungesehen weg.',
           'In Shithead steht beim Ass jetzt genau, was darauf noch geht, statt „Ass oder höher“. Beim Tauschen siehst du, welche Karten an eurem Tisch stark sind.',
           'In der App siehst du in Schocken, was dein Wurf wert ist, solange du noch überlegst. Bekommst du Deckel, steht dabei, für welchen Wurf.',
-          'Hast du in Zieh Vier eine schwarze Karte, sagt der Hinweis dir das und rät nicht nur zum Ziehen. Im Ergebnis steht, dass die Punkte noch auf der Hand waren.',
+          'Hast du in Zieh Vier eine schwarze Karte, sagt der Hinweis dir das und rät nicht nur zum Ziehen. Im Ergebnis steht, dass die Punkte noch auf der Hand waren. In Mau-Mau heißen sie dort jetzt Strafpunkte.',
         ],
       },
       {
         h: 'Behoben',
         items: [
-          'Gehst du nach dem Ende einer Partie, heißt es nicht mehr, dass die KI für dich weiterspielt.',
+          'Gehst du nach dem Ende einer Partie, heißt es nicht mehr, dass die KI für dich weiterspielt. Sitzt außer dir nur die KI am Tisch, gehst du ohne Rückfrage.',
           'In Schnautz verdeckt bei 31 und Feuer kein Hinweis mehr die Karten.',
         ],
       },

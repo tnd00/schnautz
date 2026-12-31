@@ -76,7 +76,7 @@ export const SC_SAY = {
   /** `top`: der höchste Wurf, er bestimmt die Zahl. `by`: wem er gehört. Zwei Sätze, bei wenig Platz lässt die App den zweiten weg */
   gets: (n: number, top: string, by: string): Say => ({
     text: `bekommt ${scCaps(n)}`,
-    mine: top ? `liegst hinten, ${scCaps(n)}. Vorn: ${top} von ${by}.` : `bekommst ${scCaps(n)}`,
+    mine: top ? `liegst hinten, ${scCaps(n)}. ${by} hat ${top}.` : `bekommst ${scCaps(n)}`,
   }),
   /** Unter dem Titel „Schock aus!“ */
   all: (name: string, me: boolean): string => `${name} ${me ? 'bekommst' : 'bekommt'} alle Deckel.`,

@@ -32,13 +32,13 @@ export const CHANGELOG: readonly Release[] = [
           'In Yacht and Shock you can only roll again once your dice have landed. A second tap no longer throws away a roll you never saw.',
           'On an Ace in Shithead you now see exactly what can still be played, instead of “Ace or higher”. When swapping, you see which cards are strong at your table.',
           'In the app, Shock now shows what your roll is worth while you are still deciding. If you get lids, it says which roll they are for.',
-          'If you hold a black card in Draw Four, the hint now tells you so instead of only telling you to draw. The result says that the points were left in hand.',
+          'If you hold a black card in Draw Four, the hint now tells you so instead of only telling you to draw. The result says that the points were left in hand. In Last Card they are now called penalty points.',
         ],
       },
       {
         h: 'Fixed',
         items: [
-          'If you leave after a game has ended, it no longer says that the AI keeps playing for you.',
+          'If you leave after a game has ended, it no longer says that the AI keeps playing for you. If only the AI is left at the table, you leave without being asked.',
           'In Schnautz, no hint covers the cards anymore when someone has 31 or three aces.',
         ],
       },
