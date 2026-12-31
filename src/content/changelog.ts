@@ -11,7 +11,7 @@ export interface Release {
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.45.0',
-    date: '2026-12-30',
+    date: '2026-12-31',
     title: 'Die KI springt ein',
     groups: [
       {
@@ -32,6 +32,16 @@ export const CHANGELOG: readonly Release[] = [
           'Allein mit der KI an einem offenen Tisch um Coins? Dein Tisch bleibt jetzt offen und andere können sich dazusetzen. Diese Partie läuft ohne Einsatz und zählt für sie nicht, ab der nächsten geht es um Coins.',
           'Tippst du aus Versehen doppelt, ziehst du in Gierschlund trotzdem nur eine Karte.',
           'In Pasch und Schocken wirfst du erst wieder, wenn deine Würfel liegen. Ein zweiter Tipp würfelt den ersten Wurf nicht mehr ungesehen weg.',
+          'In Shithead steht beim Ass jetzt genau, was darauf noch geht, statt „Ass oder höher“. Beim Tauschen siehst du, welche Karten an eurem Tisch stark sind.',
+          'In der App siehst du in Schocken, was dein Wurf wert ist, solange du noch überlegst. Bekommst du Deckel, steht dabei, für welchen Wurf.',
+          'Hast du in Zieh Vier eine schwarze Karte, sagt der Hinweis dir das und rät nicht nur zum Ziehen. Im Ergebnis steht, dass die Punkte noch auf der Hand waren.',
+        ],
+      },
+      {
+        h: 'Behoben',
+        items: [
+          'Gehst du nach dem Ende einer Partie, heißt es nicht mehr, dass die KI für dich weiterspielt.',
+          'In Schnautz verdeckt bei 31 und Feuer kein Hinweis mehr die Karten.',
         ],
       },
     ],

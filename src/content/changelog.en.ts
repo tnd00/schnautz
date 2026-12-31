@@ -9,7 +9,7 @@ export type { Release };
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.45.0',
-    date: '2026-12-30',
+    date: '2026-12-31',
     title: 'The AI steps in',
     groups: [
       {
@@ -30,6 +30,16 @@ export const CHANGELOG: readonly Release[] = [
           'Playing alone with the AI at an open table for coins? Your table now stays open and others can join. That game has no stake and does not count for them. The next one is for coins.',
           'If you double-tap by accident in Greedy Guts, you still draw only one card.',
           'In Yacht and Shock you can only roll again once your dice have landed. A second tap no longer throws away a roll you never saw.',
+          'On an Ace in Shithead you now see exactly what can still be played, instead of “Ace or higher”. When swapping, you see which cards are strong at your table.',
+          'In the app, Shock now shows what your roll is worth while you are still deciding. If you get lids, it says which roll they are for.',
+          'If you hold a black card in Draw Four, the hint now tells you so instead of only telling you to draw. The result says that the points were left in hand.',
+        ],
+      },
+      {
+        h: 'Fixed',
+        items: [
+          'If you leave after a game has ended, it no longer says that the AI keeps playing for you.',
+          'In Schnautz, no hint covers the cards anymore when someone has 31 or three aces.',
         ],
       },
     ],
