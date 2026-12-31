@@ -236,7 +236,7 @@ function mulberry(seed: number): () => number {
 /**
  * Pasch, „Würfel fällt vom Tisch“ (rules.pa.drop): Welcher Würfel dieses Wurfs über die Kante kullert, sonst null.
  * Eine Entscheidung für alle: Bild und Klang im Pasch-Stück (src/ui/pasch/dice3d.ts reicht sie weiter), Spruch am
- * Tisch und die KI (src/net/bots.ts), die mitspottet. Liegt hier, weil die KI im Einstiegsstück sie braucht.
+ * Tisch und die KI (src/net/bots.ts), die mitspottet. Liegt hier, weil Tisch und KI sie brauchen.
  */
 export function paDropOf(e: LogEntry, rules: { drop?: boolean } | undefined, ffwd = false): number | null {
   if (!rules?.drop || ffwd || e.k !== 'paroll') return null;

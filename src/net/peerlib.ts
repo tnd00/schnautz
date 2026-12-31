@@ -22,11 +22,12 @@ export function loadPeer(silent = false): Promise<Lib> {
   if (lib) return Promise.resolve(lib);
   // Wartet jemand, zählt ein Fehler nicht mehr als still
   quiet = silent && (quiet || !wait);
-  // Das Zählwerk der Momente kommt mit: Ohne PeerJS geht kein Tisch auf, also zählt es ab dem ersten Zug
-  wait ??= Promise.all([import('peerjs'), import('../game/momente')])
-    .then(([m, z]) => {
+  // Das Zählwerk der Momente und die KI-Taktung kommen mit: Ohne PeerJS geht kein Tisch auf, also sind beide vor dem
+  // ersten Zug da, auch beim Nachfolger und auch, wenn das Netz danach ausfällt
+  wait ??= Promise.all([import('peerjs'), import('../game/momente'), import('./bots')])
+    .then(([m, z, b]) => {
       // Hat main.ts den Ladefehler abgefangen, kommt statt des Stücks nichts an
-      if (!m || !z) throw new Error('PeerJS fehlt');
+      if (!m || !z || !b) throw new Error('PeerJS fehlt');
       return (lib = m);
     })
     .catch((e: unknown) => {

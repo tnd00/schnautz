@@ -1,4 +1,4 @@
-import { resetBots } from '../net/bots';
+import { botNet } from '../net/pace';
 import { stopHostClocks } from '../net/host';
 import { App } from './app';
 import { resetAnnouncements } from './feedback';
@@ -27,7 +27,7 @@ export function resetTableUI(): void {
   resetLegend();
   resetLog();
   stopHostClocks();
-  resetBots();
+  botNet.on?.resetBots();
   resetAnnouncements();
   resetToss();
   resetBetUI();

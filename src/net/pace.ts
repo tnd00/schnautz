@@ -9,6 +9,7 @@ import { SC_SHOW } from '../game/constants';
 import { livePlayers, onlyBotsPlaying, unreachable } from '../game/games';
 import type { GameKind, LogEntry, State } from '../game/types';
 import { ffwdAt } from '../game/view';
+import type { Timer } from '../ui/dom';
 
 /** Takte beim Vorspulen in Millisekunden */
 export const FAST = {
@@ -162,3 +163,53 @@ export function isLoop(st: State): boolean {
   s.laps.set(lap, n);
   return n > 2;
 }
+
+/** Was der Einstieg von ./bots.ts ruft. Leer, bis das Stück mit PeerJS da ist, vorher ist kein Tisch offen */
+export const botNet: {
+  on?: {
+    awayMs(st: State, id: string): number;
+    botChatter(): void;
+    botTick(): void;
+    fastForward(): void;
+    resetBots(): void;
+  };
+} = {};
+
+export interface Reaction {
+  key: string;
+  t: Timer | null;
+}
+
+export const BOTS = {
+  timer: null as Timer | null,
+  key: null as string | null,
+  chatAt: 0,
+  scanN: -1,
+  recent: [] as string[],
+  react: {} as Record<string, Reaction>,
+  /** Tauschrunde: eine Denkpause pro KI, alle tauschen gleichzeitig */
+  swap: {} as Record<string, Timer>,
+  tossAt: {} as Record<string, number>,
+  tossAll: 0,
+  sndAt: 0,
+  /** Geplante Tipps fertiger KIs */
+  bet: {} as Record<string, Timer>,
+  /** Geplante Revanche-Forderung einer KI */
+  rematch: null as Timer | null,
+  rematchKey: '',
+  /** Dev-Menü: Bis der gemerkte letzte Zug gespielt ist, planen die KIs nichts */
+  hold: false,
+  /** Vorspulen: Partienummer (`st.games`), für die die KIs zügig ausspielen. Bleibt beim Host, reist nicht in der View */
+  fast: null as number | null,
+  /** Vorspulen: bis hierhin gelesene Einträge und bis wann der letzte Zug noch zu sehen ist */
+  paceN: -1,
+  floorAt: 0,
+  /**
+   * Nur für Tests (über window.__schnautz): Die KIs ziehen in der Vorspul-Taktung, auch wenn Menschen mitspielen.
+   * Lange E2E-Partien laufen so in einem Bruchteil der Zeit. Die 4er-Sperre bleibt normal (hostWin fragt fastOn).
+   */
+  quick: false,
+};
+
+/** Spulen die KIs gerade vor? Dieselbe Prüfung wie in botTick, nicht das rohe Feld (siehe hostWin). */
+export const fastOn = (st: State): boolean => fastOk(st, BOTS.fast);

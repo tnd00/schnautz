@@ -15,9 +15,8 @@ import type { ActResult, LogEntry, State, View } from '../game/types';
 import { viewFor } from '../game/view';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
-import { awayMs } from './bots';
 import { H, hostCommit } from './host';
-import { ffwdInLog } from './pace';
+import { botNet, ffwdInLog } from './pace';
 
 export const CLOCK = {
   key: '',
@@ -75,7 +74,9 @@ export function hostClock(st: State, pauseMs: number): void {
   if (turn.key !== CLOCK.key) {
     if (CLOCK.t) clearTimeout(CLOCK.t);
     CLOCK.key = turn.key;
-    CLOCK.total = turn.away ? awayMs(st, turn.ids[0]) : turnSecsOf(st) * 1000 * (turn.swap ? 2 : 1);
+    CLOCK.total = turn.away
+      ? (botNet.on?.awayMs(st, turn.ids[0]) ?? 1500)
+      : turnSecsOf(st) * 1000 * (turn.swap ? 2 : 1);
     CLOCK.until = Date.now() + Math.max(0, pauseMs) + CLOCK.total;
     CLOCK.extra = 0;
     if (turn.key === held.key) Object.assign(CLOCK, held);

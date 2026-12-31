@@ -12,7 +12,7 @@ import { UI_TEXT } from '../content/texts/ui-sheets';
 import { stakersOf } from '../game/abort';
 import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../game/constants';
 import type { Action, GameKind, TossItem, View } from '../game/types';
-import { fastForward } from '../net/bots';
+import { botNet } from '../net/pace';
 import { doAct } from '../net/dispatch';
 import { G, guestLeave, guestStart, guestStop, guestWake } from '../net/guest';
 import {
@@ -812,7 +812,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       else doAct({ type: 'restart' });
       break;
     case 'ffwd':
-      fastForward();
+      botNet.on?.fastForward();
       // Nur der Verlauf ändert sich, das zeichnet nicht neu: den Knopf gleich ersetzen
       t.outerHTML = FFWD_ON_HTML;
       break;

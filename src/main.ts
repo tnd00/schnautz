@@ -9,7 +9,7 @@ import './styles/index.css';
 import { act } from './game/actions';
 import { botDecide } from './bots/index';
 import { viewFor } from './game/view';
-import { BOTS } from './net/bots';
+import { BOTS } from './net/pace';
 import { G } from './net/guest';
 import { H, hostCommit, initHostTabs, statsLoading } from './net/host';
 import { peerLoading } from './net/peerlib';

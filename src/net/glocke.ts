@@ -32,10 +32,9 @@ import { pIdx } from '../game/state';
 import type { State } from '../game/types';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
-import { BOTS } from './bots';
 import { G, sendToHost } from './guest';
 import { H, hostCommit } from './host';
-import { ffwdInLog } from './pace';
+import { BOTS, ffwdInLog } from './pace';
 import { allowBurst } from './rate';
 
 /** So lange fliegen die Karten nach einem Urteil, vorher dreht niemand um */

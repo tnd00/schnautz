@@ -51,7 +51,7 @@ export const CB_SNAP_GRACE_MS = 1000;
 export const CB_SNAP_SLOW_MS = 5000;
 
 /**
- * Uhr des Gastgebers für die Karenz (src/net/bots.ts setzt sie). Ohne Uhr gibt es keine Karenz, so bleiben Spiellogik,
+ * Uhr des Gastgebers für die Karenz (src/net/host.ts setzt sie). Ohne Uhr gibt es keine Karenz, so bleiben Spiellogik,
  * KI-Kalibrierung und Tests ohne echte Zeit. Tests geben `now` direkt an cbAct.
  */
 export const CB_CLOCK: { now: (() => number) | null } = { now: null };

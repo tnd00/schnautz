@@ -43,6 +43,14 @@ describe('Einstiegsstück', () => {
     ]);
   });
 
+  it('lädt die KI-Taktung (src/net/bots.ts) nur mit PeerJS, also vor jedem Tisch', () => {
+    // Das Dev-Menü lädt selbst nach
+    expect(staticImports(/(?:^\.|\/net)\/bots$/).map((h) => h.split(':')[0])).toEqual(['dev/menu.ts']);
+    expect(SOURCES.filter(({ text }) => /import\('[^']*\/bots'\)/.test(text)).map(({ f }) => f)).toEqual([
+      'net/peerlib.ts',
+    ]);
+  });
+
   it('lädt nachgeladene Spiele nur über src/ui/game-ui.ts, nichts aus ihnen steht statisch im Einstieg', () => {
     // Dateien eines nachgeladenen Spiels dürfen sich gegenseitig importieren, alle anderen nur per import()
     const own = (f: string) => /(?:^|\/)(?:pasch|schocken|romme|maumau|gier|raus|bunt)(?:[./-]|$)/.test(f);
