@@ -43,7 +43,7 @@ export function schnautzEffect(c: LevelCtx, e: LogEntry): void {
   if (e.k === 'result' || e.k === 'round') {
     const run = () => (e.k === 'result' ? SZK.result?.(c, e) : SZK.round?.(c, e));
     if (SZK.result) run();
-    else void import('./kino').then(run);
+    else import('./kino').then(run, () => undefined);
   }
   // Partieende mit Zeremonie (src/ui/ceremony.ts): Sie wartet selbst auf das Aufdecken der letzten Runde und steht
   // so vor der Revanche-Ansage

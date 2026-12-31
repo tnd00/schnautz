@@ -47,7 +47,11 @@ export function handHTML(h: HandModel): string {
   const tap = h.cards.filter((x) => x.act);
   const stop = tap.find((x) => x.sel) ?? tap[0];
   // Stapelhand ab 10 (Shithead) und 15 (Durak) Karten: Das Stück lädt beim ersten Mal nach und zeichnet dann neu
-  if (h.group && !STK) void shKino().then((m) => ((STK = m), m.redraw()));
+  if (h.group && !STK)
+    shKino().then(
+      (m) => ((STK = m), m.redraw()),
+      () => undefined,
+    );
   const cards = h.group && STK ? STK.stackHTML(h.cards, stop) : h.cards.map((x) => handCard(x, x === stop)).join('');
   return (
     `<div class="${h.cls} tb-hand" data-kind="${h.kind}"${h.fit ? ' data-fit' : ''}` +
