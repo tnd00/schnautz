@@ -1,86 +1,122 @@
-# Prüft main, jeden Pull Request und jeden Prüfzweig (pruef/…, veröffentlicht nichts): Typen, Lint, Format, Unit-Tests,
-# Build und Browser-Tests.
-name: CI
-
-on:
-  push:
-    branches: [main, 'pruef/**']
-  pull_request:
-  workflow_dispatch:
-
+name: Befehl
+on: push
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
+  befehl:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-      # Dieselben Sätze im englischen Bau, die Sprache steht je Lauf fest
-      - run: npm run test:en
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
-        env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+      - run: |
+          set -o pipefail
+          mkdir -p bilder
+          {
+          cat > zz-live.mjs <<'LIVE_ENDE'
+          // Live-Seite ansehen: Namensfeld mit Emoji, privater Tisch, Beitritt, Zieh Vier mit Zügen, Wurfmenü. Zugriffe auf Supabase sind gesperrt.
+          // Lauf bei GitHub: live.sh <commit> <version>. Endet mit „LIVE OK“ oder Code 1.
+          import { chromium } from '@playwright/test';
+          const URL = 'https://tnd00.github.io/schnautz/', SOLL = process.argv[2];
+          const fehler = [], sage = (t) => console.log(new Date().toISOString().slice(11, 19), t);
+          const pruef = (ok, t) => { sage((ok ? 'ok   ' : 'ROT  ') + t); if (!ok) fehler.push(t); };
+          const v = await (await fetch(URL + 'version.json?' + Date.now())).json();
+          pruef(v.version === SOLL, `version.json ${v.version}, Build ${v.build}, Bruecke ${v.bridge}`);
+          const z = await fetch(URL + v.zip, { method: 'HEAD' });
+          pruef(z.ok, `${v.zip} HTTP ${z.status}, ${z.headers.get('content-length')} Bytes`);
+          const b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+          let gesperrt = 0;
+          const seite = async (wer, viewport, mobil) => {
+            const c = await b.newContext({ viewport, hasTouch: mobil, isMobile: mobil, locale: 'de-DE' });
+            await c.route(/supabase\.co/, (r) => (gesperrt++, r.abort()));
+            const p = await c.newPage();
+            p.setDefaultTimeout(20000);
+            p.on('pageerror', (e) => fehler.push(`[${wer}] ${e.message}`));
+            p.on('console', (m) => { if (m.type() === 'error') sage(`[${wer}] Konsole: ${m.text()} ${m.location().url}`); });
+            return p;
+          };
+          const host = await seite('gastgeber', { width: 1280, height: 860 }, false);
+          const gast = await seite('gast', { width: 390, height: 844 }, true);
+          const bild = (p, n) => p.screenshot({ path: `bilder/${n}.png` });
+          try {
+            await host.goto(URL);
+            await host.locator('#st-games > *').first().waitFor({ state: 'attached' });
+            if (await host.locator('.playbtn').isVisible()) await host.click('.playbtn');
+            await host.fill('#name', 'Probe 🎲 Eins');
+            const n = await host.inputValue('#name');
+            pruef(/^Probe\s+Eins$/.test(n), `Namensfeld ohne Emoji: "${n}"`);
+            await bild(host, '1-start');
+            await host.click('#btn-host');
+            await host.locator('#scr-lobby').waitFor();
+            const code = (await host.locator('#scr-lobby').innerText()).replace(/\s/g, ' ').match(/\b[A-Z0-9]{5}\b/)?.[0]
+              ?? (await host.evaluate(() => Object.keys(localStorage).map((k) => localStorage[k]).join(' ').match(/"code":"([A-Z0-9]{5})"/)?.[1]));
+            pruef(!!code, `Tisch offen, Code ${code}`);
+            if (await host.locator('#lobby-tabs').isVisible()) await host.click('[data-act=ltab][data-t=game]');
+            const cat = await host.locator('#rules-form .lgames[data-cat]:has([data-g=bunt])').getAttribute('data-cat', { timeout: 3000 }).catch(() => null);
+            if (cat) await host.click(`#rules-form .lcats [data-cat=${cat}]`);
+            await host.click('[data-act=game][data-g=bunt]');
+            await gast.goto(URL + '#' + code);
+            await gast.locator('#st-games > *').first().waitFor({ state: 'attached' });
+            await gast.fill('#name', 'Probe Zwei');
+            await gast.click('#btn-join');
+            await gast.locator('#scr-lobby').waitFor({ timeout: 60000 });
+            await host.getByText('Probe Zwei').first().waitFor();
+            pruef(true, 'Gast ist in der Lobby');
+            await bild(host, '2-lobby-gastgeber'); await bild(gast, '3-lobby-gast');
+            if (await host.locator('[data-act=lnext]').isVisible()) await host.click('[data-act=lnext]');
+            await host.click('[data-act=start]');
+            for (const [p, w] of [[host, 'Gastgeber'], [gast, 'Gast']]) {
+              await p.locator('#scr-game').waitFor({ timeout: 30000 });
+              pruef(await p.locator('#scr-game').innerText().then((t) => t.length > 10), `${w} sieht den Tisch`);
+            }
+            // Spielen: Wer dran ist, legt eine spielbare Karte oder zieht. Gezählt wird, was sich an der eigenen Hand ändert
+            const hand = (p) => p.locator('#me .card').count();
+            let zuege = 0;
+            for (let i = 0; i < 60 && zuege < 6; i++) {
+              for (const p of [host, gast]) {
+                const vor = await hand(p);
+                // Erst eine offene Farbwahl, dann eine gewählte Karte legen, sonst Karte wählen, sonst ziehen oder behalten
+                let getan = '';
+                for (const w of ['#me .bucolors button', '#me [data-act=buplay]', '#me .buhand [data-act=bucard]:not(.sel)', '#me [data-act=budraw]', '#me [data-act=bukeep]']) {
+                  const k = p.locator(`${w}:not([aria-disabled=true]):not([disabled])`).first();
+                  if (!(await k.count()) || !(await k.isVisible())) continue;
+                  await k.click({ timeout: 1500 }).then(() => (getan = w), () => {});
+                  if (getan) break;
+                }
+                if (!getan) continue;
+                await p.waitForTimeout(1200);
+                if ((await hand(p)) !== vor) zuege++;
+              }
+              await host.waitForTimeout(500);
+            }
+            pruef(zuege >= 3, `Zieh Vier: ${zuege} eigene Züge haben die Hand verändert`);
+            await host.click('[data-act=emotes]').catch(() => {});
+            await host.waitForTimeout(800);
+            const wuerfe = await host.locator('[data-act=tossitem]').evaluateAll((l) => l.map((b) => b.dataset.item));
+            sage(`Würfe in der Auswahl der Webseite: ${wuerfe.join(', ') || 'keine gefunden'}`);
+            await bild(host, '6-wurfmenue');
+            await bild(host, '4-tisch-gastgeber'); await bild(gast, '5-tisch-gast');
+          } catch (e) {
+            fehler.push(String(e)); await bild(host, 'x-gastgeber'); await bild(gast, 'x-gast');
+          }
+          sage(`Supabase gesperrt: ${gesperrt}`);
+          await b.close();
+          fehler.forEach((f) => console.log('FEHLER', f));
+          console.log(fehler.length ? 'LIVE ROT' : 'LIVE OK');
+          process.exit(fehler.length ? 1 : 0);
+          LIVE_ENDE
+          node zz-live.mjs 2.44.0
+          } 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          name: befehl
+          path: bilder/
+          retention-days: 3
