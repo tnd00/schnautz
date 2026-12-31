@@ -276,9 +276,10 @@ function leaveAsk(): [text: string, ok: string] {
       const lost = alone ? SEAT.closeStakeGone : stakersOf(v) === 2 ? SEAT.closeStakeTwo : SEAT.closeStakeLost;
       return [lost(mine), A.closeOk];
     }
-    return [mine ? SEAT.leaveStakeTo(next.name, mine) : SEAT.leaveTo(next.name, v.phase !== 'lobby'), A.leaveOk];
+    return [mine ? SEAT.leaveStakeTo(next.name, mine) : SEAT.leaveTo(next.name, running(v)), A.leaveOk];
   }
-  if (!v || v.phase === 'lobby' || (stake && !running(v))) return [A.leaveSure, A.leaveOk];
+  // Nach der Partie spielt keine KI mehr für mich weiter
+  if (!v || !running(v)) return [A.leaveSure, A.leaveOk];
   return [mine ? A.leaveStake(mine) : stake ? A.leaveCoins : A.leaveGame, A.leaveOk];
 }
 
