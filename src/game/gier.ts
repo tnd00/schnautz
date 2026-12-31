@@ -400,7 +400,12 @@ function end(st: State, S: GiState): void {
 function auto(st: State, pid: string, rng?: Rng): ActResult {
   const S = giOf(st);
   if (!S || st.players[st.turn]?.id !== pid) return rj('any.notYourTurn');
-  if (S.ask) return move(st, pid, 0, { type: 'gipick', to: S.ask.to[Math.floor(rnd(rng) * S.ask.to.length)] }, rng);
+  if (S.ask) {
+    // Nie gegen die Person, deren Zeit ablief, außer es ist sonst niemand da
+    const others = S.ask.to.filter((id) => id !== pid);
+    const to = others.length ? others : S.ask.to;
+    return move(st, pid, 0, { type: 'gipick', to: to[Math.floor(rnd(rng) * to.length)] }, rng);
+  }
   const stop = !giMust(S) && giNums(S.P[pid]).length > 0;
   return move(st, pid, 0, { type: stop ? 'gistop' : 'gidraw' }, rng);
 }

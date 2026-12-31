@@ -123,7 +123,7 @@ describe('Uhr', () => {
 
   it('eine Wahl und die Pflichtkarten danach gehören zu einem Ablauf', () => {
     const st = lage({ h: '', p1: 'z6', p2: 'z4' });
-    // Nachschlag kommt, das Los trifft h selbst, dann drei Karten von selbst. Danach ist p1 dran
+    // Nachschlag kommt, das Los trifft p1, nie h selbst. Bei p1 laufen dann alle drei Karten in einem Ablauf
     const folge = ['drei', null, 'z1', 'z2', 'z3'];
     los(() => {
       const k = folge.shift();
@@ -132,9 +132,14 @@ describe('Uhr', () => {
     const n = st.n;
     hostClock(st, 0);
     expect(expireClock()).toBe(true);
-    expect(st.gi!.P.h.c).toEqual(['z1:1', 'z2:1', 'z3:1']);
+    expect(st.gi!.P.h.c).toEqual([]);
     expect(st.players[st.turn].id).toBe('p1');
     expect(st.log.filter((e) => e.n > n && e.k === 'timeout')).toHaveLength(1);
+    const vor = st.gi!.P.p1.c.length;
+    hostClock(st, 0);
+    expect(expireClock()).toBe(true);
+    expect(st.gi!.P.p1.c.slice(vor)).toEqual(['z1:1', 'z2:1', 'z3:1']);
+    expect(st.log.filter((e) => e.n > n && e.k === 'timeout')).toHaveLength(2);
     expect(st.players[0].afk).toBe(1);
   });
 

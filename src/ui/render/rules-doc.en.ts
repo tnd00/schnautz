@@ -248,7 +248,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'bunt':
       return `Every turn has ${s} seconds, and you get ${BU_PICK_SECS} more when there's something to pick. When time runs out, you automatically draw${(r.bu ?? DEFAULT_RULES.bu).draw ? ' until a card fits' : ' a card'} or the whole penalty. Cards are only played for you when Coins are on the line. If you didn't pick a color, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
-      return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Every turn has ${s} seconds` : `You have ${s} seconds for every card`}. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+      return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Every turn has ${s} seconds` : `You have ${s} seconds for every card`}. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, somebody else gets it at random. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
       return `Every turn has ${s} seconds. When time runs out, your card flips by itself. The bell is never rung for you. ${weiter[0].toUpperCase()}${weiter.slice(1)} There's no clock on the bell.`;
     case 'raus':

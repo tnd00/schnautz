@@ -505,11 +505,30 @@ describe('Regel 13 und 14: Zeit um, wer geht, Abbruch', () => {
   it('auto hört auf, ohne Karte und bei Pflichtkarten nimmt es, bei einer Wahl trifft es jemand Erlaubten', () => {
     const st = tisch(3, 'heim');
     expect(giLogic.auto(st, 'p1')).toMatchObject({ e: 'any.notYourTurn' });
-    expect(giLogic.auto(st, 'h', () => 0.5)).toBeNull();
+    expect(giLogic.auto(st, 'h', () => 0)).toBeNull();
     expect(lage(st, 'p1')).toBe('done');
     expect(dran(st)).toBe('h');
     expect(giLogic.auto(st, 'h', kommt(st, 'z3'))).toBeNull();
     expect(liegt(st, 'h')).toBe('z3');
+  });
+
+  it.each(['heim', 'drei'])('auto lost bei %s nur unter den anderen, nie gegen die langsame Person', (karte) => {
+    const wen = [0, 0.3, 0.5, 0.7, 0.999].map((x) => {
+      const st = tisch(3, karte);
+      const to = gi(st).ask!.to;
+      expect(to).toContain('h');
+      expect(giLogic.auto(st, 'h', () => x)).toBeNull();
+      const e = st.log.filter((l) => l.k === 'gigive').at(-1) as unknown as { to: string };
+      return e.to;
+    });
+    expect(new Set(wen)).toEqual(new Set(['p1', 'p2']));
+  });
+
+  it('auto nimmt die langsame Person nur, wenn sonst niemand zur Wahl steht', () => {
+    const st = tisch(3, 'heim');
+    gi(st).ask!.to = ['h'];
+    expect(giLogic.auto(st, 'h', () => 0.5)).toBeNull();
+    expect(lage(st, 'h')).toBe('done');
   });
 
   it('die Punkte für den Abbruch zählen die laufende Runde mit, nach der Runde nicht doppelt', () => {

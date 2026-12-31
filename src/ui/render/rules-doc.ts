@@ -261,7 +261,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'bunt':
       return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen gibt es ${BU_PICK_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst${(r.bu ?? DEFAULT_RULES.bu).draw ? ', bis eine Karte passt,' : ' eine Karte'} oder die ganze Strafe. Gelegt wird für dich nur um Coins. Hast du keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
-      return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Jeder Zug hat ${s} Sekunden` : `Für jede Karte hast du ${s} Sekunden`}. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+      return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Jeder Zug hat ${s} Sekunden` : `Für jede Karte hast du ${s} Sekunden`}. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, trifft es per Zufall jemand anderen. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, dreht sich deine Karte von selbst um. Geklingelt wird nie für dich. ${weiter[0].toUpperCase()}${weiter.slice(1)} Um eine Klingel läuft keine Uhr.`;
     case 'raus':
