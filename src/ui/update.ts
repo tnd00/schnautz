@@ -279,6 +279,25 @@ export function heldMissing(): boolean {
   return true;
 }
 
+/** Sitzt hier der Gastgeber in einer Partie oder an ihrem Ergebnis? */
+const hosting = (): boolean => App.role === 'host' && !!App.view && App.view.phase !== 'lobby';
+
+let askedAt = 0;
+/**
+ * Dem Gastgeber fehlt in der Partie ein Stück der Seite (main.ts). Wahr: Es fällt für diesmal aus, wer es wollte,
+ * versucht es beim nächsten Mal wieder. Neu geladen wird erst, wenn der Server antwortet und einen anderen Stand hat.
+ * Ohne Netz käme die Seite nicht wieder, und der Tisch wäre für alle weg. `navigator.onLine` sagt das nicht sicher.
+ */
+export function hostMissing(reload: () => void): boolean {
+  if (!hosting()) return false;
+  // Manche Stücke versuchen es bei jedem Zug neu
+  if (Date.now() - askedAt > 10_000) {
+    askedAt = Date.now();
+    void serverBuild().then((b) => b && b !== BUILD && hosting() && reload());
+  }
+  return true;
+}
+
 /** Ablauf am Tisch oder offenes Fenster: Darauf wartet das Neuladen nur bis zur Frist. */
 const busy = (): boolean => tableBusy() || !!$opt('#modal')?.firstElementChild;
 
@@ -330,25 +349,28 @@ export function reloadSoon(target: string, back?: { code: string; name: string }
   }, 500);
 }
 
+/** Kennung des Builds auf dem Server, null ohne Netz oder beim Entwickeln */
+async function serverBuild(): Promise<string | null> {
+  try {
+    const r = await fetch(`${isApp() ? APP_BASE : './'}version.json?t=${Date.now()}`, { cache: 'no-store' });
+    const j = r.ok ? ((await r.json()) as { build?: unknown }) : {};
+    return typeof j.build === 'string' ? j.build : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Fragt den Server nach dem aktuellen Build. `force`: auch wenn schon ein Hinweis steht oder der Tab versteckt ist. */
 async function check(force = false): Promise<boolean> {
   if (!BUILD || (!force && (shown || document.hidden))) return false;
   // Testmodus der App (W53): kein Live-Stand, sonst holte ein Test-Build echte Bündel
   if (isApp() && noLive()) return false;
-  try {
-    const r = await fetch(`${isApp() ? APP_BASE : './'}version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) return false;
-    const j = (await r.json()) as { build?: unknown };
-    // Die App meldet erst, was sie schon geladen hat: Ohne Capgo ginge „Neu laden“ ins Leere und der Hinweis bliebe stehen
-    if (typeof j.build === 'string' && (isApp() ? await prepareApp() : j.build !== BUILD)) {
-      dlog('net', `Neue Version auf dem Server: ${j.build}`);
-      reloadSoon(j.build);
-      return true;
-    }
-  } catch {
-    /* offline oder beim Entwickeln: kein Hinweis */
-  }
-  return false;
+  const build = await serverBuild();
+  // Die App meldet erst, was sie schon geladen hat: Ohne Capgo ginge „Neu laden“ ins Leere und der Hinweis bliebe stehen
+  if (!build || !(isApp() ? await prepareApp() : build !== BUILD)) return false;
+  dlog('net', `Neue Version auf dem Server: ${build}`);
+  reloadSoon(build);
+  return true;
 }
 
 /** In der App nach jedem ready: Ein wartender Stand wird neu gemeldet, auch wenn die Seite aus anderem Grund neu lud (W102) */
