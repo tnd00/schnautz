@@ -9,7 +9,7 @@ export type { Release };
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.46.0',
-    date: '2027-01-01',
+    date: '2027-01-02',
     title: 'Fair warning',
     groups: [
       {
